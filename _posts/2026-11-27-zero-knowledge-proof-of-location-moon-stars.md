@@ -1,0 +1,11 @@
+---
+title: "Where on Earth? Zero-Knowledge Proof of Location from a Phone Photograph of the Moon and Stars"
+date: 2026-11-27 08:23:00 +0200
+categories: [Cryptography]
+tags: [zero-knowledge-proofs, proof-of-location, zkvm, image-provenance]
+link: https://eprint.iacr.org/2026/3002
+byline: "Pavel Shuvalov (IACR ePrint 2026/3002, Nov 23 2026)"
+description: "A single phone photograph of the Moon against the stars, combined with a zero-knowledge proof over its pixels, can establish a privacy-preserving proof of location accurate to country or regional scale without revealing the photograph or the exact position."
+---
+
+The paper studies whether a photograph taken with an unmodified phone camera can serve as a privacy-preserving proof of location by exploiting lunar parallax: the Moon's position against background stars shifts by up to about one degree depending on the observer's position, so one arcsecond of measurement error corresponds to about 1.9 kilometers on the ground. Using 356 phone captures, the authors find that 6 RAW frames yield a usable position with errors from tens to under two hundred kilometers, and they analyze the capture conditions under which this measurement is feasible. They then turn the measurement into a zero-knowledge proof: one proof binds a signed RAW file to a Merkle commitment of its pixels, and a second proof recomputes star centroids, camera calibration, the Moon's center, and the resulting parallax from the committed pixels, showing every consistent position lies inside a public region without revealing the position, the photograph, or the signing device. Six telephoto frames from one phone at two sites are accepted, with regions roughly 370 by 370 to 710 by 640 kilometers, and the full pipeline from photograph to proof takes about ten minutes of combined GPU and CPU time on the faster of two zkVMs tested, with verification under half a second. The authors also show the proof's limits: a photograph of a laptop screen displaying a rendered sky is accepted, because the proof binds pixels to a signing device and its clock rather than to the physical sky, so they describe this as a working approach for country-to-region-scale location proofs rather than a complete proof-of-location system.
