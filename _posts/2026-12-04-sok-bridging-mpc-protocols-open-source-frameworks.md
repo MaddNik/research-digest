@@ -1,0 +1,11 @@
+---
+title: "SoK: Bridging Secure Multi-Party Computation Protocols and Open-Source Frameworks"
+date: 2026-12-04 08:26:00 +0200
+categories: [Cryptography]
+tags: [secure-multiparty-computation, systematization-of-knowledge, benchmarking, open-source-frameworks]
+link: https://arxiv.org/abs/2612.01541
+byline: "Fuyi Wang et al. (arXiv:2612.01541, Dec 1 2026)"
+description: "A systematization of knowledge maps modern MPC protocol families onto 33 open-source frameworks, benchmarks 21 protocols under one harness, and finds malicious security costs 2.7 to 112 times depending on corruption model and implementation."
+---
+
+Secure multi-party computation has progressed from feasibility results to protocols evaluating billions of gates per second, with dozens of open-source frameworks promising to make them usable, yet the bridge between protocol research and frameworks is poorly understood: protocol families are described under incompatible assumptions, frameworks often implement only part of what their papers describe, published performance figures are rarely comparable, and new protocols seldom reach maintained code bases. This systematization of knowledge organizes modern MPC protocol families built from secret sharing, oblivious transfer, and garbled circuits, including honest-majority Shamir and replicated sharing, the SPDZ family and TinyOT-style Boolean protocols, two- and multi-party garbling, and dealer-assisted function secret sharing, along explicit criteria such as corruption threshold, adversary model, algebraic domain, and online cost. The authors map these families onto 33 open-source frameworks, validating every entry against source code and documentation and separating implemented from merely claimed guarantees, and under one harness and an emulated LAN/WAN they benchmark 21 protocols inside one code base and nine frameworks on the same protocol classes. This separates protocol effects, such as malicious security costing 2.7 to 12 times with an honest majority but 34 to 112 times for dishonest-majority secret sharing, from implementation and configuration effects of up to 16 times within one protocol class, and surfaces correctness defects in three frameworks, from which the authors derive a prioritized list of open problems.
