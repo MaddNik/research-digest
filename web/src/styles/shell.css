@@ -1,0 +1,210 @@
+/* App shell, rail and page header, transcribed from the mockup (scratchpad/template_main.html). */
+.rt-shell {
+  min-height: 100vh;
+  background: var(--canvas);
+  color: var(--text);
+  font-family: var(--font-text);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+a {
+  color: var(--text);
+}
+a:hover {
+  color: #ffffff;
+}
+
+/* ---------- rail ---------- */
+.rt-rail {
+  flex: 0 0 var(--rail-width);
+  width: var(--rail-width);
+  min-height: 100vh;
+  border-right: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0 24px;
+}
+
+.rt-logo {
+  width: var(--rail-width);
+  height: 52px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rt-head {
+  width: 52px;
+  margin: 10px 0 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.rt-nav {
+  position: relative;
+  width: var(--rail-width);
+  height: 54px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  outline: none;
+}
+.rt-nav:hover {
+  color: inherit;
+}
+.rt-cell {
+  position: absolute;
+  inset: 3px 8px;
+  border-radius: 10px;
+}
+.rt-nav:hover .rt-cell,
+.rt-nav:focus-visible .rt-cell {
+  background: var(--face) !important;
+}
+.rt-nav:focus-visible .rt-cell {
+  box-shadow: inset 0 0 0 1px #4b515a;
+}
+.rt-logo:focus-visible {
+  outline: 1px solid #4b515a;
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+.rt-bar {
+  position: absolute;
+  left: 0;
+  top: 15px;
+  width: var(--rail-bar-width);
+  height: var(--rail-bar-height);
+  border-radius: 2px;
+}
+.rt-ico {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+.rt-short {
+  position: relative;
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+}
+
+/* ---------- main column ---------- */
+.rt-main {
+  flex: 999 1 560px;
+  min-width: 0;
+  padding: 72px 64px 120px;
+}
+.rt-col {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+/* ---------- page header ---------- */
+.rt-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px;
+  align-items: flex-start;
+  padding-bottom: 44px;
+  border-bottom: 1px solid var(--hairline);
+}
+.rt-header-main {
+  flex: 3 1 440px;
+  min-width: 0;
+}
+.rt-kicker,
+.rt-side-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+  color: var(--text-3);
+}
+.rt-h1 {
+  margin: 14px 0 0;
+  line-height: 1.04;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+.rt-lede {
+  margin: 22px 0 0;
+  max-width: 560px;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--text-2);
+  font-weight: 300;
+}
+.rt-side {
+  flex: 2 1 300px;
+  min-width: 0;
+}
+.rt-side-label {
+  padding-bottom: 6px;
+}
+.rt-side-row {
+  display: grid;
+  column-gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.rt-side-big {
+  font-size: 30px;
+  line-height: 1;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+.rt-side-unit {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--text-3);
+}
+.rt-side-main {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--text);
+}
+.rt-side-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+
+/* ---------- below 760 px: the rail is a horizontal strip ---------- */
+@media (max-width: 760px) {
+  .rt-rail {
+    flex-direction: row;
+    width: 100%;
+    flex-basis: 100%;
+    min-height: 0;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline);
+    padding: 0;
+  }
+  .rt-rail .rt-hide {
+    display: none;
+  }
+  .rt-main {
+    padding: 28px 20px 64px;
+  }
+  .rt-h1 {
+    font-size: 44px !important;
+  }
+}

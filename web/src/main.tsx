@@ -7,9 +7,6 @@ import '@fontsource/dm-mono/400.css';
 import '@fontsource/dm-mono/500.css';
 import './styles/tokens.css';
 import './styles/base.css';
-
-function App() {
-  return <div id="app-root" />;
-}
+import { App } from './App';
 
 render(<App />, document.getElementById('app')!);
