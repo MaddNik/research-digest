@@ -1,6 +1,7 @@
 /** Shared by the page components: their props and the small date and keyword helpers of the header copy. */
-import { fmtDay } from '../lib/dates';
-import type { SiteIndex, TagStat } from '../lib/types';
+import type { SideRow } from '../components/SidePanel';
+import { daysBetween, fmtDay } from '../lib/dates';
+import type { Conference, SiteIndex, TagStat } from '../lib/types';
 
 export interface PageProps {
   data: SiteIndex;
@@ -8,6 +9,24 @@ export interface PageProps {
 
 /** "11 Dec 2026" (the date's own year; the mockup wrote a fixed 2026). */
 export const dayYear = (iso: string) => fmtDay(iso) + ' ' + iso.slice(0, 4);
+
+/**
+ * Side panel rows of the next conferences (Home "NEXT CONFERENCES", Conferences "NEXT UP"): events not yet
+ * over, soonest first. An event already running (from its first day) shows 0 and NOW, with its last day in
+ * the sub line. Events whose dates are to be announced are left out, since their day count would be a guess.
+ */
+export function nextConferenceRows(confs: Conference[], today: string, color: string): SideRow[] {
+  return confs
+    .filter((c) => !c.tba && daysBetween(today, c.end || c.start) >= 0)
+    .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0))
+    .slice(0, 3)
+    .map((c) => {
+      const main = c.name.split(':')[0];
+      return c.start <= today
+        ? { big: 0, unit: 'NOW', color, main, sub: c.location + ' / until ' + dayYear(c.end || c.start) }
+        : { big: daysBetween(today, c.start), unit: 'DAYS', color, main, sub: c.location + ' / ' + dayYear(c.start) };
+    });
+}
 
 /** First run date, or '' when there are no runs. */
 export const firstRun = (data: SiteIndex) => data.runs[0]?.date ?? '';
