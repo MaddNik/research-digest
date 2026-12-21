@@ -90,6 +90,22 @@ for (const w of WIDTHS) {
   });
 }
 
+test('a deep summary opened with a #section hash lands on that heading', async ({ page }) => {
+  await page.goto(`${BASE}/summaries/${READER}/`);
+  await settle(page);
+  const id = await page.locator('main h2[id]').nth(6).getAttribute('id');
+  expect(id).toBeTruthy();
+  await page.goto('about:blank');
+  await page.goto(`${BASE}/summaries/${READER}/#${id}`);
+  await settle(page);
+  await expect
+    .poll(() => page.evaluate((i) => Math.round(document.getElementById(i)!.getBoundingClientRect().top), id!), { timeout: 10_000 })
+    .toBeLessThan(200);
+  const top = await page.evaluate((i) => document.getElementById(i)!.getBoundingClientRect().top, id!);
+  expect(top).toBeGreaterThanOrEqual(0);
+  console.log(`hash #${id}: heading top ${Math.round(top)} px, scrollY ${await page.evaluate(() => Math.round(scrollY))}`);
+});
+
 /** A stand-in for the Chirpy worker: an offline cache filled on install and a cache-first fetch handler. */
 const OLD_WORKER = `
 const CACHE = 'chirpy-test-cache';
