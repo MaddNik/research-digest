@@ -32,7 +32,7 @@ beforeAll(() => {
     runs,
     tags: buildTags(posts, runs, {}),
     confs: readConferences(ROOT),
-    sums: readSummaries(ROOT),
+    sums: readSummaries(ROOT).filter((x) => x.date <= CUTOFF),
     tools,
     tfhe,
   };
@@ -92,12 +92,33 @@ describe('topics and FHE (default window: last 4 runs)', () => {
     expect(r.dens).toBe('compact');
   });
 
-  it('FHE mixes papers and 21 resources; resources ignore the date window', () => {
+  it('FHE mixes 127 papers and every resource; resources ignore the date window', () => {
+    // Resource files are undated, so their count is read, not pinned (mockup: 21, giving 44 of 148).
     const r = list('FHE');
-    expect(r.total).toBe(148);
-    expect(r.shown).toBe(44);
+    expect(r.total).toBe(127 + data.tfhe.length);
+    expect(r.shown).toBe(23 + data.tfhe.length);
     expect(r.groups.map((g) => g.key).sort()).toEqual(['Paper', 'Resource']);
-    expect(r.groups.find((g) => g.key === 'Resource')!.count).toBe(21);
+    expect(r.groups.find((g) => g.key === 'Resource')!.count).toBe(data.tfhe.length);
+  });
+
+  it('topic KEYWORD pill: All then up to 8 keywords by count, counted over all the topic papers', () => {
+    for (const page of ['Photonics', 'PQC', 'Cryptography', 'Hardware Security'] as const) {
+      const r = list(page);
+      const opts = r.pills[0].options;
+      expect(r.pills[0].label).toBe('KEYWORD');
+      expect(opts[0]).toEqual({ value: 'All', label: 'All', n: r.total });
+      expect(opts.length).toBeLessThanOrEqual(9);
+      for (let i = 2; i < opts.length; i++) expect(opts[i - 1].n! >= opts[i].n!).toBe(true);
+      const top = list(page, { pills: { pill: opts[1].value }, pre: 'all' });
+      expect(top.shown).toBe(opts[1].n);
+    }
+  });
+
+  it('top keyword in the default window matches the mockup harness: Photonics 4, PQC 0', () => {
+    expect(list('Photonics').pills[0].options[1].value).toBe('quantum-photonics');
+    expect(list('Photonics', { pills: { pill: 'quantum-photonics' } }).shown).toBe(4);
+    expect(list('PQC').pills[0].options[1].value).toBe('cryptanalysis');
+    expect(list('PQC', { pills: { pill: 'cryptanalysis' } }).shown).toBe(0);
   });
 
   it('FHE tile filter: tfhe and fpga select by tag', () => {
@@ -140,7 +161,14 @@ describe('archive', () => {
     const g1 = r1.groups.find((g) => g.key === g0.key)!;
     expect(g1.rows).toHaveLength(5);
     expect(g1.page).toBe(1);
-    expect(g1.rows.map((e) => e.id)).not.toContain(g0.rows[0].id);
+    // Pages 0 and 1 together are the group's first 10 rows, newest first.
+    const first10 = list('archive', { pre: 'all', group: 'none' })
+      .groups[0].rows.filter((e) => e.keys.month === g0.key)
+      .slice(0, 10);
+    const inMonth = posts.filter((p) => p.date.slice(0, 7) === g0.key).length;
+    expect(inMonth).toBeGreaterThanOrEqual(10);
+    expect(first10.length).toBe(10);
+    expect([...g0.rows, ...g1.rows].map((e) => e.id)).toEqual(first10.map((e) => e.id));
     const rN = list('archive', { pre: 'all', pg: { [g0.key]: 999 } });
     expect(rN.groups.find((g) => g.key === g0.key)!.page).toBe(g0.pages - 1);
   });
@@ -255,12 +283,23 @@ describe('conferences, deep summaries, tools', () => {
     expect(list('sum', { q: 'quantum' }).shown).toBe(3);
   });
 
-  it('tools: 13, A to Z by category; quantum finds 3', () => {
+  it('tools: every tool, A to Z by category; search matches name, summary, org or category', () => {
     const r = list('tools');
-    expect(r.total).toBe(13);
+    expect(r.total).toBe(data.tools.length);
     expect(r.sort).toBe('title');
     expect(r.group).toBe('category');
-    expect(list('tools', { q: 'quantum' }).shown).toBe(3);
+    const hits = data.tools.filter((t) => (t.name + ' ' + t.summary + ' ' + t.org + ' ' + t.category).toLowerCase().includes('quantum'));
+    expect(hits.length).toBeGreaterThan(0);
+    expect(list('tools', { q: 'quantum' }).shown).toBe(hits.length);
+    const firstRows = r.groups[0].rows.map((e) => e.sortTitle);
+    expect(firstRows).toEqual([...firstRows].sort());
+  });
+
+  it.each(['home', 'Photonics', 'FHE', 'conf', 'sum', 'tools', 'tags', 'archive'] as const)('no %s entry shows "undefined"', (page) => {
+    for (const e of pageItems(page, data, TODAY)) {
+      const strings = [e.id, e.title, e.meta, e.desc, e.iso, e.text, e.url, e.kicker, e.dateTop, e.dateSub, ...Object.values(e.keys).flat()];
+      for (const v of strings) expect(String(v)).not.toMatch(/undefined|NaN/);
+    }
   });
 });
 

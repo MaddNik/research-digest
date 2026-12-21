@@ -6,7 +6,7 @@
 import { fmtDay, monthLabel, shiftDays } from './dates';
 import { confEntry, paperEntry, resEntry, sumEntry, tagEntry, toolEntry, type Entry } from './entries';
 import { FIELDS, FIELD_LABEL, FIELD_SHORT, type Field } from './tokens';
-import type { SiteIndex } from './types';
+import { SUMMARY_GROUPS, type SiteIndex } from './types';
 
 export type ListPage = 'home' | 'topic' | 'FHE' | 'conf' | 'sum' | 'tools' | 'tags' | 'archive' | 'search' | 'saved';
 
@@ -196,7 +196,7 @@ const topicKeywords = (items: Entry[]) => {
   return ['All', ...top];
 };
 
-const SUM_AREAS = ['All', 'FHE', 'PQC', 'Cryptography', 'Hardware security', 'Other'];
+const SUM_AREAS = ['All', ...SUMMARY_GROUPS];
 const USE_ALL = 'All';
 const USE_FIVE = 'Used 5 or more times';
 const USE_RECENT = 'Used in the last 4 runs';
@@ -409,7 +409,7 @@ const isOff = (v: string | undefined) => !v || v === 'All';
  * Runs the list: pills filter, search, date window, sort, group, per-group pager.
  * `q` is merged over `cfg.defaults`; `today` (YYYY-MM-DD) and `runs` (run dates, oldest first) feed the date presets.
  */
-export function runList(items: Entry[], q: Partial<ListQuery>, cfg: ListConfig, today: string, runs: string[] = []): ListResult {
+export function runList(items: Entry[], q: Partial<ListQuery>, cfg: ListConfig, today: string, runs: string[]): ListResult {
   const pills: Record<string, string> = { ...cfg.defaults.pills, ...q.pills };
   const pillTest = (d: PillDef, e: Entry, v: string) => (d.test ? d.test(e, v) : has(e.keys[d.entryKey ?? ''], v));
 

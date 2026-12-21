@@ -4,7 +4,7 @@
  * icons or click handlers. Ids follow the old site's `rt_lists` bookmark keys.
  */
 import { daysBetween, fmtDay } from './dates';
-import { DOMAIN_COLOR, FIELDS, FIELD_COLOR, FIELD_SHORT, type ConfDomain } from './tokens';
+import { COLOR, DOMAIN_COLOR, FIELDS, FIELD_COLOR, FIELD_SHORT, PAGE_ACCENT } from './tokens';
 import type { Conference, Post, Summary, SummaryGroup, TagStat, TfheResource, Tool } from './types';
 
 export type EntryKind = 'Paper' | 'Conference' | 'Deep Summary' | 'Tool' | 'Resource' | 'Tag';
@@ -46,9 +46,9 @@ export interface Entry {
   rise?: number;
 }
 
-const GREY = '#A9AEB6';
-const TOOL_COLOR = '#83C167';
-const RESOURCE_COLOR = '#C4C8CE';
+const GREY = COLOR.textSecondary;
+const TOOL_COLOR = PAGE_ACCENT.tools;
+const RESOURCE_COLOR = PAGE_ACCENT.tags;
 
 export const SUMMARY_GROUP_COLOR: Record<SummaryGroup, string> = {
   FHE: FIELD_COLOR.FHE,
@@ -101,7 +101,7 @@ export function confEntry(c: Conference, today: string): Entry {
     desc: c.about,
     iso: c.start,
     isoEnd: c.end || c.start,
-    color: DOMAIN_COLOR[c.domain as ConfDomain] || GREY,
+    color: DOMAIN_COLOR[c.domain] || GREY,
     keys: { domain: c.domain, continent: c.continent, country: c.country, month: c.start.slice(0, 7) },
     text: (c.name + ' ' + c.location + ' ' + c.about + ' ' + c.domain + ' ' + c.continent).toLowerCase(),
     sortTitle: c.name.toLowerCase(),
