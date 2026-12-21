@@ -123,12 +123,14 @@ test('the new build retires an old worker registered at /research-digest/sw.min.
   const before = await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.register('/research-digest/sw.min.js');
     await navigator.serviceWorker.ready;
-    await caches.open('other-cache');
+    // Another Pages project on the same origin: its cache holds no request under /research-digest/ and must survive.
+    await (await caches.open('other-cache')).put('/other-project/', new Response('other project'));
     return { scope: reg.scope, script: reg.active?.scriptURL, caches: await caches.keys() };
   });
   console.log('old worker registered:', JSON.stringify(before));
   expect(before.scope).toMatch(/\/research-digest\/$/);
   expect(before.caches).toContain('chirpy-test-cache');
+  expect(before.caches).toContain('other-cache');
 
   // 2. Serve the real build again and load a page: the update check fetches the new sw.min.js.
   await context.unroute(`**${BASE}/sw.min.js`);
@@ -140,7 +142,7 @@ test('the new build retires an old worker registered at /research-digest/sw.min.
     .evaluate(async () => (await navigator.serviceWorker.getRegistration('/research-digest/'))?.update())
     .catch(() => undefined);
 
-  // 3. The new worker empties the caches and unregisters itself.
+  // 3. The new worker deletes the old worker's cache, keeps the unrelated one and unregisters itself.
   await expect
     .poll(
       async () =>
@@ -152,8 +154,10 @@ test('the new build retires an old worker registered at /research-digest/sw.min.
           .catch(() => null),
       { timeout: 20_000 },
     )
-    .toEqual({ registrations: 0, caches: [] });
-  console.log(`after new build: registrations 0, caches [], page reloaded by the worker ${reloads} time(s)`);
+    .toEqual({ registrations: 0, caches: ['other-cache'] });
+  const kept = await page.evaluate(async () => (await (await caches.open('other-cache')).keys()).map((r) => new URL(r.url).pathname));
+  expect(kept).toEqual(['/other-project/']);
+  console.log(`after new build: registrations 0, caches [other-cache] holding ${JSON.stringify(kept)}, page reloaded by the worker ${reloads} time(s)`);
 });
 
 for (const w of WIDTHS) {

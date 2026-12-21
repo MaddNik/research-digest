@@ -160,15 +160,29 @@ describe('build-routes on a built dist', () => {
 });
 
 describe('sw.min.js at the old Chirpy worker path', () => {
-  it('skips waiting, deletes every cache, unregisters, reloads open pages once and never handles fetch', async () => {
+  it('skips waiting, deletes only caches holding a request under its scope, unregisters, reloads open pages once and never handles fetch', async () => {
     const code = read('sw.min.js');
     const on: Record<string, (e: unknown) => void> = {};
     const client = { url: 'https://maddnik.github.io/research-digest/tags/', navigate: vi.fn(() => Promise.resolve()) };
+    const SCOPE = 'https://maddnik.github.io/research-digest/';
+    // Cache Storage is per origin: other Pages projects on maddnik.github.io keep their caches.
+    const stored: Record<string, string[]> = {
+      'chirpy-a': ['https://cdn.jsdelivr.net/x.js', SCOPE + 'posts/a/'],
+      'chirpy-b': [SCOPE],
+      'other-project': ['https://maddnik.github.io/other-project/', 'https://maddnik.github.io/research-digest-old/x'],
+      empty: [],
+    };
     const self = {
       addEventListener: (t: string, f: (e: unknown) => void) => (on[t] = f),
       skipWaiting: vi.fn(() => Promise.resolve()),
-      caches: { keys: vi.fn(() => Promise.resolve(['chirpy-a', 'chirpy-b'])), delete: vi.fn((_key: string) => Promise.resolve(true)) },
-      registration: { unregister: vi.fn(() => Promise.resolve(true)) },
+      caches: {
+        keys: vi.fn(() => Promise.resolve([...Object.keys(stored), 'broken'])),
+        open: vi.fn((key: string) =>
+          key === 'broken' ? Promise.reject(new Error('gone')) : Promise.resolve({ keys: () => Promise.resolve(stored[key].map((url) => ({ url }))) }),
+        ),
+        delete: vi.fn((_key: string) => Promise.resolve(true)),
+      },
+      registration: { scope: SCOPE, unregister: vi.fn(() => Promise.resolve(true)) },
       clients: { matchAll: vi.fn(() => Promise.resolve([client])) },
     };
     new Function('self', code)(self);
