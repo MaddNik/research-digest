@@ -92,10 +92,10 @@ describe('topics and FHE (default window: last 4 runs)', () => {
     expect(r.dens).toBe('compact');
   });
 
-  it('FHE mixes 127 papers and every resource; resources ignore the date window', () => {
+  it('FHE mixes 123 papers and every resource; resources ignore the date window', () => {
     // Resource files are undated, so their count is read, not pinned (mockup: 21, giving 44 of 148).
     const r = list('FHE');
-    expect(r.total).toBe(127 + data.tfhe.length);
+    expect(r.total).toBe(123 + data.tfhe.length);
     expect(r.shown).toBe(23 + data.tfhe.length);
     expect(r.groups.map((g) => g.key).sort()).toEqual(['Paper', 'Resource']);
     expect(r.groups.find((g) => g.key === 'Resource')!.count).toBe(data.tfhe.length);
@@ -128,9 +128,9 @@ describe('topics and FHE (default window: last 4 runs)', () => {
 });
 
 describe('archive', () => {
-  it('defaults to the last 4 runs grouped by month: 132 of 768', () => {
+  it('defaults to the last 4 runs grouped by month: 132 of 764', () => {
     const r = list('archive');
-    expect(r.total).toBe(768);
+    expect(r.total).toBe(764);
     expect(r.shown).toBe(132);
     expect(r.presets.map((p) => p.label)).toEqual(['Latest run', 'Last 4 runs', 'This month', 'Last 3 months', 'All time']);
     expect(list('archive', { pre: 'run' }).shown).toBe(35);

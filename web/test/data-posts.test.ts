@@ -21,7 +21,7 @@ describe('real repo posts and runs', () => {
   });
 
   it('reads all posts newest first, the newest run not older than 2026-12-11', () => {
-    expect(posts).toHaveLength(768);
+    expect(posts).toHaveLength(764);
     expect(all[0].date >= CUTOFF).toBe(true);
     for (let i = 1; i < all.length; i++) expect(all[i - 1].date >= all[i].date).toBe(true);
   });
@@ -37,14 +37,9 @@ describe('real repo posts and runs', () => {
     expect(p!.desc.startsWith('AESOP is an actively secure')).toBe(true);
   });
 
-  it('gives every post a unique slug and url; older repeats get a date suffix', () => {
+  it('gives every post a unique slug and url', () => {
     expect(new Set(all.map((p) => p.slug)).size).toBe(all.length);
     expect(new Set(all.map((p) => p.url)).size).toBe(all.length);
-    const old = all.find((p) => p.date === '2026-08-07' && p.slug.startsWith('efficient-large-integer-arithmetic-fhe'));
-    expect(old?.slug).toBe('efficient-large-integer-arithmetic-fhe-2026-08-07');
-    expect(old?.url).toBe('/research-digest/posts/efficient-large-integer-arithmetic-fhe-2026-08-07/');
-    const newest = all.filter((p) => p.slug.startsWith('efficient-large-integer-arithmetic-fhe'));
-    expect(newest.find((p) => p.slug === 'efficient-large-integer-arithmetic-fhe')!.date > '2026-08-07').toBe(true);
   });
 
   it('builds 29 weekly runs, oldest first, with exact counts', () => {
@@ -57,7 +52,10 @@ describe('real repo posts and runs', () => {
     expect(prev.date).toBe('2026-12-04');
     expect(Object.values(prev.counts).reduce((a, b) => a + b, 0)).toBe(34);
     const totals = Object.fromEntries(FIELDS.map((f) => [f, runs.reduce((a, r) => a + r.counts[f], 0)]));
-    expect(totals).toEqual({ Photonics: 181, PQC: 158, FHE: 127, Cryptography: 157, 'Hardware Security': 145 });
+    expect(totals).toEqual({ Photonics: 181, PQC: 158, FHE: 123, Cryptography: 157, 'Hardware Security': 145 });
+    // Four duplicate FHE posts were removed from these runs.
+    expect(runs.find((r) => r.date === '2026-08-14')!.counts).toEqual({ Photonics: 7, PQC: 7, FHE: 3, Cryptography: 7, 'Hardware Security': 7 });
+    expect(runs.find((r) => r.date === '2026-08-28')!.counts).toEqual({ Photonics: 8, PQC: 8, FHE: 4, Cryptography: 8, 'Hardware Security': 7 });
   });
 });
 
@@ -137,6 +135,11 @@ describe('fixture validation', () => {
     const { index, renamed } = buildData(root, join(root, 'out'));
     expect(renamed).toEqual(['same-2026-01-01']);
     expect(index.posts.map((p) => p.slug)).toEqual(['same', 'same-2026-01-01']);
+    // The newest post keeps the slug; the older one gets <slug>-<date>.
+    expect(index.posts.map((p) => [p.date, p.url])).toEqual([
+      ['2026-01-08', '/research-digest/posts/same/'],
+      ['2026-01-01', '/research-digest/posts/same-2026-01-01/'],
+    ]);
     expect(Object.keys(JSON.parse(readFileSync(join(root, 'out', 'data', 'bodies', '2026-01-01.json'), 'utf8')))).toEqual(['same-2026-01-01']);
   });
 
