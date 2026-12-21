@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../src/App';
 import { ListSection } from '../src/components/ListSection';
 import { PaperPanel } from '../src/components/PaperPanel';
 import { PAGE_CONFIG, pageItems } from '../src/lib/listEngine';
@@ -93,10 +94,9 @@ afterEach(() => cleanup());
 
 const homeItems = () => pageItems('home', index, TODAY);
 
-function renderHome() {
-  return render(
-    <ListSection page="home" items={homeItems()} config={PAGE_CONFIG.home} title="Papers in this run" unit="papers" today={TODAY} runs={runs} accent="#FF8A00" />,
-  );
+function renderHome(withApp = false) {
+  const list = <ListSection page="home" items={homeItems()} config={PAGE_CONFIG.home} title="Papers in this run" unit="papers" today={TODAY} runs={runs} accent="#FF8A00" />;
+  return render(withApp ? <><App />{list}</> : list);
 }
 
 const rowTitles = () => [...document.querySelectorAll('article.rt-row')].map((a) => a.querySelector('.rt-title')!.textContent);
@@ -240,7 +240,35 @@ describe('ListSection', () => {
     const tagIndex = { ...index, tags: [{ tag: 'ml-kem', label: 'ml-kem', count: 3, field: 'PQC' as Field, fields: [{ field: 'PQC' as Field, n: 3 }], first: '2026-12-04', last: LATEST, latestTitle: 'X', recent: 3, before: 0 }] };
     render(<ListSection page="tags" items={pageItems('tags', tagIndex, TODAY)} config={PAGE_CONFIG.tags} title="All keywords" unit="keywords" today={TODAY} runs={runs} accent="#C4C8CE" />);
     const link = screen.getByRole('link', { name: 'Show these papers in the archive' });
-    expect(link.getAttribute('href')).toBe('/research-digest/archives/?pill.tag=ml-kem');
+    expect(link.getAttribute('href')).toBe('/research-digest/archives/?pill.tag=ml-kem&pre=all');
+  });
+
+  it('the tag link opens the archive on all dates, so older papers with the keyword show', () => {
+    const runs5: Run[] = ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', LATEST].map((date) => ({ date, counts: runs[0].counts }));
+    const archive = () =>
+      render(<ListSection page="archive" items={pageItems('archive', index, TODAY)} config={PAGE_CONFIG.archive} title="All papers" unit="papers" today={TODAY} runs={runs5} accent="#C4C8CE" />);
+    window.history.replaceState(null, '', '/research-digest/archives/?pill.tag=lattice-crypto');
+    archive();
+    expect(rowTitles()).not.toContain('Paper old-a');
+    cleanup();
+    window.history.replaceState(null, '', '/research-digest/archives/?pill.tag=lattice-crypto&pre=all');
+    archive();
+    expect(screen.getByText(/OF 11 PAPERS/).textContent).toBe('10 OF 11 PAPERS');
+    expect(screen.getByRole('button', { name: 'All time' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('tool rows have Bookmark, To read, Repository and Documentation when the tool has them', () => {
+    const tool = (name: string, url: string, repo: string) => ({ name, kind: 'Library', org: 'Org', year: 2024, category: 'FHE', license: 'MIT', summary: 'S.', url, repo });
+    const toolIndex = { ...index, tools: [tool('Alpha', 'https://docs.example/alpha', 'https://github.com/x/alpha'), tool('Beta', '', 'https://github.com/x/beta')] };
+    render(<ListSection page="tools" items={pageItems('tools', toolIndex, TODAY)} config={PAGE_CONFIG.tools} title="All tools" unit="tools" today={TODAY} runs={runs} accent="#83C167" />);
+    const alpha = screen.getByText('Alpha').closest('article') as HTMLElement;
+    expect(within(alpha).getByRole('button', { name: 'Bookmark' })).toBeTruthy();
+    expect(within(alpha).getByRole('button', { name: 'Add to reading list' })).toBeTruthy();
+    expect(within(alpha).getByRole('link', { name: 'Repository' }).getAttribute('href')).toBe('https://github.com/x/alpha');
+    expect(within(alpha).getByRole('link', { name: 'Documentation' }).getAttribute('href')).toBe('https://docs.example/alpha');
+    const beta = screen.getByText('Beta').closest('article') as HTMLElement;
+    expect(within(beta).getByRole('link', { name: 'Repository' }).getAttribute('href')).toBe('https://github.com/x/beta');
+    expect(within(beta).queryByRole('link', { name: 'Documentation' })).toBeNull();
   });
 });
 
@@ -341,13 +369,14 @@ describe('PaperPanel', () => {
     expect(fetchMock.mock.calls.filter((c) => String(c[0]).includes('bodies/')).length).toBeLessThanOrEqual(1);
   });
 
-  it('opens from a row with ?paper=, closes on Escape and returns focus', async () => {
-    renderHome();
+  it('opens one app panel from a row with ?paper=, closes on Escape and returns focus', async () => {
+    renderHome(true);
     const title = screen.getByRole('button', { name: 'Lattice target paper' });
     title.focus();
     fireEvent.click(title);
     expect(new URLSearchParams(location.search).get('paper')).toBe('target-paper');
     const dialog = await screen.findByRole('dialog');
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -355,12 +384,16 @@ describe('PaperPanel', () => {
     expect(document.activeElement).toBe(title);
   });
 
-  it('opens from ?paper= in the URL, also for a paper outside the window, and closes with the button', async () => {
+  it('opens one app panel from ?paper= in the URL, also for a paper outside the filter, and closes with the button', async () => {
     window.history.replaceState(null, '', '/research-digest/archives/?paper=old-a&pill.pill=PQC');
     render(
-      <ListSection page="archive" items={pageItems('archive', index, TODAY)} config={PAGE_CONFIG.archive} title="All papers" unit="papers" today={TODAY} runs={runs} accent="#C4C8CE" />,
+      <>
+      <App />
+      <ListSection page="archive" items={pageItems('archive', index, TODAY)} config={PAGE_CONFIG.archive} title="All papers" unit="papers" today={TODAY} runs={runs} accent="#C4C8CE" />
+      </>,
     );
     const dialog = await screen.findByRole('dialog');
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(within(dialog).getByRole('heading', { level: 2 }).textContent).toBe('Paper old-a');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -382,8 +415,16 @@ describe('PaperPanel', () => {
     outside.remove();
   });
 
+  it('the app opens the panel from ?paper= on a page without a list', async () => {
+    window.history.replaceState(null, '', '/research-digest/about/?paper=fhe-a');
+    render(<App />);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { level: 2 }).textContent).toBe('Bootstrapping on FPGA');
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  });
+
   it('back after opening closes the panel', async () => {
-    renderHome();
+    renderHome(true);
     fireEvent.click(screen.getByRole('button', { name: 'Lattice target paper' }));
     await screen.findByRole('dialog');
     window.history.replaceState(null, '', '/research-digest/');

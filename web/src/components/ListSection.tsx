@@ -8,7 +8,7 @@ import { DateBar } from './DateBar';
 import { EntryRow } from './EntryRow';
 import { Group } from './Group';
 import { Icon } from './Icon';
-import { PaperPanel, usePaperParam } from './PaperPanel';
+import { openPaper } from './PaperPanel';
 import { ActiveChips, PILL_STYLE, Pills } from './Pills';
 import { Toolbar } from './Toolbar';
 import '../styles/list.css';
@@ -23,7 +23,7 @@ interface ListSectionProps {
   title: string;
   /** Plural noun of the count line and group counts ("papers", "events"). */
   unit: string;
-  /** YYYY-MM-DD from the shell's `todayIso()`. */
+  /** YYYY-MM-DD as the shell read it once (`useToday()`). */
   today: string;
   /** All runs, oldest first. */
   runs: Run[];
@@ -39,12 +39,11 @@ const minMax = (vals: string[]) => {
   return [v[0] ?? '', v[v.length - 1] ?? ''];
 };
 
-/** The shared list: toolbar, date bar, pills, active chips, groups with pagers, and the paper panel. */
+/** The shared list: toolbar, date bar, pills, active chips, groups with pagers. Paper rows open the app's panel via ?paper=. */
 export function ListSection(p: ListSectionProps) {
   const own = useListState(p.page);
   const [query, update] = p.state ?? own;
   const [lists, toggle] = useLists();
-  const [paper, openPaper, closePaper] = usePaperParam();
   const { config, accent } = p;
 
   const runDates = p.runs.map((r) => r.date);
@@ -126,7 +125,6 @@ export function ListSection(p: ListSectionProps) {
           {p.emptyText ?? 'Nothing matches these filters.'}
         </div>
       )}
-      {paper && <PaperPanel slug={paper} onClose={closePaper} />}
     </section>
   );
 }

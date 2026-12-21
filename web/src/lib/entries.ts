@@ -38,6 +38,9 @@ export interface Entry {
   dateSub: string;
   /** Labelled values under the description (conference deadlines). */
   chips: { k: string; v: string }[];
+  /** Tools only: source repository and documentation site, when the tool has them. */
+  repo?: string;
+  docs?: string;
   /** Extra lines behind "Panel and speakers". */
   more: string[];
   /** Tags only: papers carrying the tag, recent uses, and recent minus the 4 runs before. */
@@ -164,6 +167,8 @@ export function toolEntry(t: Tool): Entry {
     dateSub: 'first release',
     chips: [],
     more: [],
+    repo: t.repo || undefined,
+    docs: t.url || undefined,
   };
 }
 

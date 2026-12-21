@@ -8,13 +8,14 @@ import { FIELD_COLOR, FIELD_LABEL, FIELD_SHORT } from '../lib/tokens';
 import { onLinkClick } from '../routes';
 import { ACT_STYLE, rtItem } from './EntryRow';
 import { Icon } from './Icon';
+import '../styles/list.css';
 
 /* ---------- ?paper=<slug> in the URL ---------- */
 
 const PAPER_EVENT = 'rt:paper';
 const readPaper = () => new URLSearchParams(window.location.search).get('paper') || null;
 
-function writePaper(slug: string | null) {
+function writePaper(slug: string | null): void {
   const u = new URL(window.location.href);
   if (slug) u.searchParams.set('paper', slug);
   else u.searchParams.delete('paper');
@@ -38,10 +39,12 @@ export function usePaperParam(): [string | null, (slug: string) => void, () => v
       window.removeEventListener(PAPER_EVENT, update);
     };
   }, []);
-  const open = useCallback((s: string) => writePaper(s), []);
   const close = useCallback(() => writePaper(null), []);
-  return [slug, open, close];
+  return [slug, openPaper, close];
 }
+
+/** Opens the app's paper panel: pushes `?paper=<slug>`, keeping the other parameters. */
+export const openPaper = (slug: string) => writePaper(slug);
 
 /* ---------- bodies: data/bodies/<run-date>.json, one fetch per run ---------- */
 

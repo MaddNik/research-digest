@@ -30,6 +30,8 @@ import unfoldLess from '@material-symbols/svg-300/outlined/unfold_less.svg?raw';
 import viewAgenda from '@material-symbols/svg-300/outlined/view_agenda.svg?raw';
 import viewHeadline from '@material-symbols/svg-300/outlined/view_headline.svg?raw';
 import arrowForward from '@material-symbols/svg-300/outlined/arrow_forward.svg?raw';
+import code from '@material-symbols/svg-300/outlined/code.svg?raw';
+import menuBook from '@material-symbols/svg-300/outlined/menu_book.svg?raw';
 
 const ICONS = {
   home,
@@ -64,6 +66,8 @@ const ICONS = {
   view_agenda: viewAgenda,
   view_headline: viewHeadline,
   arrow_forward: arrowForward,
+  code,
+  menu_book: menuBook,
 } satisfies Record<string, string>;
 
 /** A key of the icon map: a typo fails type-checking. */

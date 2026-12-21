@@ -11,8 +11,8 @@ export function postSlug(url: string): string {
   return m ? decodeURIComponent(m[1]) : '';
 }
 
-/** Archive filtered to one keyword, as the tags page links it. */
-export const archiveTagHref = (tag: string) => href('/archives/') + '?pill.tag=' + encodeURIComponent(tag);
+/** Archive filtered to one keyword over all dates, so older keywords show their papers. */
+export const archiveTagHref = (tag: string) => href('/archives/') + '?pill.tag=' + encodeURIComponent(tag) + '&pre=all';
 
 /** The `rt_lists` item of a paper, deep summary or tool row, in the old site's shape. */
 export function rtItem(e: Entry): RtToggle {
@@ -134,6 +134,8 @@ export function EntryRow({ entry: e, compact, accent, lists, onToggle, onOpenPap
         onClick={() => onToggle('toread', rtItem(e))}
       />,
     );
+    if (e.repo) actions.push(<ActLink key="repo" icon="code" label="Repository" url={e.repo} />);
+    if (e.docs) actions.push(<ActLink key="docs" icon="menu_book" label="Documentation" url={e.docs} />);
   } else if (e.kind === 'Conference' && e.url) {
     actions.push(<ActLink key="site" icon="open_in_new" label="Conference website" url={e.url} />);
   } else if (e.kind === 'Resource' && e.url) {
