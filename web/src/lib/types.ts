@@ -102,9 +102,32 @@ export interface SummaryDoc {
   counts: { tables: number; figures: number; sections: number };
 }
 
-// Item types filled in by a later task.
-export type Tool = Record<string, unknown>;
-export type TfheResource = Record<string, unknown>;
+/** One open source tool from _data/resources.yml. */
+export interface Tool {
+  name: string;
+  kind: string;
+  org: string;
+  /** Year of first release. */
+  year: number;
+  category: string;
+  tags: string[];
+  url: string;
+  repo: string;
+  license: string;
+  /** One or two sentences for the row. */
+  summary: string;
+  about: string;
+}
+
+/** One curated TFHE resource from _data/tfhe_resources.yml (tags: tfhe, fhe-fpga or both). */
+export interface TfheResource {
+  name: string;
+  kind: string;
+  year: number;
+  tags: string[];
+  url?: string;
+  about: string;
+}
 
 export interface SiteIndex {
   posts: Post[];

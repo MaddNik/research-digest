@@ -1,0 +1,302 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parse as parseYaml } from 'yaml';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { readConferences } from '../scripts/data/conferences';
+import { buildRuns, buildTags, readPosts } from '../scripts/data/posts';
+import { readSummaries } from '../scripts/data/summaries';
+import { confEntry, paperEntry, resEntry, sumEntry, tagEntry, toolEntry, type Entry } from '../src/lib/entries';
+import { PAGE_CONFIG, configFor, pageItems, resolveWindow, runList, type ListData, type ListResult } from '../src/lib/listEngine';
+import type { Post, TfheResource, Tool } from '../src/lib/types';
+
+const ROOT = resolve(__dirname, '../..');
+// Data moves weekly: pin the brief's numbers to posts up to the 2026-12-11 run.
+const CUTOFF = '2026-12-11';
+const TODAY = '2026-12-21';
+
+const rowsOf = (r: ListResult) => r.groups.reduce((a, g) => a + g.rows.length, 0);
+
+let data: ListData;
+let runDates: string[];
+let posts: Post[];
+
+beforeAll(() => {
+  posts = readPosts(ROOT).filter((p) => p.date <= CUTOFF);
+  const runs = buildRuns(posts);
+  runDates = runs.map((r) => r.date);
+  const tools = parseYaml(readFileSync(join(ROOT, '_data', 'resources.yml'), 'utf8')) as Tool[];
+  const tfhe = parseYaml(readFileSync(join(ROOT, '_data', 'tfhe_resources.yml'), 'utf8')) as TfheResource[];
+  data = {
+    posts,
+    runs,
+    tags: buildTags(posts, runs, {}),
+    confs: readConferences(ROOT),
+    sums: readSummaries(ROOT),
+    tools,
+    tfhe,
+  };
+});
+
+const list = (page: Parameters<typeof configFor>[0], q: Parameters<typeof runList>[1] = {}, opts = {}) =>
+  runList(pageItems(page, data, TODAY, opts), q, configFor(page), TODAY, runDates);
+
+describe('home', () => {
+  it('lists the latest run: 35 papers in 5 field groups, at most 5 rows each', () => {
+    const r = list('home');
+    expect(r.total).toBe(35);
+    expect(r.shown).toBe(35);
+    expect(r.groups.map((g) => g.key)).toEqual(['Photonics', 'PQC', 'FHE', 'Cryptography', 'Hardware Security']);
+    expect(r.groups.map((g) => g.label)).toEqual(['Photonics', 'Post-quantum cryptography', 'Homomorphic encryption', 'Cryptography', 'Hardware security']);
+    expect(r.groups.map((g) => g.count)).toEqual([7, 8, 6, 8, 6]);
+    expect(rowsOf(r)).toBe(25);
+    expect(r.sort).toBe('field');
+    expect(r.group).toBe('field');
+  });
+
+  it('pill Photonics leaves 7; search quantum leaves 9', () => {
+    expect(list('home', { pills: { pill: 'Photonics' } }).shown).toBe(7);
+    const q = list('home', { q: 'quantum' });
+    expect(q.shown).toBe(9);
+    expect(q.active).toEqual([{ label: 'Search: quantum', clearKey: 'q' }]);
+  });
+
+  it('offers the field pill with counts from all items', () => {
+    const r = list('home', { pills: { pill: 'PQC' } });
+    expect(r.pills[0].label).toBe('FIELD');
+    expect(r.pills[0].value).toBe('PQC');
+    expect(r.pills[0].options.map((o) => [o.label, o.n])).toEqual([
+      ['All', 35],
+      ['Photonics', 7],
+      ['PQC', 8],
+      ['FHE', 6],
+      ['Cryptography', 8],
+      ['Hardware security', 6],
+    ]);
+    expect(r.shown).toBe(8);
+  });
+});
+
+describe('topics and FHE (default window: last 4 runs)', () => {
+  it.each([
+    ['Photonics', 27, 181],
+    ['PQC', 29, 158],
+    ['Cryptography', 28, 157],
+    ['Hardware Security', 25, 145],
+  ] as const)('%s shows %i of %i', (page, shown, total) => {
+    const r = list(page);
+    expect(r.total).toBe(total);
+    expect(r.shown).toBe(shown);
+    expect(r.window).toEqual({ pre: 'last4', from: runDates[runDates.length - 4], to: CUTOFF });
+    expect(r.group).toBe('month');
+    expect(r.dens).toBe('compact');
+  });
+
+  it('FHE mixes papers and 21 resources; resources ignore the date window', () => {
+    const r = list('FHE');
+    expect(r.total).toBe(148);
+    expect(r.shown).toBe(44);
+    expect(r.groups.map((g) => g.key).sort()).toEqual(['Paper', 'Resource']);
+    expect(r.groups.find((g) => g.key === 'Resource')!.count).toBe(21);
+  });
+
+  it('FHE tile filter: tfhe and fpga select by tag', () => {
+    const items = pageItems('FHE', data, TODAY, { fhe: 'both' });
+    for (const e of items) expect(e.keys.tags).toEqual(expect.arrayContaining(['tfhe', 'fhe-fpga']));
+  });
+});
+
+describe('archive', () => {
+  it('defaults to the last 4 runs grouped by month: 132 of 768', () => {
+    const r = list('archive');
+    expect(r.total).toBe(768);
+    expect(r.shown).toBe(132);
+    expect(r.presets.map((p) => p.label)).toEqual(['Latest run', 'Last 4 runs', 'This month', 'Last 3 months', 'All time']);
+    expect(list('archive', { pre: 'run' }).shown).toBe(35);
+    expect(list('archive', { pre: 'month' }).window).toEqual({ pre: 'month', from: '2026-12-01', to: CUTOFF });
+  });
+
+  it('a window keeps an event that started before it but ends inside it', () => {
+    const c = { ...data.confs[0], start: '2026-12-19', end: '2026-12-23' };
+    const r = runList([confEntry(c, TODAY)], {}, configFor('conf'), TODAY, runDates);
+    expect(r.shown).toBe(1);
+    expect(r.groups[0].rows[0].dateSub).toBe('on now');
+  });
+
+  it('a custom window 2026-10-01 to 2026-10-31 matches the October posts', () => {
+    const r = list('archive', { from: '2026-10-01', to: '2026-10-31' });
+    expect(r.window.pre).toBe('custom');
+    expect(r.shown).toBe(posts.filter((p) => p.date.startsWith('2026-10')).length);
+    expect(r.groups.map((g) => g.label)).toEqual(['October 2026']);
+  });
+
+  it('pages 5 rows per group: page 1 then the next 5, out-of-range page clamps', () => {
+    const r0 = list('archive', { pre: 'all' });
+    const g0 = r0.groups[0];
+    expect(g0.rows).toHaveLength(5);
+    expect(g0.page).toBe(0);
+    expect(g0.pages).toBe(Math.ceil(g0.count / 5));
+    const r1 = list('archive', { pre: 'all', pg: { [g0.key]: 1 } });
+    const g1 = r1.groups.find((g) => g.key === g0.key)!;
+    expect(g1.rows).toHaveLength(5);
+    expect(g1.page).toBe(1);
+    expect(g1.rows.map((e) => e.id)).not.toContain(g0.rows[0].id);
+    const rN = list('archive', { pre: 'all', pg: { [g0.key]: 999 } });
+    expect(rN.groups.find((g) => g.key === g0.key)!.page).toBe(g0.pages - 1);
+  });
+
+  it('no grouping pages 10 rows; a shut group has no rows', () => {
+    const r = list('archive', { pre: 'all', group: 'none' });
+    expect(r.groups).toHaveLength(1);
+    expect(r.groups[0].rows).toHaveLength(10);
+    const s = list('archive', { pre: 'all', shut: { '2026-12': true } });
+    expect(s.groups.find((g) => g.key === '2026-12')!.rows).toHaveLength(0);
+  });
+
+  it('a keyword filter from the tags page shows an active chip', () => {
+    const r = list('archive', { pre: 'all', pills: { tag: 'boson-sampling' } });
+    expect(r.active).toEqual([{ label: 'Keyword: boson sampling', clearKey: 'tag' }]);
+    expect(r.shown).toBe(posts.filter((p) => p.tags.includes('boson-sampling')).length);
+  });
+
+  it('sorts newest first by default and oldest first on request', () => {
+    const r = list('archive', { pre: 'all', group: 'none', sort: 'old' });
+    expect(r.groups[0].rows[0].iso).toBe(runDates[0]);
+    expect(list('archive', { pre: 'all', group: 'none' }).groups[0].rows[0].iso).toBe(CUTOFF);
+  });
+});
+
+describe('search', () => {
+  it('shows nothing until a query is typed, then matches with no search chip', () => {
+    expect(list('search').shown).toBe(0);
+    const r = list('search', { q: 'quantum' });
+    expect(r.shown).toBe(132);
+    expect(r.active).toEqual([]);
+  });
+
+  it("trims and lower-cases: '  TFHE ' equals 'tfhe'", () => {
+    const a = list('search', { q: '  TFHE ' });
+    const b = list('search', { q: 'tfhe' });
+    expect(a.shown).toBeGreaterThan(0);
+    expect(a.shown).toBe(b.shown);
+  });
+
+  it("'C++ (FPGA)' does not throw and matches literally", () => {
+    const hit = { ...paperEntry(posts[0]), id: 'x1', text: 'a c++ (fpga) toolchain' } as Entry;
+    const miss = { ...paperEntry(posts[0]), id: 'x2', text: 'c fpga toolchain' } as Entry;
+    const cfg = configFor('archive');
+    let r!: ListResult;
+    expect(() => (r = runList([hit, miss], { q: 'C++ (FPGA)', pre: 'all' }, cfg, TODAY, runDates))).not.toThrow();
+    expect(r.shown).toBe(1);
+    expect(r.groups[0].rows[0].id).toBe('x1');
+    expect(list('search', { q: 'C++ (FPGA)' }).shown).toBe(0);
+  });
+});
+
+describe('tags', () => {
+  it('lists every keyword in all time, grouped by field, sorted by count', () => {
+    const r = list('tags');
+    expect(r.total).toBe(data.tags.length);
+    expect(r.shown).toBe(data.tags.length);
+    expect(r.window.pre).toBe('all');
+    const rows = r.groups[0].rows;
+    for (let i = 1; i < rows.length; i++) expect(rows[i - 1].n! >= rows[i].n!).toBe(true);
+  });
+
+  it('sort by rise orders by recent minus before, then count', () => {
+    const r = list('tags', { sort: 'rise', group: 'none' });
+    expect(r.sort).toBe('rise');
+    const all = pageItems('tags', data, TODAY);
+    const best = Math.max(...all.map((e) => e.rise!));
+    const rows = r.groups[0].rows;
+    expect(rows[0].rise).toBe(best);
+    for (let i = 1; i < rows.length; i++) {
+      const a = rows[i - 1], b = rows[i];
+      expect(a.rise! > b.rise! || (a.rise === b.rise && a.n! >= b.n!)).toBe(true);
+    }
+  });
+
+  it('the use pill keeps keywords used 5 or more times', () => {
+    const r = list('tags', { pills: { use: 'Used 5 or more times' } });
+    expect(r.shown).toBe(data.tags.filter((t) => t.count >= 5).length);
+  });
+
+  it('the tags window does not drop rows (the page rebuilds tag stats for the window)', () => {
+    expect(list('tags', { pre: 'run' }).shown).toBe(data.tags.length);
+    expect(resolveWindow({ pre: 'run' }, configFor('tags'), TODAY, runDates, [])).toMatchObject({ from: CUTOFF, to: CUTOFF });
+  });
+});
+
+describe('conferences, deep summaries, tools', () => {
+  it('conferences default to upcoming, soonest first, grouped by month', () => {
+    const r = list('conf');
+    expect(r.total).toBe(data.confs.length);
+    expect(r.window).toEqual({ pre: 'upcoming', from: TODAY, to: '' });
+    expect(r.shown).toBe(data.confs.filter((c) => (c.end ?? c.start) >= TODAY).length);
+    expect(r.sort).toBe('date');
+    const firsts = r.groups.map((g) => g.key);
+    expect([...firsts].sort()).toEqual(firsts);
+    expect(r.presets.map((p) => p.label)).toEqual(['Upcoming', 'Next 30 days', 'Next 3 months', 'Next 6 months', 'Past', 'All']);
+    const past = list('conf', { pre: 'past' });
+    expect(past.window).toEqual({ pre: 'past', from: '', to: '2026-12-20' });
+  });
+
+  it('conference domain and continent pills filter together', () => {
+    const r = list('conf', { pre: 'all', pills: { dom: 'Cryptography', cont: 'Europe' } });
+    expect(r.shown).toBe(data.confs.filter((c) => c.domain === 'Cryptography' && c.continent === 'Europe').length);
+    expect(r.pills.map((p) => p.label)).toEqual(['DOMAIN', 'CONTINENT']);
+  });
+
+  it('deep summaries: all by default, grouped by area; quantum finds 3', () => {
+    const r = list('sum');
+    expect(r.total).toBe(data.sums.length);
+    expect(r.shown).toBe(data.sums.length);
+    expect(r.group).toBe('group');
+    expect(list('sum', { q: 'quantum' }).shown).toBe(3);
+  });
+
+  it('tools: 13, A to Z by category; quantum finds 3', () => {
+    const r = list('tools');
+    expect(r.total).toBe(13);
+    expect(r.sort).toBe('title');
+    expect(r.group).toBe('category');
+    expect(list('tools', { q: 'quantum' }).shown).toBe(3);
+  });
+});
+
+describe('entry ids are bookmark-compatible and unique', () => {
+  it('uses the old rt_lists ids', () => {
+    expect(paperEntry(posts[0]).id).toBe(posts[0].url);
+    expect(paperEntry(posts[0]).kind).toBe('Paper');
+    expect(sumEntry(data.sums[0]).id).toBe(data.sums[0].url);
+    expect(sumEntry(data.sums[0]).kind).toBe('Deep Summary');
+    expect(toolEntry(data.tools[0]).id).toBe(data.tools[0].url);
+    expect(confEntry(data.confs[0], TODAY).id).toBe('c:' + data.confs[0].name);
+    expect(tagEntry(data.tags[0]).id).toBe('g:' + data.tags[0].tag);
+    expect(resEntry(data.tfhe[0]).id).toBe(data.tfhe[0].url);
+    expect(resEntry({ ...data.tfhe[0], url: undefined }).id).toBe('r:' + data.tfhe[0].name);
+  });
+
+  it('every tool has a url', () => {
+    for (const t of data.tools) expect(t.url).toMatch(/^https?:\/\//);
+  });
+
+  it.each(['archive', 'FHE', 'conf', 'sum', 'tools', 'tags'] as const)('ids are unique on %s', (page) => {
+    const ids = pageItems(page, data, TODAY).map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('conference rows count days from the given today', () => {
+    const c = data.confs.find((x) => x.start > TODAY)!;
+    const e = confEntry(c, TODAY);
+    expect(e.dateSub).toMatch(/^in \d+ days$/);
+    expect(confEntry(c, c.start).dateSub).toBe('on now');
+    expect(confEntry(c, '2099-01-01').dateSub).toBe('ended');
+  });
+
+  it('PAGE_CONFIG keeps the mockup defaults', () => {
+    expect(PAGE_CONFIG.home.defaults).toMatchObject({ sort: 'field', group: 'field' });
+    expect(PAGE_CONFIG.saved.defaults).toMatchObject({ sort: 'new', group: 'list' });
+    expect(PAGE_CONFIG.archive.sorts.map((s) => s.label)).toEqual(['Newest first', 'Oldest first', 'A to Z', 'Field']);
+  });
+});
