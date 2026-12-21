@@ -113,6 +113,18 @@ describe('Analytics', () => {
     const slug = new URLSearchParams(window.location.search).get('paper');
     expect(week.some((p) => p.slug === slug)).toBe(true);
   });
+  it('shuffle reaches every paper of the run: N presses for N papers show N distinct titles', async () => {
+    await open('/analytics/');
+    const box = screen.getByText('RANDOM PAPER FROM THIS RUN').closest('[data-random]') as HTMLElement;
+    const week = index.posts.filter((p) => p.date === CUTOFF);
+    const seen = new Set<string>();
+    for (let i = 0; i < week.length; i++) {
+      fireEvent.click(within(box).getByRole('button', { name: 'Another random paper' }));
+      seen.add(box.querySelector('[data-pick]')!.textContent!);
+    }
+    expect(seen.size).toBe(week.length);
+    expect([...seen].every((t) => week.some((p) => p.title === t))).toBe(true);
+  });
 });
 
 describe('Topic field chart (R26)', () => {

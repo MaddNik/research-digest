@@ -45,6 +45,16 @@ export function sourceOf(link: string): string {
   return 'Other';
 }
 
+/** Indices 0..n-1 in a random order (Fisher-Yates); `random` returns [0, 1). */
+export function shuffledOrder(n: number, random: () => number = Math.random): number[] {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 const fieldTotals = (posts: Post[]) => Object.fromEntries(FIELDS.map((f) => [f, posts.filter((p) => p.field === f).length])) as Record<Field, number>;
 
 /** Month rows of the share chart, oldest first. */
@@ -91,7 +101,6 @@ export function Analytics({ data }: PageProps) {
   const today = useToday();
   const accent = PAGE_ACCENT.stats;
   const [hidden, setHidden] = useState<Field[]>([]);
-  const [seed, setSeed] = useState(0);
   const { posts, runs } = data;
   const total = posts.length;
   const first = firstRun(data);
@@ -133,7 +142,11 @@ export function Analytics({ data }: PageProps) {
 
   const tmax = Math.max(1, ...FIELDS.map((f) => totals[f]));
   const week = posts.filter((p) => p.date === latest);
-  const pk = week.length ? week[(seed * 7 + 3) % week.length] : null;
+  // Random paper: a shuffled order of the run, drawn once per page load; each press shows the next one,
+  // so every paper appears once before any repeats.
+  const [order] = useState(() => shuffledOrder(week.length));
+  const [pos, setPos] = useState(0);
+  const pk = week.length ? week[order[pos % week.length] ?? 0] : null;
 
   return (
     <>
@@ -213,7 +226,7 @@ export function Analytics({ data }: PageProps) {
                   type="button"
                   class="rt-o"
                   aria-label="Another random paper"
-                  onClick={() => setSeed((s) => s + 1)}
+                  onClick={() => setPos((i) => (i + 1) % Math.max(1, week.length))}
                   style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'transparent', border: '1px solid #2A2D33', color: '#A9AEB6', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                 >
                   <Icon name="shuffle" size={18} />
