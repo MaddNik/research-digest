@@ -143,7 +143,8 @@ export const SORTS: Record<string, [string, (a: Entry, b: Entry) => number]> = {
   recent: ['Recently used', byNew],
 };
 
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
+/** First value of an Entry key (a list key such as tags gives its first item), else ''. */
+export const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
 
 export const GROUPS: Record<string, [string, (e: Entry) => string]> = {
   none: ['None', () => ''],

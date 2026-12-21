@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import type { Entry } from '../lib/entries';
+import { one } from '../lib/listEngine';
 import type { ListName, RtLists, RtToggle } from '../lib/bookmarks';
 import { href, onLinkClick } from '../routes';
 import { Icon, type IconName } from './Icon';
@@ -12,8 +13,6 @@ export function postSlug(url: string): string {
 
 /** Archive filtered to one keyword, as the tags page links it. */
 export const archiveTagHref = (tag: string) => href('/archives/') + '?pill.tag=' + encodeURIComponent(tag);
-
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
 
 /** The `rt_lists` item of a paper, deep summary or tool row, in the old site's shape. */
 export function rtItem(e: Entry): RtToggle {
@@ -34,7 +33,8 @@ interface EntryRowProps {
   onOpenPaper: (slug: string) => void;
 }
 
-const ACT_STYLE = {
+/** 36 px square icon button of rows and the panel. */
+export const ACT_STYLE = {
   width: '36px',
   height: '36px',
   boxSizing: 'border-box',

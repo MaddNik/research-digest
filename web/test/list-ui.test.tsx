@@ -367,6 +367,21 @@ describe('PaperPanel', () => {
     expect(location.search).toBe('?pill.pill=PQC');
   });
 
+  it('keeps focus in the panel when the parent re-renders with a new onClose', async () => {
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    outside.focus();
+    const { rerender } = render(<PaperPanel slug="fhe-a" onClose={() => {}} />);
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    const onClose = vi.fn();
+    rerender(<PaperPanel slug="fhe-a" onClose={onClose} />);
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    outside.remove();
+  });
+
   it('back after opening closes the panel', async () => {
     renderHome();
     fireEvent.click(screen.getByRole('button', { name: 'Lattice target paper' }));

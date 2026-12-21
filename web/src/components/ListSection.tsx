@@ -9,7 +9,7 @@ import { EntryRow } from './EntryRow';
 import { Group } from './Group';
 import { Icon } from './Icon';
 import { PaperPanel, usePaperParam } from './PaperPanel';
-import { ActiveChips, Pills } from './Pills';
+import { ActiveChips, PILL_STYLE, Pills } from './Pills';
 import { Toolbar } from './Toolbar';
 import '../styles/list.css';
 
@@ -70,23 +70,7 @@ export function ListSection(p: ListSectionProps) {
               type="button"
               class="rt-o"
               onClick={() => update({ shut: Object.fromEntries(keys.map((k) => [k, !allShut])) })}
-              style={{
-                height: '32px',
-                padding: '0 12px',
-                boxSizing: 'border-box',
-                lineHeight: 1,
-                whiteSpace: 'nowrap',
-                borderRadius: '999px',
-                background: 'transparent',
-                border: '1px solid #2A2D33',
-                color: '#A9AEB6',
-                fontFamily: 'Sora, sans-serif',
-                fontSize: '12px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
+              style={{ ...PILL_STYLE, display: 'flex', gap: '6px', border: '1px solid #2A2D33', color: '#A9AEB6' }}
             >
               <Icon name={allShut ? 'unfold_more' : 'unfold_less'} size={17} />
               {allShut ? 'Expand all' : 'Collapse all'}

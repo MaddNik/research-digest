@@ -6,7 +6,7 @@ import { paperEntry } from '../lib/entries';
 import { findSummary, sourceFact, summaryRequestUrl } from '../lib/paperLinks';
 import { FIELD_COLOR, FIELD_LABEL, FIELD_SHORT } from '../lib/tokens';
 import { onLinkClick } from '../routes';
-import { rtItem } from './EntryRow';
+import { ACT_STYLE, rtItem } from './EntryRow';
 import { Icon } from './Icon';
 
 /* ---------- ?paper=<slug> in the URL ---------- */
@@ -120,18 +120,22 @@ export function PaperPanel({ slug, onClose }: PaperPanelProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const post = data?.posts.find((p) => p.slug === slug) ?? null;
 
-  // Escape closes; focus moves into the panel and goes back where it was on close.
+  // The latest onClose, so a caller passing a new closure each render does not re-run the effect below.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Escape closes; focus moves into the panel and goes back where it was when the panel unmounts.
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
       if (prev && prev !== document.body && prev.isConnected) prev.focus();
     };
-  }, [onClose]);
+  }, []);
 
   useEffect(() => {
     if (post) closeRef.current?.focus();
@@ -193,7 +197,7 @@ export function PaperPanel({ slug, onClose }: PaperPanelProps) {
               class="rt-o"
               onClick={onClose}
               aria-label="Close"
-              style={{ width: '36px', height: '36px', flex: '0 0 auto', boxSizing: 'border-box', borderRadius: '8px', background: 'transparent', border: '1px solid #2A2D33', color: '#A9AEB6', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{ ...ACT_STYLE, flex: '0 0 auto', border: '1px solid #2A2D33', color: '#A9AEB6' }}
             >
               <Icon name="close" size={19} />
             </button>
