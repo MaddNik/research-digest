@@ -4,14 +4,14 @@
  * `today` and the run dates are passed in wherever a default depends on them.
  */
 import { fmtDay, monthLabel, shiftDays } from './dates';
-import { confEntry, paperEntry, resEntry, sumEntry, tagEntry, toolEntry, type Entry } from './entries';
+import { confEntry, paperEntry, resEntry, searchText, sumEntry, tagEntry, toolEntry, type Entry } from './entries';
 import { FIELDS, FIELD_LABEL, FIELD_SHORT, type Field } from './tokens';
 import { SUMMARY_GROUPS, type SiteIndex } from './types';
 
 export type ListPage = 'home' | 'topic' | 'FHE' | 'conf' | 'sum' | 'tools' | 'tags' | 'archive' | 'search' | 'saved';
 
 export interface ListQuery {
-  /** Raw search text as typed; matched trimmed and lower-cased. */
+  /** Raw search text as typed; matched in search normal form (see searchText). */
   q: string;
   /** Pill key to picked value ('All' or '' means no filter). */
   pills: Record<string, string>;
@@ -416,9 +416,9 @@ export function runList(items: Entry[], q: Partial<ListQuery>, cfg: ListConfig, 
   // 1. pills
   let shown = items.filter((e) => cfg.pillDefs.every((d) => isOff(pills[d.key]) || pillTest(d, e, pills[d.key])));
 
-  // 2. search: plain substring on the lower-cased text, never a RegExp
+  // 2. search: plain substring of the normalised query in the normalised text, never a RegExp
   const rawQ = q.q ?? cfg.defaults.q ?? '';
-  const needle = rawQ.trim().toLowerCase();
+  const needle = searchText(rawQ);
   if (needle) shown = shown.filter((e) => e.text.includes(needle));
   if (cfg.needsQuery && !needle) shown = [];
 

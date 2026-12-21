@@ -4,10 +4,11 @@ import { join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readConferences } from '../scripts/data/conferences';
-import { buildRuns, buildTags, readPosts } from '../scripts/data/posts';
+import { buildRuns, readPosts } from '../scripts/data/posts';
 import { readSummaries } from '../scripts/data/summaries';
 import { confEntry, paperEntry, resEntry, sumEntry, tagEntry, toolEntry, type Entry } from '../src/lib/entries';
 import { PAGE_CONFIG, configFor, pageItems, resolveWindow, runList, type ListData, type ListResult } from '../src/lib/listEngine';
+import { buildTags } from '../src/lib/tags';
 import type { Post, TfheResource, Tool } from '../src/lib/types';
 
 const ROOT = resolve(__dirname, '../..');
@@ -209,6 +210,16 @@ describe('search', () => {
     expect(a.shown).toBe(b.shown);
   });
 
+  it("hyphens and spaces match alike: 'side-channel', 'side channel', '  Side-Channel '", () => {
+    const a = list('archive', { q: 'side-channel', pre: 'all' }).shown;
+    expect(a).toBeGreaterThan(0);
+    expect(list('archive', { q: 'side channel', pre: 'all' }).shown).toBe(a);
+    expect(list('archive', { q: '  Side-Channel ', pre: 'all' }).shown).toBe(a);
+    expect(list('archive', { q: 'side   channel', pre: 'all' }).shown).toBe(a);
+    const sums = list('sum', { q: 'side-channel' }).shown;
+    expect(list('sum', { q: 'side channel' }).shown).toBe(sums);
+  });
+
   it("'C++ (FPGA)' does not throw and matches literally", () => {
     const hit = { ...paperEntry(posts[0]), id: 'x1', text: 'a c++ (fpga) toolchain' } as Entry;
     const miss = { ...paperEntry(posts[0]), id: 'x2', text: 'c fpga toolchain' } as Entry;
@@ -222,6 +233,24 @@ describe('search', () => {
 });
 
 describe('tags', () => {
+  it('ports the mockup tag row: per-field kicker, first and last use, latest title', () => {
+    const e = tagEntry(data.tags.find((t) => t.tag === 'boson-sampling')!);
+    expect(e.kicker).toBe('PHOTONICS 2');
+    expect(e.desc).toBe('Latest: Universal Quantum Particle Sampling with a Programmable Photonic Processor');
+    expect(e.meta).toBe('first 16 Oct / last 4 Dec / 1 in the last 4 runs');
+  });
+
+  it('field ties go to the field seen first, newest post first (mockup order), as the mockup', () => {
+    // data-center-networking: one PQC and one Photonics paper; the mockup files it under PQC.
+    expect(data.tags.find((t) => t.tag === 'data-center-networking')!.field).toBe('PQC');
+    expect(list('tags', { pills: { pill: 'Photonics' } }).shown).toBe(341);
+    const mk = (title: string, date: string, field: Post['field']): Post => ({ ...posts[0], slug: title, url: title, title, date, field, tags: ['t'] });
+    const [t] = buildTags([mk('A', '2026-01-08', 'PQC'), mk('B', '2026-01-08', 'Photonics'), mk('C', '2026-01-01', 'FHE')], [], {});
+    expect(t.fields).toEqual([{ field: 'Photonics', n: 1 }, { field: 'PQC', n: 1 }, { field: 'FHE', n: 1 }]);
+    expect(t.field).toBe('Photonics');
+    expect(t).toMatchObject({ first: '2026-01-01', last: '2026-01-08', latestTitle: 'A', count: 3 });
+  });
+
   it('lists every keyword in all time, grouped by field, sorted by count', () => {
     const r = list('tags');
     expect(r.total).toBe(data.tags.length);

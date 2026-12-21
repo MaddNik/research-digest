@@ -23,7 +23,7 @@ export interface Entry {
   color: string;
   /** Values the pills and groups read (field, month, run, tags, type, list, domain, ...). */
   keys: Record<string, string | string[]>;
-  /** Lower-cased search text. */
+  /** Search text in normal form (searchText). */
   text: string;
   /** Lower-cased title for A to Z. */
   sortTitle: string;
@@ -50,6 +50,14 @@ const GREY = COLOR.textSecondary;
 const TOOL_COLOR = PAGE_ACCENT.tools;
 const RESOURCE_COLOR = PAGE_ACCENT.tags;
 
+/**
+ * Search normal form, used for entry text and the query alike: lower case, hyphens as spaces, runs of
+ * white space as one space, trimmed. `side-channel` and `side channel` match the same rows.
+ */
+export function searchText(s: string): string {
+  return s.toLowerCase().replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export const SUMMARY_GROUP_COLOR: Record<SummaryGroup, string> = {
   FHE: FIELD_COLOR.FHE,
   PQC: FIELD_COLOR.PQC,
@@ -68,7 +76,7 @@ export function paperEntry(p: Post): Entry {
     iso: p.date,
     color: FIELD_COLOR[p.field],
     keys: { field: p.field, month: p.date.slice(0, 7), run: p.date, tags: p.tags, type: 'Paper', list: '' },
-    text: (p.title + ' ' + p.tags.join(' ') + ' ' + p.byline).toLowerCase().replace(/-/g, ' '),
+    text: searchText(p.title + ' ' + p.tags.join(' ') + ' ' + p.byline),
     sortTitle: p.title.toLowerCase(),
     fi: FIELDS.indexOf(p.field),
     url: p.url,
@@ -103,7 +111,7 @@ export function confEntry(c: Conference, today: string): Entry {
     isoEnd: c.end || c.start,
     color: DOMAIN_COLOR[c.domain] || GREY,
     keys: { domain: c.domain, continent: c.continent, country: c.country, month: c.start.slice(0, 7) },
-    text: (c.name + ' ' + c.location + ' ' + c.about + ' ' + c.domain + ' ' + c.continent).toLowerCase(),
+    text: searchText(c.name + ' ' + c.location + ' ' + c.about + ' ' + c.domain + ' ' + c.continent),
     sortTitle: c.name.toLowerCase(),
     fi: 0,
     url: c.url,
@@ -125,7 +133,7 @@ export function sumEntry(s: Summary): Entry {
     iso: s.date,
     color: SUMMARY_GROUP_COLOR[s.group],
     keys: { group: s.group, month: s.date.slice(0, 7) },
-    text: (s.title + ' ' + s.tags.join(' ') + ' ' + s.publisher).toLowerCase(),
+    text: searchText(s.title + ' ' + s.tags.join(' ') + ' ' + s.publisher),
     sortTitle: s.title.toLowerCase(),
     fi: 0,
     url: s.url,
@@ -147,7 +155,7 @@ export function toolEntry(t: Tool): Entry {
     iso: String(t.year),
     color: TOOL_COLOR,
     keys: { category: t.category },
-    text: (t.name + ' ' + t.summary + ' ' + t.org + ' ' + t.category).toLowerCase(),
+    text: searchText(t.name + ' ' + t.summary + ' ' + t.org + ' ' + t.category),
     sortTitle: t.name.toLowerCase(),
     fi: 0,
     url: t.url || t.repo,
@@ -169,7 +177,7 @@ export function resEntry(r: TfheResource): Entry {
     iso: String(r.year) + '-01-01',
     color: RESOURCE_COLOR,
     keys: { type: 'Resource', tags: r.tags, month: String(r.year) },
-    text: (r.name + ' ' + r.about + ' ' + r.tags.join(' ')).toLowerCase(),
+    text: searchText(r.name + ' ' + r.about + ' ' + r.tags.join(' ')),
     sortTitle: r.name.toLowerCase(),
     fi: 2,
     url: r.url ?? '',
@@ -181,10 +189,7 @@ export function resEntry(r: TfheResource): Entry {
   };
 }
 
-/**
- * The mockup's tag row also showed a per-field breakdown, the first use and the latest paper title;
- * TagStat carries none of those, so the kicker names the main field and the description is empty.
- */
+/** Title: the tag_names.yml label when there is one, else the tag with spaces (the mockup always used the latter). */
 export function tagEntry(t: TagStat): Entry {
   const plain = t.tag.replace(/-/g, ' ');
   const title = t.label !== t.tag ? t.label : plain;
@@ -192,16 +197,16 @@ export function tagEntry(t: TagStat): Entry {
     id: 'g:' + t.tag,
     kind: 'Tag',
     title,
-    meta: 'last ' + fmtDay(t.last) + ' / ' + t.recent + ' in the last 4 runs',
-    desc: '',
+    meta: 'first ' + fmtDay(t.first) + ' / last ' + fmtDay(t.last) + ' / ' + t.recent + ' in the last 4 runs',
+    desc: 'Latest: ' + t.latestTitle,
     iso: t.last,
     color: FIELD_COLOR[t.field],
     keys: { field: t.field, letter: t.tag[0].toUpperCase() },
-    text: (title === plain ? plain : plain + ' ' + title).toLowerCase(),
+    text: searchText(title === plain ? plain : plain + ' ' + title),
     sortTitle: t.tag,
     fi: FIELDS.indexOf(t.field),
     url: '',
-    kicker: FIELD_SHORT[t.field].toUpperCase(),
+    kicker: t.fields.map((f) => FIELD_SHORT[f.field] + ' ' + f.n).join(' / ').toUpperCase(),
     dateTop: String(t.count),
     dateSub: t.count === 1 ? 'paper' : 'papers',
     chips: [],

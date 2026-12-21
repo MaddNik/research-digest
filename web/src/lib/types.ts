@@ -26,10 +26,16 @@ export interface TagStat {
   label: string;
   /** Number of posts carrying the tag. */
   count: number;
-  /** Field the tag is used in most. */
+  /** Field the tag is used in most (ties: the field seen first, newest post first). */
   field: Field;
+  /** Posts per field, most first; same tie rule. */
+  fields: { field: Field; n: number }[];
+  /** First run date the tag was used. */
+  first: string;
   /** Last run date the tag was used. */
   last: string;
+  /** Title of the latest post with the tag. */
+  latestTitle: string;
   /** Posts with the tag in the last 4 runs. */
   recent: number;
   /** Posts with the tag in the 4 runs before those. */

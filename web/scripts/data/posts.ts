@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import matter from 'gray-matter';
 import { FIELDS, type Field } from '../../src/lib/tokens';
-import type { Post, Run, TagStat } from '../../src/lib/types';
+import type { Post, Run } from '../../src/lib/types';
 
 const BASE = '/research-digest/';
 const NAME = /^(\d{4}-\d{2}-\d{2})-(.+)\.md$/;
@@ -92,32 +92,4 @@ export function buildRuns(posts: Post[]): Run[] {
   return [...byDate.keys()].sort().map((date) => ({ date, counts: byDate.get(date)! }));
 }
 
-/** Tag stats sorted by count (then tag): recent = last 4 runs, before = the 4 runs before those. */
-export function buildTags(posts: Post[], runs: Run[], tagNames: Record<string, string>): TagStat[] {
-  const dates = runs.map((r) => r.date);
-  const recentRuns = new Set(dates.slice(-4));
-  const beforeRuns = new Set(dates.slice(-8, -4));
-  const acc = new Map<string, { count: number; fields: Record<Field, number>; last: string; recent: number; before: number }>();
-  for (const p of posts) {
-    for (const tag of new Set(p.tags)) {
-      let a = acc.get(tag);
-      if (!a) acc.set(tag, (a = { count: 0, fields: zeroCounts(), last: '', recent: 0, before: 0 }));
-      a.count++;
-      a.fields[p.field]++;
-      if (p.date > a.last) a.last = p.date;
-      if (recentRuns.has(p.date)) a.recent++;
-      if (beforeRuns.has(p.date)) a.before++;
-    }
-  }
-  return [...acc.entries()]
-    .map(([tag, a]) => ({
-      tag,
-      label: tagNames[tag] ?? tag,
-      count: a.count,
-      field: FIELDS.reduce((best, f) => (a.fields[f] > a.fields[best] ? f : best), FIELDS[0]),
-      last: a.last,
-      recent: a.recent,
-      before: a.before,
-    }))
-    .sort((x, y) => y.count - x.count || x.tag.localeCompare(y.tag));
-}
+export { buildTags } from '../../src/lib/tags';
