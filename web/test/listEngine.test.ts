@@ -1,15 +1,14 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { parse as parseYaml } from 'yaml';
+import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readConferences } from '../scripts/data/conferences';
 import { buildRuns, readPosts } from '../scripts/data/posts';
+import { readTfhe, readTools } from '../scripts/data/resources';
 import { readSummaries } from '../scripts/data/summaries';
 import { confEntry, paperEntry, resEntry, sumEntry, tagEntry, toolEntry, type Entry } from '../src/lib/entries';
 import { PAGE_CONFIG, configFor, pageItems, resolveWindow, runList, type ListData, type ListResult } from '../src/lib/listEngine';
 import { buildTags } from '../src/lib/tags';
-import type { Post, TfheResource, Tool } from '../src/lib/types';
+import type { Post } from '../src/lib/types';
 
 const ROOT = resolve(__dirname, '../..');
 // Data moves weekly: pin the brief's numbers to posts up to the 2026-12-11 run.
@@ -26,8 +25,8 @@ beforeAll(() => {
   posts = readPosts(ROOT).filter((p) => p.date <= CUTOFF);
   const runs = buildRuns(posts);
   runDates = runs.map((r) => r.date);
-  const tools = parseYaml(readFileSync(join(ROOT, '_data', 'resources.yml'), 'utf8')) as Tool[];
-  const tfhe = parseYaml(readFileSync(join(ROOT, '_data', 'tfhe_resources.yml'), 'utf8')) as TfheResource[];
+  const tools = readTools(ROOT);
+  const tfhe = readTfhe(ROOT);
   data = {
     posts,
     runs,

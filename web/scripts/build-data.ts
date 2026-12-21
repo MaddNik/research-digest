@@ -6,6 +6,7 @@ import { parse as parseYaml } from 'yaml';
 import type { SiteIndex } from '../src/lib/types';
 import { readConferences } from './data/conferences';
 import { buildRuns, buildTags, readPostSources } from './data/posts';
+import { readTfhe, readTools } from './data/resources';
 import { parseSummary, readSummaries, summaryHtml, type MathStats } from './data/summaries';
 
 function readTagNames(root: string): Record<string, string> {
@@ -34,8 +35,8 @@ export function buildData(root: string, out: string): BuildResult {
     tags: buildTags(posts, runs, readTagNames(root)),
     confs: readConferences(root),
     sums: readSummaries(root),
-    tools: [],
-    tfhe: [],
+    tools: readTools(root),
+    tfhe: readTfhe(root),
     builtAt: new Date().toISOString(),
   };
 
@@ -69,5 +70,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const out = resolve(process.argv[2] ?? join(web, 'public'));
   const { index, renamed, maths } = buildData(resolve(web, '..'), out);
   if (renamed.length) console.warn(`build-data: warning: repeated slugs renamed with a date suffix: ${renamed.join(', ')}`);
-  console.log(`build-data: ${index.posts.length} posts, ${index.runs.length} runs, ${index.tags.length} tags, ${index.confs.length} conferences, ${index.sums.length} summaries (${maths.formulas} formulas, ${maths.failed} kept as TeX) -> ${join(out, 'data')}`);
+  console.log(`build-data: ${index.posts.length} posts, ${index.runs.length} runs, ${index.tags.length} tags, ${index.confs.length} conferences, ${index.sums.length} summaries, ${index.tools.length} tools, ${index.tfhe.length} TFHE resources (${maths.formulas} formulas, ${maths.failed} kept as TeX) -> ${join(out, 'data')}`);
 }

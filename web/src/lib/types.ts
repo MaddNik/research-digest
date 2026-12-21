@@ -108,21 +108,19 @@ export interface SummaryDoc {
   counts: { tables: number; figures: number; sections: number };
 }
 
-/** One open source tool from _data/resources.yml. */
+/** One open source tool from _data/resources.yml (the fields the mockup kept). */
 export interface Tool {
   name: string;
   kind: string;
   org: string;
-  /** Year of first release. */
+  /** Year of first release; 0 when missing. */
   year: number;
   category: string;
-  tags: string[];
-  url: string;
-  repo: string;
   license: string;
   /** One or two sentences for the row. */
   summary: string;
-  about: string;
+  url: string;
+  repo: string;
 }
 
 /** One curated TFHE resource from _data/tfhe_resources.yml (tags: tfhe, fhe-fpga or both). */
