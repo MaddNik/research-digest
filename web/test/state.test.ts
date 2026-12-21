@@ -154,4 +154,43 @@ describe('URL list state', () => {
     });
     expect(result.current[0].q).toBe('back');
   });
+
+  it('typing a search resets the group pages with replaceState; a pill change resets them with pushState', () => {
+    history.replaceState(null, '', '/research-digest/archive/?pg.x=2&paper=abc');
+    const push = vi.spyOn(history, 'pushState');
+    const replace = vi.spyOn(history, 'replaceState');
+    const { result } = renderHook(() => useListState('archive'));
+    expect(result.current[0].pg).toEqual({ x: 2 });
+    act(() => result.current[1]({ q: 'tfhe' }));
+    expect(new URLSearchParams(location.search).has('pg.x')).toBe(false);
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(push).not.toHaveBeenCalled();
+    expect(result.current[0].pg).toEqual({});
+
+    history.replaceState(null, '', '/research-digest/archive/?pg.x=2&paper=abc');
+    replace.mockClear();
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    act(() => result.current[1]({ pills: { pill: 'PQC' } }));
+    const params = new URLSearchParams(location.search);
+    expect(params.has('pg.x')).toBe(false);
+    expect(params.get('pill.pill')).toBe('PQC');
+    expect(params.get('paper')).toBe('abc');
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+
+    // A patch that sets pg itself keeps it.
+    act(() => result.current[1]({ pills: { pill: 'FHE' }, pg: { y: 3 } }));
+    expect(new URLSearchParams(location.search).get('pg.y')).toBe('3');
+    push.mockRestore();
+    replace.mockRestore();
+  });
+
+  it('a link with from or to but no pre opens a custom window', () => {
+    expect(parseQuery('?from=2026-10-01&to=2026-11-30', 'archive')).toMatchObject({ pre: '', from: '2026-10-01', to: '2026-11-30' });
+    expect(parseQuery('?to=2026-11-30', 'archive')).toMatchObject({ pre: '', to: '2026-11-30' });
+    expect(parseQuery('?pre=last8&from=2026-10-01', 'archive').pre).toBe('last8');
+    expect(parseQuery('', 'archive').pre).toBe('last4');
+  });
 });

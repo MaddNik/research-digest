@@ -12,6 +12,7 @@ import { isoMs } from './dates';
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PRESET = /^[A-Za-z0-9_-]*$/;
 const OWNED = new Set(['q', 'sort', 'group', 'pre', 'from', 'to', 'dens', 'shut']);
+const RESETS_PG: (keyof ListQuery)[] = ['q', 'pills', 'pre', 'from', 'to'];
 const owned = (k: string) => OWNED.has(k) || k.startsWith('pill.') || k.startsWith('pg.');
 
 /** A real calendar date in YYYY-MM-DD, else ''. */
@@ -66,6 +67,8 @@ export function parseQuery(search: string, page: ListPage | Field): ListQuery {
   if (group && cfg.groups.some((g) => g.key === group)) out.group = group;
   const pre = p.get('pre');
   if (pre !== null && PRESET.test(pre)) out.pre = pre;
+  // A window link without a preset (from or to only) is a custom window.
+  else if (pre === null && (p.has('from') || p.has('to'))) out.pre = '';
   if (p.has('from')) out.from = validDate(p.get('from'));
   if (p.has('to')) out.to = validDate(p.get('to'));
   const dens = p.get('dens');
@@ -141,6 +144,8 @@ export function useListState(page: ListPage | Field): [ListQuery, (patch: Partia
   const update = useCallback(
     (patch: Partial<ListQuery>) => {
       const next = { ...parseQuery(location.search, page), ...patch };
+      // Search, pill and date changes send every group back to its first page, as the mockup does.
+      if (!('pg' in patch) && RESETS_PG.some((k) => k in patch)) next.pg = {};
       const search = serializeQuery(next, page, location.search);
       const url = location.pathname + search + location.hash;
       const typing = Object.keys(patch).every((k) => k === 'q');
