@@ -7,6 +7,12 @@
 > history and are left as-is for context. Section 7 ("Most Recent Work &
 > Pending") described work that has since been completed — see the
 > **Update 2026-07-24** block appended after it for current state.
+>
+> **Front end since 2026-12-21:** the Jekyll + Chirpy site was replaced by a
+> Vite + Preact + TypeScript app in `web/`. Section 9 describes it. Front-end
+> statements in sections 2 and 3 (Chirpy, `_config.yml`, `_layouts/`,
+> `_includes/`, `_tabs/`, htmlproofer) are marked SUPERSEDED there; the
+> automation content is unchanged.
 
 ## 1. Primary Request and Intent
 
@@ -29,35 +35,35 @@ Evolved into a full personal research dashboard. Cumulative requirements:
 
 ## 2. Key Technical Concepts
 
-- **Jekyll + Chirpy v7.5.0**, deployed via **GitHub Actions** (`.github/workflows/pages-deploy.yml` includes htmlproofer "Test site"). No local Ruby/Jekyll; validate by pushing + polling the Actions run via GitHub API.
+- SUPERSEDED 2026-12-21 (the site is now the Vite app in `web/`, see section 9): **Jekyll + Chirpy v7.5.0**, deployed via **GitHub Actions** (`.github/workflows/pages-deploy.yml` includes htmlproofer "Test site"). No local Ruby/Jekyll; validate by pushing + polling the Actions run via GitHub API.
 - **Headless automation:** `claude -p --dangerously-skip-permissions` via local **cron** on WSL (systemd active).
 - **Git auth:** `credential.helper store` → `~/.git-credentials`; classic PAT with **`repo` + `workflow`** scopes (`~/.gh_pat`).
-- Chirpy customized via forked includes/layouts (override theme files by same name).
+- SUPERSEDED 2026-12-21: Chirpy customized via forked includes/layouts (override theme files by same name).
 - **localStorage** features: bookmark lists (key `rt_lists` with `saved`/`toread`), tag filtering, modal popups.
 - **summarize-anything skill:** `python3 -m scripts.cli {probe|detect|parse-pdf|build-html}` from `/home/nik/.claude/skills/summarize-anything`; outputs `summary.html`, `content.json`, `assets/`, `source.pdf` under `~/research-material/<category>/<slug>-<date>/`. `content.json`: `title, source_type, level, verified, tags, sections[]` (section = `heading, body_html, figures[]`).
 - **MathJax 3** (jsdelivr CDN) injected at publish time for LaTeX.
-- **htmlproofer** flags: `--disable-external --ignore-files "/summaries/"`; `<a>` without `href` = "missing reference" (keep `href="#"`).
+- SUPERSEDED 2026-12-21 (replaced by `npm run check-links`): **htmlproofer** flags: `--disable-external --ignore-files "/summaries/"`; `<a>` without `href` = "missing reference" (keep `href="#"`).
 - **IACR ePrint blocks bots** (Cloudflare 403); fetch PDFs via Wayback `web.archive.org/.../id_/...` or open-access mirrors (Springer, Semantic Scholar).
 - **python3 only** (no `python` alias); PyMuPDF (`fitz`) + Pillow installed.
 
-**CRITICAL BUG:** Chirpy HTML compression collapses inline `<script>` to one line, so `//` line comments swallow the rest. **Never use `//` line comments in inline scripts** (use `/* */`). Static files under `summaries/` have no front matter and are NOT minified.
+SUPERSEDED 2026-12-21 (no Chirpy compression any more): **CRITICAL BUG:** Chirpy HTML compression collapses inline `<script>` to one line, so `//` line comments swallow the rest. **Never use `//` line comments in inline scripts** (use `/* */`). Static files under `summaries/` have no front matter and are NOT minified.
 
 ## 3. Files and Resources
 
 **Repo / hosting**
 - Repo `MaddNik/research-digest` (public). Working dir `/home/nik/research-digest`. Live: https://maddnik.github.io/research-digest/ (baseurl `/research-digest`).
-- `_config.yml` — title "Research Tracker", `avatar: /assets/img/logo.png`, `exclude` includes `automation/`.
-- `.github/workflows/pages-deploy.yml` — build + htmlproofer (`--ignore-files "/summaries/"`) + deploy.
+- SUPERSEDED 2026-12-21 (file deleted; nothing outside Chirpy read it): `_config.yml`: title "Research Tracker", `avatar: /assets/img/logo.png`, `exclude` includes `automation/`.
+- SUPERSEDED 2026-12-21 (now Node 24, see section 9): `.github/workflows/pages-deploy.yml`: build + htmlproofer (`--ignore-files "/summaries/"`) + deploy.
 
-**Layouts (`_layouts/`)**: `home.html`, `topic.html`, `fhe.html`, `conferences.html`, `tags.html`, `summaries.html`, `my-research.html`, `page.html` (prefers `page.heading`), `paper.html`, `default.html`.
+SUPERSEDED 2026-12-21 (deleted, pages are in `web/src/pages/`): **Layouts (`_layouts/`)**: `home.html`, `topic.html`, `fhe.html`, `conferences.html`, `tags.html`, `summaries.html`, `my-research.html`, `page.html` (prefers `page.heading`), `paper.html`, `default.html`.
 
-**Includes (`_includes/`)**: `paper-cards.html`, `paper-modal.html` (shared style + modal JS), `resource-cards.html`, `recommended-papers.html`, `conferences-panel.html`, `research-panel.html`, `sidebar.html` (sectioned nav via `group:`), `topbar.html` (tight To-read/Saved icons), `bookmarks-js.html`.
+SUPERSEDED 2026-12-21 (deleted, shared UI is in `web/src/components/`): **Includes (`_includes/`)**: `paper-cards.html`, `paper-modal.html` (shared style + modal JS), `resource-cards.html`, `recommended-papers.html`, `conferences-panel.html`, `research-panel.html`, `sidebar.html` (sectioned nav via `group:`), `topbar.html` (tight To-read/Saved icons), `bookmarks-js.html`.
 
 **Data (`_data/`)**: `topics.yml` (category order + full names), `conferences.yml`, `tfhe_resources.yml` (TFHE-on-FPGA = entries tagged both `tfhe`+`fhe-fpga`: MATCHA arXiv 2202.08814, FPT 2211.13696, parameterizable TFHE processor 2510.23483), `summaries.yml` (generated manifest, 16 summaries: slug/title/url/date/pub/source_type/source_url/pdf/tags).
 
 **Automation (`automation/`)**: `run-weekly.sh` + `local-run-prompt.md`; `run-conferences.sh` + `conferences-prompt.md`; `publish-summaries.py` (walks `~/research-material`, copies summaries to `summaries/<slug>/`, parses source URL + date, builds manifest, post-processes each `index.html` via `inject()`: sticky back-bar, "Full text" link, figure lightbox, "Figure N" labels, MathJax); `sync-summaries.sh` (publisher + git push, wired as global Stop hook in `~/.claude/settings.json`).
 
-**Tabs (`_tabs/`)**: photonics, pqc, fhe, cryptography, hardware-security (TOPICS); conferences, summaries, tags, archives (BROWSE); about (ABOUT). Categories removed from nav (non-nav `categories.md` kept for breadcrumbs).
+SUPERSEDED 2026-12-21 (deleted, routes are in `web/src/routes.ts`): **Tabs (`_tabs/`)**: photonics, pqc, fhe, cryptography, hardware-security (TOPICS); conferences, summaries, tags, archives (BROWSE); about (ABOUT). Categories removed from nav (non-nav `categories.md` kept for breadcrumbs).
 
 **Other**: `assets/img/logo.png` (namemc Minecraft face); `~/research-material/` 16 summary dirs across `tfhe-foundations`, `tfhe-fpga-accelerators`, `fhe-fpga-accelerators`, `fhe-surveys`, `boolean-fhe-tfhe-rtl` (all retain `source.pdf`). Memory: `research-digest-automation.md`, `no-emdashes.md`.
 
@@ -138,3 +144,45 @@ All of section 7's pending work is done. Verified against the live repo:
   section 1 was ever rotated. Not confirmed in this check (reading
   `~/.gh_pat` / `~/.git-credentials` is blocked by the sandbox's auto-mode
   classifier) — needs a direct answer from the user or a manual check.
+
+## 9. Front end (since 2026-12-21)
+
+The site is a static Vite + Preact + TypeScript app in `web/`, built by
+GitHub Actions and served by GitHub Pages under `/research-digest/`. The
+automation above is unchanged: it still writes `_posts/`, `_data/`,
+`summaries/` and `vault/`, and the build only reads them.
+
+- **Stack:** Vite 8, Preact 11, TypeScript, no router library. Fonts Sora
+  and DM Mono (`@fontsource`), icons from Material Symbols Outlined weight 300
+  (`@material-symbols/svg-300`). Tests with Vitest + jsdom (`web/test/`) and
+  a Playwright render check (`web/e2e/`, runs the installed Edge).
+- **Pages and code:** `web/src/routes.ts` (routes, rail, small path router),
+  `web/src/App.tsx` (shell and the one paper panel), `web/src/pages/` (one
+  file per page), `web/src/components/` (rail, header, list section, paper
+  panel, charts), `web/src/lib/` (list engine, URL state, `rt_lists`
+  bookmarks, dates, tokens), `web/src/styles/`.
+- **Data:** `npm run build-data` (`web/scripts/build-data.ts`) reads
+  `_posts/`, `_data/` and `summaries/` and writes `web/public/data/`:
+  `index.json` (posts, runs, tags, conferences, tools, summaries),
+  `bodies/<run-date>.json` (write-ups per run) and `summaries/<slug>.json`
+  (deep summary sections with MathJax rendered at build time). A post with
+  missing `tags`, `byline` or `description`, or a category outside the five
+  fields, stops the build with an error naming the file, so a bad post never
+  replaces the live site.
+- **Static output:** `npm run build-routes` (`web/scripts/build-routes.ts`)
+  writes one HTML shell per route, a reader page per deep summary (with its
+  figures), redirect stubs for every old Chirpy URL (`/posts/<slug>/`,
+  `/tags/<tag>/`, `/categories/<field>/`, `/page<N>/`), `feed.xml` (Atom),
+  `sitemap.xml`, `404.html`, and copies `vault/`. `web/public/sw.min.js`
+  sits at the old Chirpy service worker path: it empties the caches,
+  unregisters itself and reloads the page once.
+- **Commands (in `web/`):** `npm ci`; `npm run dev` (dev server);
+  `npm test` (Vitest); `npm run build` (= `build-data`, `vite build`,
+  `build-routes`; output `web/dist`); `npm run check-links` (internal links in
+  `web/dist`); `npm run e2e` after a build (starts `vite preview` itself; render check at 1440 and
+  390 px, screenshots to the project's `reports/screens/`).
+- **Deploy:** `.github/workflows/pages-deploy.yml` runs on push to main, after
+  a successful "Weekly digest" run, and on manual dispatch: checkout, Node 24
+  with the npm cache keyed on `web/package-lock.json`, `npm ci`, `npm test`,
+  `npm run build`, `npm run check-links`, upload `web/dist`, deploy-pages. No
+  Ruby, Jekyll or htmlproofer.
