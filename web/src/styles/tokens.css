@@ -1,0 +1,17 @@
+:root {
+  --canvas: #0e0f11;
+  --face: #17181b;
+  --hairline: #1e2024;
+  --outline: #2a2d33;
+  --text: #ecedef;
+  --text-2: #a9aeb6;
+  --text-3: #8a909a;
+  --chart-panel: #0a0a0b;
+
+  --font-text: 'Sora', 'Segoe UI', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+
+  --rail-width: 76px;
+  --rail-bar-width: 2px;
+  --rail-bar-height: 24px;
+}

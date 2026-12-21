@@ -33,3 +33,8 @@ automation/logs/
 automation/.poll.lock
 automation/.run-weekly.lock
 automation/.run-conferences.lock
+
+# web app (Vite)
+web/node_modules
+web/dist
+web/public/data
