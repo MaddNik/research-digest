@@ -133,11 +133,19 @@ describe('real _data/conferences.yml', () => {
 });
 
 describe('test scratch folder', () => {
-  it('is the project tmp/ inside the project layout, else under the OS temp dir', () => {
-    const project = resolve(__dirname, '../../../..');
-    expect(tmpRoot(project)).toBe(join(project, 'tmp'));
-    expect(TMP).toBe(join(project, 'tmp'));
-    expect(tmpRoot(join(project, 'no-such-dir'))).toBe(join(tmpdir(), 'research-digest-tests'));
+  // Synthetic folders only: a CI checkout has no project layout around web/, so nothing here may assume one.
+  it('is <dir>/tmp for a folder holding CONTEXT.md, else a folder under the OS temp dir', () => {
+    mkdirSync(TMP, { recursive: true });
+    const withCtx = mkdtempSync(join(TMP, 'layout-'));
+    const without = mkdtempSync(join(TMP, 'bare-'));
+    try {
+      writeFileSync(join(withCtx, 'CONTEXT.md'), '# test\n');
+      expect(tmpRoot(withCtx)).toBe(join(withCtx, 'tmp'));
+      expect(tmpRoot(without)).toBe(join(tmpdir(), 'research-digest-tests'));
+    } finally {
+      rmSync(withCtx, { recursive: true, force: true });
+      rmSync(without, { recursive: true, force: true });
+    }
   });
 });
 
