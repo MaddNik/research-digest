@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
-import { Heatmap } from '../src/components/charts/Heatmap';
+import { Heatmap, heatTicks, tickGap } from '../src/components/charts/Heatmap';
 import { fmtDay } from '../src/lib/dates';
 import { risingTags } from '../src/lib/tags';
 import { countLine, CUTOFF, index, installSiteHooks, open } from './siteHarness';
@@ -182,5 +182,27 @@ describe('Heatmap axis', () => {
     expect(ticks[0].textContent).toBe(ticks[1].textContent);
     expect(ticks.map((t) => t.getAttribute('data-date'))).toEqual(['2026-01-01', '2027-01-01', dates[14]]);
     cleanup();
+  });
+});
+
+describe('Heatmap tick gap from the cell pitch', () => {
+  const dates33 = Array.from({ length: 33 }, (_, i) => new Date(Date.parse('2026-05-01T00:00:00Z') + i * 7 * 864e5).toISOString().slice(0, 10));
+  const idx = (pitch: number) => heatTicks(dates33, tickGap(pitch)).map((t) => t.i);
+
+  it('keeps label centres at least a label width plus 8 px apart', () => {
+    // 390 px: about 10.7 px per run, so 28 sits 4 runs (43 px) before the last and is dropped.
+    expect(tickGap(10.7)).toBe(5);
+    expect(idx(10.7)).toEqual([0, 7, 14, 21, 32]);
+    // 1440 px: about 23 px per run, 4 runs (92 px) is room enough.
+    expect(tickGap(23)).toBe(3);
+    expect(idx(23)).toEqual([0, 7, 14, 21, 28, 32]);
+  });
+
+  it('thins the 7th-run ticks too when the cells are very narrow', () => {
+    // 5 px per run: 10 runs per label; every 7th run would overlap.
+    expect(tickGap(5)).toBe(10);
+    const t = idx(5);
+    for (let k = 1; k < t.length; k++) expect(t[k] - t[k - 1]).toBeGreaterThanOrEqual(10);
+    expect(t.at(-1)).toBe(32);
   });
 });

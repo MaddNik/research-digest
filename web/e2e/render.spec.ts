@@ -175,11 +175,13 @@ for (const w of WIDTHS) {
         const cell = cells[i].getBoundingClientRect();
         // First and last labels are held inside the axis: they must cover their cell instead of centring on it.
         const ok = i === 0 ? Math.abs(label.left - cell.left) < 1 : i === cells.length - 1 ? Math.abs(label.right - cell.right) < 1 : Math.abs(mid(label) - mid(cell)) < 1;
-        return { i, runs: cells.length, ok, labelMid: Math.round(mid(label)), cellMid: Math.round(mid(cell)) };
+        return { i, runs: cells.length, ok, labelMid: Math.round(mid(label)), cellMid: Math.round(mid(cell)), left: label.left, right: label.right };
       });
     });
     console.log(`heatmap ${w.width}: ${JSON.stringify(off)}`);
     expect(off.length).toBeGreaterThan(1);
     expect(off.filter((o) => !o.ok)).toEqual([]);
+    // Neighbouring labels never overlap.
+    for (let k = 1; k < off.length; k++) expect(off[k].left - off[k - 1].right, `ticks ${off[k - 1].i} and ${off[k].i}`).toBeGreaterThanOrEqual(0);
   });
 }
