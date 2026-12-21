@@ -13,8 +13,14 @@ function readTagNames(root: string): Record<string, string> {
   return Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)]));
 }
 
+export interface BuildResult {
+  index: SiteIndex;
+  /** Slugs given a date suffix because a newer post had the same slug. */
+  renamed: string[];
+}
+
 /** Reads the Jekyll repo at `root` and writes out/data/index.json and out/data/bodies/<run-date>.json. */
-export function buildData(root: string, out: string): SiteIndex {
+export function buildData(root: string, out: string): BuildResult {
   const sources = readPostSources(root);
   const posts = sources.map((s) => s.post);
   const runs = buildRuns(posts);
@@ -42,12 +48,13 @@ export function buildData(root: string, out: string): SiteIndex {
   mkdirSync(bodyDir, { recursive: true });
   writeFileSync(join(dataDir, 'index.json'), JSON.stringify(index));
   for (const [date, run] of bodies) writeFileSync(join(bodyDir, `${date}.json`), JSON.stringify(run));
-  return index;
+  return { index, renamed: sources.filter((s) => s.renamedFrom).map((s) => s.post.slug) };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const web = resolve(fileURLToPath(import.meta.url), '../..');
   const out = resolve(process.argv[2] ?? join(web, 'public'));
-  const index = buildData(resolve(web, '..'), out);
+  const { index, renamed } = buildData(resolve(web, '..'), out);
+  if (renamed.length) console.warn(`build-data: warning: repeated slugs renamed with a date suffix: ${renamed.join(', ')}`);
   console.log(`build-data: ${index.posts.length} posts, ${index.runs.length} runs, ${index.tags.length} tags -> ${join(out, 'data')}`);
 }

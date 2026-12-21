@@ -11,14 +11,19 @@ const ROOT = resolve(__dirname, '../..');
 const TMP = resolve(__dirname, '../../../../tmp');
 
 describe('real repo posts and runs', () => {
+  // The brief's numbers are fixed at the 2026-12-11 run; later weekly runs add posts after it.
+  const CUTOFF = '2026-12-11';
+  let all: Post[];
   let posts: Post[];
   beforeAll(() => {
-    posts = readPosts(ROOT);
+    all = readPosts(ROOT);
+    posts = all.filter((p) => p.date <= CUTOFF);
   });
 
-  it('reads all 768 posts, newest first', () => {
+  it('reads all posts newest first, the newest run not older than 2026-12-11', () => {
     expect(posts).toHaveLength(768);
-    for (let i = 1; i < posts.length; i++) expect(posts[i - 1].date >= posts[i].date).toBe(true);
+    expect(all[0].date >= CUTOFF).toBe(true);
+    for (let i = 1; i < all.length; i++) expect(all[i - 1].date >= all[i].date).toBe(true);
   });
 
   it('derives slug, url and run date from the file name', () => {
@@ -30,6 +35,16 @@ describe('real repo posts and runs', () => {
     expect(p!.tags).toEqual(['oblivious-prf', 'ml-kem', 'garbled-circuits', 'oblivious-transfer']);
     expect(p!.link).toBe('https://eprint.iacr.org/2026/3223');
     expect(p!.desc.startsWith('AESOP is an actively secure')).toBe(true);
+  });
+
+  it('gives every post a unique slug and url; older repeats get a date suffix', () => {
+    expect(new Set(all.map((p) => p.slug)).size).toBe(all.length);
+    expect(new Set(all.map((p) => p.url)).size).toBe(all.length);
+    const old = all.find((p) => p.date === '2026-08-07' && p.slug.startsWith('efficient-large-integer-arithmetic-fhe'));
+    expect(old?.slug).toBe('efficient-large-integer-arithmetic-fhe-2026-08-07');
+    expect(old?.url).toBe('/research-digest/posts/efficient-large-integer-arithmetic-fhe-2026-08-07/');
+    const newest = all.filter((p) => p.slug.startsWith('efficient-large-integer-arithmetic-fhe'));
+    expect(newest.find((p) => p.slug === 'efficient-large-integer-arithmetic-fhe')!.date > '2026-08-07').toBe(true);
   });
 
   it('builds 29 weekly runs, oldest first, with exact counts', () => {
@@ -85,7 +100,7 @@ describe('fixture validation', () => {
     expect(() => readPosts(root)).toThrow(/2026-01-01-quantum\.md/);
   });
 
-  for (const key of ['tags', 'byline', 'link']) {
+  for (const key of ['title', 'tags', 'byline', 'link']) {
     it(`throws naming the file when ${key} is missing`, () => {
       const name = `2026-01-01-no-${key}.md`;
       const root = repoWith([post(name, OK.filter((l) => !l.startsWith(key)).join('\n'))]);
@@ -117,6 +132,14 @@ describe('fixture validation', () => {
     expect(tags[0].tag).toBe('x');
   });
 
+  it('buildData reports slugs renamed because a newer post shares them', () => {
+    const root = repoWith([post('2026-01-01-same.md', OK.join('\n')), post('2026-01-08-same.md', OK.join('\n'))]);
+    const { index, renamed } = buildData(root, join(root, 'out'));
+    expect(renamed).toEqual(['same-2026-01-01']);
+    expect(index.posts.map((p) => p.slug)).toEqual(['same', 'same-2026-01-01']);
+    expect(Object.keys(JSON.parse(readFileSync(join(root, 'out', 'data', 'bodies', '2026-01-01.json'), 'utf8')))).toEqual(['same-2026-01-01']);
+  });
+
   it('buildData writes index.json and per-run body files', () => {
     const root = repoWith([
       post('2026-01-01-a.md', OK.join('\n'), 'First para.\n\nSecond para.'),
@@ -125,7 +148,7 @@ describe('fixture validation', () => {
     mkdirSync(join(root, '_data'));
     writeFileSync(join(root, '_data', 'tag_names.yml'), 'tfhe: TFHE\n');
     const out = join(root, 'out');
-    buildData(root, out);
+    expect(buildData(root, out).renamed).toEqual([]);
     const index = JSON.parse(readFileSync(join(out, 'data', 'index.json'), 'utf8')) as SiteIndex;
     expect(index.posts.map((p) => p.slug)).toEqual(['b', 'a']);
     expect(index.posts[0]).not.toHaveProperty('body');

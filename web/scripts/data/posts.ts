@@ -11,6 +11,8 @@ export interface PostSource {
   post: Post;
   /** Markdown body, front matter removed. */
   body: string;
+  /** Set when an older post shared its file-name slug with a newer one and got a date suffix. */
+  renamedFrom?: string;
 }
 
 function requireString(data: Record<string, unknown>, key: string, file: string): string {
@@ -49,13 +51,26 @@ function parsePost(file: string, text: string): PostSource {
   };
 }
 
-/** Every post with its markdown body, newest run first, then by slug. Throws naming the file on bad front matter. */
+/**
+ * Every post with its markdown body, newest run first, then by slug. Throws naming the file on bad front matter.
+ * Slugs stay unique: the newest post keeps `<slug>`, each older post with the same slug becomes `<slug>-<date>`.
+ */
 export function readPostSources(root: string): PostSource[] {
   const dir = join(root, '_posts');
-  return readdirSync(dir)
+  const sources = readdirSync(dir)
     .filter((f) => f.endsWith('.md'))
     .map((f) => parsePost(f, readFileSync(join(dir, f), 'utf8')))
     .sort((a, b) => b.post.date.localeCompare(a.post.date) || a.post.slug.localeCompare(b.post.slug));
+  const seen = new Set<string>();
+  for (const s of sources) {
+    if (seen.has(s.post.slug)) {
+      s.renamedFrom = s.post.slug;
+      s.post.slug = `${s.post.slug}-${s.post.date}`;
+      s.post.url = `${BASE}posts/${s.post.slug}/`;
+    }
+    seen.add(s.post.slug);
+  }
+  return sources;
 }
 
 export function readPosts(root: string): Post[] {
