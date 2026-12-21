@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { readConferences } from '../scripts/data/conferences';
 import { buildRuns, readPosts } from '../scripts/data/posts';
 import { readTfhe, readTools } from '../scripts/data/resources';
 import { readSummaries } from '../scripts/data/summaries';
 import { confEntry, paperEntry, resEntry, sumEntry, tagEntry, toolEntry, type Entry } from '../src/lib/entries';
 import { PAGE_CONFIG, configFor, pageItems, resolveWindow, runList, type ListData, type ListResult } from '../src/lib/listEngine';
+import { fixtureConferences } from './confFixture';
 import { buildTags } from '../src/lib/tags';
 import type { Post } from '../src/lib/types';
 
@@ -31,7 +31,7 @@ beforeAll(() => {
     posts,
     runs,
     tags: buildTags(posts, runs, {}),
-    confs: readConferences(ROOT),
+    confs: fixtureConferences(),
     sums: readSummaries(ROOT).filter((x) => x.date <= CUTOFF),
     tools,
     tfhe,

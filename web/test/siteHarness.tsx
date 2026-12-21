@@ -1,12 +1,12 @@
 /**
- * Shared setup of the page tests: the site index read from the repository up to a fixed run, a stubbed
+ * Shared setup of the page tests: the site index read from the repository up to a fixed run (conferences from
+ * the fixed fixture, see confFixture.ts), a stubbed
  * `fetch` for data/index.json and data/summaries/<slug>.json, a pinned clock, clean bookmarks per test, and helpers to open a route.
  */
 import { resolve } from 'node:path';
 import { act, cleanup, render, screen } from '@testing-library/preact';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vitest';
 import { readTagNames } from '../scripts/build-data';
-import { readConferences } from '../scripts/data/conferences';
 import { buildRuns, readPosts } from '../scripts/data/posts';
 import { readTfhe, readTools } from '../scripts/data/resources';
 import { parseSummary, readSummaries, summaryHtml } from '../scripts/data/summaries';
@@ -15,6 +15,7 @@ import { _resetListsMemory } from '../src/lib/bookmarks';
 import { loadSiteIndex } from '../src/lib/data';
 import { buildTags } from '../src/lib/tags';
 import type { SiteIndex, SummaryDoc } from '../src/lib/types';
+import { fixtureConferences } from './confFixture';
 
 const ROOT = resolve(__dirname, '../..');
 // Data moves weekly: pin the numbers to posts up to the 2026-12-11 run, seen on 2026-12-21.
@@ -28,7 +29,7 @@ function buildIndex(): SiteIndex {
     posts,
     runs,
     tags: buildTags(posts, runs, readTagNames(ROOT)),
-    confs: readConferences(ROOT),
+    confs: fixtureConferences(),
     sums: readSummaries(ROOT).filter((s) => s.date <= CUTOFF),
     tools: readTools(ROOT),
     tfhe: readTfhe(ROOT),

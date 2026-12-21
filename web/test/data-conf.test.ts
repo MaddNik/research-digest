@@ -14,13 +14,10 @@ import {
   type RawConference,
 } from '../scripts/data/conferences';
 import { buildData } from '../scripts/build-data';
+import { ADDITIONS, ORIGINAL, fixtureConferences } from './confFixture';
 
 const ROOT = resolve(__dirname, '../..');
 const TMP = resolve(__dirname, '../../../../tmp');
-const ORIGINAL = readFileSync(resolve(__dirname, 'fixtures/conferences-original.yml'), 'utf8');
-const ADDITIONS: RawConference[] = JSON.parse(
-  readFileSync(resolve(__dirname, '../scripts/data/conf-additions.json'), 'utf8'),
-);
 
 describe('date, country and continent parsing', () => {
   it('reads the end date from the dates string', () => {
@@ -106,12 +103,8 @@ describe('merge of the original 14 with the 55 verified additions', () => {
   });
 });
 
-describe('real _data/conferences.yml', () => {
-  const confs = readConferences(ROOT);
-
-  it('is sorted by start', () => {
-    for (let i = 1; i < confs.length; i++) expect(confs[i - 1].start <= confs[i].start).toBe(true);
-  });
+describe('fixture conferences (the merged file as approved)', () => {
+  const confs = fixtureConferences();
 
   it('holds PKC 2027 in Taipei, 2027-03-01 to 2027-03-04', () => {
     const pkc = confs.find((c) => c.name.startsWith('PKC 2027'));
@@ -123,6 +116,17 @@ describe('real _data/conferences.yml', () => {
     const acisp = confs.find((c) => c.name.startsWith('ACISP 2027'));
     expect(acisp?.tba).toBe(true);
     expect(acisp?.end).toBeUndefined();
+  });
+});
+
+// The live file changes with the monthly refresh: shape checks only, no names or counts.
+describe('real _data/conferences.yml', () => {
+  const confs = readConferences(ROOT);
+
+  it('parses, every entry passes toConference, and is sorted by start', () => {
+    expect(confs.length).toBeGreaterThan(0);
+    for (const c of confs) expect(c.start, c.name).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (let i = 1; i < confs.length; i++) expect(confs[i - 1].start <= confs[i].start).toBe(true);
   });
 });
 

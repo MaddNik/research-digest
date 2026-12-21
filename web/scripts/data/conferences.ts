@@ -187,11 +187,14 @@ export function toConference(c: RawConference, label: string): Conference {
   return conf;
 }
 
+/** Validated site entries of raw entries, sorted by start then name. `label` names the source in errors. */
+export function conferencesFrom(raw: RawConference[], label: string): Conference[] {
+  return raw.map((c) => toConference(c, label)).sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
+}
+
 /** Conferences from `<root>/_data/conferences.yml`, sorted by start then name; [] when the file is missing. */
 export function readConferences(root: string): Conference[] {
   const file = join(root, '_data', 'conferences.yml');
   if (!existsSync(file)) return [];
-  return parseConferenceYaml(readFileSync(file, 'utf8'), file)
-    .map((c) => toConference(c, file))
-    .sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
+  return conferencesFrom(parseConferenceYaml(readFileSync(file, 'utf8'), file), file);
 }
