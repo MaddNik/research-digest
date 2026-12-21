@@ -41,6 +41,41 @@ program:
   IEEE Photonics Conference (IPC): https://ieee-ipc.org/
   Integrated Photonics Research (IPR, part of Optica's Advanced Photonics
     Congress): https://www.optica.org/events/congress/advanced_photonics_congress/
+- Cryptography:
+  IACR events (list of IACR conferences and workshops): https://www.iacr.org/events/
+  FC: https://fc27.ifca.ai/
+  PKC: https://pkc.iacr.org/2027/
+  NDSS: https://www.ndss-symposium.org/ndss2027/
+  FHE.org: https://fhe.org/conferences/conference-2027/
+  CT-RSA: https://www.esat.kuleuven.be/cosic/events/ct-rsa-2027/
+  Real World Crypto: https://rwc.iacr.org/2027/
+  Eurocrypt: https://eurocrypt.iacr.org/2027/
+  HOST: https://host.conferences.computer.org/2027/
+  PQCrypto: https://pqcrypto2027.ca
+  IEEE S&P: https://sp2027.ieee-security.org/
+  FSE: https://fse.iacr.org/2027/
+  ACNS: https://acns2027.isg.rhul.ac.uk/
+  ACISP: https://acisp.org/
+  EuroS&P: https://eurosp2027.ieee-security.org/
+  Africacrypt: https://africacrypt2027.ci/
+  ACM AsiaCCS: https://asiaccs2027.cityu.edu.mo/
+  USENIX Security: https://www.usenix.org/conference/usenixsecurity27
+  CRYPTO: https://crypto.iacr.org/2027/
+  AsiaJCIS: https://asiajcis.github.io/www/2027/
+  CHES: https://ches.iacr.org/2027/
+  ACM CCS: https://www.sigsac.org/ccs/CCS2027/
+  Asiacrypt: https://iacr.org/meetings/asiacrypt/
+- Semiconductor and photonics in Asia, Oceania, South America and Africa:
+  VLSID: https://vlsid.org/
+  ASP-DAC: https://www.aspdac.com/aspdac2027/
+  EDTM: https://attend.ieee.org/edtm-2027
+  Laser World of Photonics China: https://www.world-of-photonics-china.com.cn/en
+  ISPD: https://ispd.cc/
+  IOPC: https://conference2027.sbfoton.org.br/
+  SiPhotonics: https://ieee-siphotonics.org/
+  OPIC: https://opicon.jp/
+  OECC/IP: https://www.oeccip2027.org/
+  ISLPED: https://islped.org/
 
 These homepages sometimes redirect or link to a year-specific subdomain (e.g.
 `2026.fpl.org`) for the current edition; follow those links with another
