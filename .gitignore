@@ -39,3 +39,5 @@ automation/.run-conferences.lock
 web/node_modules
 web/dist
 web/public/data
+web/test-results
+web/playwright-report

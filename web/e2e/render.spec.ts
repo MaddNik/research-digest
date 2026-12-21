@@ -1,0 +1,141 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { ROUTES } from '../src/routes';
+
+/**
+ * Every route at desktop and phone width: loads with no console errors, no horizontal overflow, and a
+ * full-page screenshot in the project's reports/screens/ (outside the git repo). Plus one deep summary
+ * with figures, one old /posts/<slug>/ stub, and the retirement of the old Chirpy service worker.
+ */
+const BASE = '/research-digest';
+const SCREENS = fileURLToPath(new URL('../../../../reports/screens/', import.meta.url));
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+const WIDTHS = [
+  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'phone', width: 390, height: 844 },
+];
+const READER = 'phat-photonic-accelerator-for-tfhe-2026-09-10';
+const STUB = readdirSync(DIST + 'posts')[0];
+
+const pages = [
+  ...ROUTES.filter((r) => !r.path.includes(':')).map((r) => ({ name: r.page, path: r.path })),
+  { name: 'reader-phat', path: `/summaries/${READER}/` },
+];
+
+/** Collects console errors and uncaught exceptions of a page. */
+function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(String(e)));
+  return errors;
+}
+
+async function settle(page: Page) {
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('main')).toBeVisible();
+}
+
+const overflow = (page: Page) =>
+  page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
+
+/** The first screen as the visitor sees it, and the whole page. */
+async function shoot(page: Page, name: string) {
+  await page.screenshot({ path: `${SCREENS}${name}.png` });
+  await page.screenshot({ path: `${SCREENS}${name}-full.png`, fullPage: true });
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+for (const w of WIDTHS) {
+  test.describe(`${w.name} ${w.width}x${w.height}`, () => {
+    test.use({ viewport: { width: w.width, height: w.height } });
+
+    for (const p of pages) {
+      test(`${p.path}`, async ({ page }) => {
+        const errors = watchErrors(page);
+        await page.goto(BASE + p.path);
+        await settle(page);
+        if (p.name === 'reader-phat') {
+          const imgs = page.locator('main img');
+          expect(await imgs.count()).toBeGreaterThan(0);
+          // Every figure decoded (a broken src leaves naturalWidth 0).
+          await imgs.evaluateAll((els) =>
+            Promise.all((els as HTMLImageElement[]).map((i) => (i.complete ? null : new Promise((r) => (i.onload = i.onerror = r))))),
+          );
+          const broken = await imgs.evaluateAll((els) => (els as HTMLImageElement[]).filter((i) => !i.naturalWidth).map((i) => i.src));
+          expect(broken).toEqual([]);
+        }
+        const o = await overflow(page);
+        await shoot(page, `${slug(p.name)}-${w.width}`);
+        expect(o.scrollWidth).toBeLessThanOrEqual(o.innerWidth);
+        expect(errors).toEqual([]);
+      });
+    }
+
+    test(`old /posts/<slug>/ stub redirects to the paper panel`, async ({ page }) => {
+      const errors = watchErrors(page);
+      await page.goto(`${BASE}/posts/${STUB}/`);
+      await page.waitForURL((u) => u.searchParams.get('paper') === STUB);
+      await settle(page);
+      await expect(page.getByRole('dialog')).toBeVisible();
+      const o = await overflow(page);
+      await shoot(page, `posts-stub-${w.width}`);
+      expect(o.scrollWidth).toBeLessThanOrEqual(o.innerWidth);
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+/** A stand-in for the Chirpy worker: an offline cache filled on install and a cache-first fetch handler. */
+const OLD_WORKER = `
+const CACHE = 'chirpy-test-cache';
+self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.add('${BASE}/')).then(() => self.skipWaiting())));
+self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', (e) => e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request))));
+`;
+
+test('the new build retires an old worker registered at /research-digest/sw.min.js', async ({ page, context }) => {
+  // 1. Serve the old worker at its real path and register it, as the Chirpy site did.
+  await context.route(`**${BASE}/sw.min.js`, (r) =>
+    r.fulfill({ contentType: 'text/javascript', body: OLD_WORKER, headers: { 'cache-control': 'no-store' } }),
+  );
+  await page.goto(`${BASE}/about/`);
+  const before = await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.register('/research-digest/sw.min.js');
+    await navigator.serviceWorker.ready;
+    await caches.open('other-cache');
+    return { scope: reg.scope, script: reg.active?.scriptURL, caches: await caches.keys() };
+  });
+  console.log('old worker registered:', JSON.stringify(before));
+  expect(before.scope).toMatch(/\/research-digest\/$/);
+  expect(before.caches).toContain('chirpy-test-cache');
+
+  // 2. Serve the real build again and load a page: the update check fetches the new sw.min.js.
+  await context.unroute(`**${BASE}/sw.min.js`);
+  let reloads = 0;
+  await page.goto(`${BASE}/`);
+  page.on('framenavigated', (f) => f === page.mainFrame() && reloads++);
+  // The new worker reloads the page it controls when it activates, which can cut this call short.
+  await page
+    .evaluate(async () => (await navigator.serviceWorker.getRegistration('/research-digest/'))?.update())
+    .catch(() => undefined);
+
+  // 3. The new worker empties the caches and unregisters itself.
+  await expect
+    .poll(
+      async () =>
+        page
+          .evaluate(async () => ({
+            registrations: (await navigator.serviceWorker.getRegistrations()).length,
+            caches: await caches.keys(),
+          }))
+          .catch(() => null),
+      { timeout: 20_000 },
+    )
+    .toEqual({ registrations: 0, caches: [] });
+  console.log(`after new build: registrations 0, caches [], page reloaded by the worker ${reloads} time(s)`);
+});
