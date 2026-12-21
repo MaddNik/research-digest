@@ -8,11 +8,22 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { configFor, type ListPage, type ListQuery } from './listEngine';
 import type { Field } from './tokens';
 import { isRealDate } from './dates';
+import { NAV_EVENT } from '../routes';
 
 const PRESET = /^[A-Za-z0-9_-]*$/;
 const OWNED = new Set(['q', 'sort', 'group', 'pre', 'from', 'to', 'dens', 'shut']);
 const RESETS_PG: (keyof ListQuery)[] = ['q', 'pills', 'pre', 'from', 'to'];
 const owned = (k: string) => OWNED.has(k) || k.startsWith('pill.') || k.startsWith('pg.');
+
+/** Calls `f` on back and forward and on in-app navigation (`navigate`, `redirect`); returns the unsubscribe. */
+function onUrlChange(f: () => void): () => void {
+  window.addEventListener('popstate', f);
+  window.addEventListener(NAV_EVENT, f);
+  return () => {
+    window.removeEventListener('popstate', f);
+    window.removeEventListener(NAV_EVENT, f);
+  };
+}
 
 /** A real calendar date in YYYY-MM-DD, else ''. */
 function validDate(v: string | null): string {
@@ -126,7 +137,7 @@ export function serializeQuery(query: ListQuery, page: ListPage | Field, base: s
 /**
  * The list state of `page`, read from and written to `location.search`.
  * A patch touching only `q` replaces the history entry (typing); any other patch pushes one,
- * so back undoes a filter but not every keystroke. Back and forward re-read the URL.
+ * so back undoes a filter but not every keystroke. Back, forward and in-app navigation re-read the URL.
  */
 export function useListState(page: ListPage | Field): [ListQuery, (patch: Partial<ListQuery>) => void] {
   const [query, setQuery] = useState<ListQuery>(() => parseQuery(location.search, page));
@@ -134,8 +145,7 @@ export function useListState(page: ListPage | Field): [ListQuery, (patch: Partia
   useEffect(() => {
     setQuery(parseQuery(location.search, page));
     const onPop = () => setQuery(parseQuery(location.search, page));
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    return onUrlChange(onPop);
   }, [page]);
 
   const update = useCallback(
@@ -159,7 +169,7 @@ export function useListState(page: ListPage | Field): [ListQuery, (patch: Partia
 /**
  * A page setting kept in one query parameter outside the list state (`?fhe=`, `?view=`): absent for the
  * default, ignored when not one of `values`. The list state leaves the parameter as it is, so filter changes
- * keep it. Setting it pushes a history entry (`replace` writes into the current one); back and forward re-read it.
+ * keep it. Setting it pushes a history entry (`replace` writes into the current one); back, forward and in-app navigation re-read it.
  */
 export function useParam<T extends string>(name: string, values: readonly T[], dflt: T): [T, (v: T, replace?: boolean) => void] {
   const read = useCallback((): T => {
@@ -169,9 +179,7 @@ export function useParam<T extends string>(name: string, values: readonly T[], d
   const [value, setValue] = useState<T>(read);
 
   useEffect(() => {
-    const onPop = () => setValue(read());
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    return onUrlChange(() => setValue(read()));
   }, [read]);
 
   const set = useCallback(

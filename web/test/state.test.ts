@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RT_KEY, readLists, toggleList, useLists, _resetListsMemory } from '../src/lib/bookmarks';
-import { parseQuery, serializeQuery, useListState } from '../src/lib/urlState';
+import { parseQuery, serializeQuery, useListState, useParam } from '../src/lib/urlState';
+import { navigate } from '../src/routes';
 
 /* ---------- bookmarks ---------- */
 
@@ -144,6 +145,17 @@ describe('URL list state', () => {
     expect(again.result.current[0]).toEqual(result.current[0]);
     push.mockRestore();
     replace.mockRestore();
+  });
+
+  it('an in-app navigate to the same path with a new query re-reads the URL (list state and page parameters)', () => {
+    const scroll = window.scrollTo;
+    window.scrollTo = (() => {}) as typeof window.scrollTo;
+    const list = renderHook(() => useListState('archive'));
+    const view = renderHook(() => useParam('view', ['a', 'b'] as const, 'a'));
+    act(() => navigate('/research-digest/archive/?q=linked&view=b'));
+    expect(list.result.current[0].q).toBe('linked');
+    expect(view.result.current[0]).toBe('b');
+    window.scrollTo = scroll;
   });
 
   it('back (popstate) re-reads the URL', () => {

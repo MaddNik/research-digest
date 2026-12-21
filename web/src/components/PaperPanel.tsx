@@ -6,7 +6,7 @@ import { fmtDay } from '../lib/dates';
 import { paperEntry } from '../lib/entries';
 import { findSummary, sourceFact, summaryRequestUrl } from '../lib/paperLinks';
 import { FIELD_COLOR, FIELD_LABEL, FIELD_SHORT } from '../lib/tokens';
-import { href, onLinkClick } from '../routes';
+import { NAV_EVENT, href, onLinkClick } from '../routes';
 import { ACT_STYLE, rtItem } from './EntryRow';
 import { Icon } from './Icon';
 import '../styles/list.css';
@@ -14,8 +14,6 @@ import '../styles/list.css';
 /* ---------- ?paper=<slug> in the URL ---------- */
 
 const PAPER_EVENT = 'rt:paper';
-/** Fired by `navigate()` in routes.ts after an in-app pushState (its NAV_EVENT, not exported there). */
-const NAV_EVENT = 'rt:navigate';
 const readPaper = () => new URLSearchParams(window.location.search).get('paper') || null;
 
 function writePaper(slug: string | null): void {

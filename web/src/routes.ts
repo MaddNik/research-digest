@@ -144,7 +144,8 @@ export const NAV: NavEntry[] = [
   { ...item('vault', 'Vault', 'Vault', 'lock', '/vault/'), external: true },
 ];
 
-const NAV_EVENT = 'rt:navigate';
+/** Fired on window by `navigate()` and `redirect()` after they change the URL; URL-backed hooks re-read on it. */
+export const NAV_EVENT = 'rt:navigate';
 
 /**
  * Pushes a path; keeps the current query string when the target is the current path. A new path without a
