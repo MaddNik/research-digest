@@ -1,65 +1,10 @@
-import { resolve } from 'node:path';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readTagNames } from '../scripts/build-data';
-import { readConferences } from '../scripts/data/conferences';
-import { buildRuns, readPosts } from '../scripts/data/posts';
-import { readTfhe, readTools } from '../scripts/data/resources';
-import { readSummaries } from '../scripts/data/summaries';
-import { App } from '../src/App';
-import { _resetListsMemory } from '../src/lib/bookmarks';
-import { loadSiteIndex } from '../src/lib/data';
-import { buildTags, risingTags } from '../src/lib/tags';
-import type { SiteIndex } from '../src/lib/types';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { describe, expect, it } from 'vitest';
+import { risingTags } from '../src/lib/tags';
+import { countLine, CUTOFF, index, installSiteHooks, open } from './siteHarness';
 
-const ROOT = resolve(__dirname, '../..');
-// Data moves weekly: pin the numbers to posts up to the 2026-12-11 run, seen on 2026-12-21.
-const CUTOFF = '2026-12-11';
+installSiteHooks();
 
-let index: SiteIndex;
-
-beforeAll(() => {
-  const posts = readPosts(ROOT).filter((p) => p.date <= CUTOFF);
-  const runs = buildRuns(posts);
-  index = {
-    posts,
-    runs,
-    tags: buildTags(posts, runs, readTagNames(ROOT)),
-    confs: readConferences(ROOT),
-    sums: readSummaries(ROOT).filter((s) => s.date <= CUTOFF),
-    tools: readTools(ROOT),
-    tfhe: readTfhe(ROOT),
-    builtAt: '2026-12-21T00:00:00Z',
-  };
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string) => (String(url).endsWith('data/index.json') ? new Response(JSON.stringify(index)) : new Response('not found', { status: 404 }))),
-  );
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 21, 12) });
-});
-
-afterAll(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
-
-beforeEach(() => {
-  localStorage.clear();
-  _resetListsMemory();
-});
-
-afterEach(() => cleanup());
-
-async function open(path: string) {
-  window.history.replaceState(null, '', '/research-digest' + path);
-  render(<App />);
-  await act(async () => {
-    await loadSiteIndex();
-  });
-  expect(document.querySelector('[data-page-ready]')).toBeTruthy();
-}
-
-const countLine = () => screen.getByText(/^\d+ OF \d+ [A-Z]+$/).textContent!;
 const seriesPaths = (chart: Element) => chart.querySelectorAll('path[data-series]');
 
 describe('Analytics', () => {

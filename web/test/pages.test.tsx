@@ -1,73 +1,13 @@
-import { resolve } from 'node:path';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readTagNames } from '../scripts/build-data';
-import { readConferences } from '../scripts/data/conferences';
-import { buildRuns, readPosts } from '../scripts/data/posts';
-import { readTfhe, readTools } from '../scripts/data/resources';
-import { readSummaries } from '../scripts/data/summaries';
-import { App } from '../src/App';
-import { _resetListsMemory, RT_KEY } from '../src/lib/bookmarks';
-import { loadSiteIndex } from '../src/lib/data';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { describe, expect, it } from 'vitest';
+import { RT_KEY } from '../src/lib/bookmarks';
 import { fmtDay } from '../src/lib/dates';
 import { pageItems } from '../src/lib/listEngine';
-import { buildTags } from '../src/lib/tags';
-import type { SiteIndex } from '../src/lib/types';
+import { countLine, index, installSiteHooks, open, rows, rowTitles, TODAY } from './siteHarness';
 
-const ROOT = resolve(__dirname, '../..');
-// Data moves weekly: pin the numbers to posts up to the 2026-12-11 run, seen on 2026-12-21.
-const CUTOFF = '2026-12-11';
-const TODAY = '2026-12-21';
 const FORCE_UPDATE = 'https://github.com/MaddNik/research-digest/actions/workflows/weekly-digest.yml';
 
-let index: SiteIndex;
-
-beforeAll(() => {
-  const posts = readPosts(ROOT).filter((p) => p.date <= CUTOFF);
-  const runs = buildRuns(posts);
-  index = {
-    posts,
-    runs,
-    tags: buildTags(posts, runs, readTagNames(ROOT)),
-    confs: readConferences(ROOT),
-    sums: readSummaries(ROOT).filter((s) => s.date <= CUTOFF),
-    tools: readTools(ROOT),
-    tfhe: readTfhe(ROOT),
-    builtAt: '2026-12-21T00:00:00Z',
-  };
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string) => (String(url).endsWith('data/index.json') ? new Response(JSON.stringify(index)) : new Response('not found', { status: 404 }))),
-  );
-  // The shell reads today from the clock once; pin it (Date only, so testing-library timers stay real).
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 21, 12) });
-});
-
-afterAll(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
-
-beforeEach(() => {
-  localStorage.clear();
-  _resetListsMemory();
-});
-
-afterEach(() => cleanup());
-
-async function open(path: string) {
-  window.history.replaceState(null, '', '/research-digest' + path);
-  // Inside act, so the page that mounts when the index arrives has run its effects (list subscriptions) before the test acts.
-  render(<App />);
-  await act(async () => {
-    await loadSiteIndex();
-  });
-  expect(document.querySelector('[data-page-ready]')).toBeTruthy();
-}
-
-const countLine = () => screen.getByText(/^\d+ OF \d+ [A-Z]+$/).textContent!;
-const rows = () => [...document.querySelectorAll('article.rt-row')] as HTMLElement[];
-const rowTitles = () => rows().map((a) => a.querySelector('.rt-title')!.textContent);
+installSiteHooks();
 
 describe('Home', () => {
   it('shows the run count, the difference to the previous run and the next run from today', async () => {
