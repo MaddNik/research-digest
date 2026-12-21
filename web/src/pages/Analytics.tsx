@@ -22,7 +22,7 @@ import { FIELDS, FIELD_COLOR, FIELD_LABEL, FIELD_SHORT, PAGE_ACCENT, type Field 
 import type { Post } from '../lib/types';
 import { defaultQuery, serializeQuery } from '../lib/urlState';
 import { href, navigate, onLinkClick } from '../routes';
-import { dayYear, firstRun, type PageProps } from './common';
+import { dayYear, firstRun, isUpcoming, type PageProps } from './common';
 
 const MONO = "'DM Mono', monospace";
 const LINE_LABEL = 'Papers per weekly run by field';
@@ -116,7 +116,7 @@ export function Analytics({ data }: PageProps) {
     { n: total, cap: 'papers since ' + (first ? dayYear(first) : '') },
     { n: runs.length, cap: 'weekly runs' },
     { n: data.sums.length, cap: 'deep summaries' },
-    { n: data.confs.filter((c) => (c.end || c.start) >= today).length, cap: 'upcoming conferences' },
+    { n: data.confs.filter((c) => isUpcoming(c, today)).length, cap: 'upcoming conferences' },
   ];
 
   const runLabels = runs.map((r) => fmtDay(r.date));

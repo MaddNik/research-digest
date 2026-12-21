@@ -1,9 +1,9 @@
-import { act, fireEvent, screen, within } from '@testing-library/preact';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/preact';
 import { describe, expect, it, vi } from 'vitest';
 import { confEntry } from '../src/lib/entries';
 import { toIcs } from '../src/lib/ics';
 import { monthGrid } from '../src/components/conf/MonthGrid';
-import { nextConferenceRows } from '../src/pages/common';
+import { isUpcoming, nextConferenceRows } from '../src/pages/common';
 import { countLine, index, installSiteHooks, open, rows, rowTitles, TODAY } from './siteHarness';
 
 installSiteHooks();
@@ -22,6 +22,31 @@ describe('next conferences side rows', () => {
     expect(nextConferenceRows(index.confs, '2027-01-02', '#E8C11C')[0]).toMatchObject({ big: 0, unit: 'NOW', main: 'VLSID 2027' });
     expect(nextConferenceRows(index.confs, '2027-01-01', '#E8C11C')[0]).toMatchObject({ big: 1, unit: 'DAYS', main: 'VLSID 2027' });
     expect(nextConferenceRows(index.confs, '2026-12-21', '#E8C11C').map((r) => r.main)).toEqual(['VLSID 2027', 'ASP-DAC 2027', 'SPIE Photonics West 2027']);
+  });
+});
+
+describe('isUpcoming', () => {
+  const base = conf('PKC 2027');
+  it('is true from before the first day through the last day; to be announced counts by its start month', () => {
+    expect(isUpcoming({ ...base, start: '2026-12-20', end: '2026-12-21' }, TODAY)).toBe(true);
+    expect(isUpcoming({ ...base, start: '2026-12-19', end: '2026-12-20' }, TODAY)).toBe(false);
+    expect(isUpcoming({ ...base, start: '2027-01-01', end: '2027-01-02' }, TODAY)).toBe(true);
+    const tba = conf('ACISP 2027');
+    expect(tba.tba).toBe(true);
+    expect(isUpcoming(tba, TODAY)).toBe(true);
+    expect(isUpcoming({ ...tba, start: '2026-11-01' }, TODAY)).toBe(false);
+  });
+
+  it('one rule for the Analytics figure, the Conferences header and the next conferences (TBA counted, not in countdown rows)', async () => {
+    const n = index.confs.filter((c) => isUpcoming(c, TODAY)).length;
+    await open('/analytics/');
+    expect(screen.getByText('upcoming conferences').previousElementSibling!.textContent).toBe(String(n));
+    cleanup();
+    await open('/conferences/');
+    expect(screen.getByText(new RegExp('^BROWSE / ' + n + ' UPCOMING /'))).toBeTruthy();
+    const next = nextConferenceRows(index.confs, '2027-06-30', '#E8C11C').map((r) => r.main);
+    expect(next).not.toContain('ACISP 2027');
+    expect(index.confs.some((c) => c.tba && isUpcoming(c, '2027-06-30'))).toBe(true);
   });
 });
 

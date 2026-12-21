@@ -13,13 +13,19 @@ export interface PageProps {
 export const dayYear = (iso: string) => fmtDay(iso) + ' ' + iso.slice(0, 4);
 
 /**
+ * Not over by `today`: its last day (its start when there is no end) is today or later. Events whose dates are to
+ * be announced count by their start (the first of their month), so they are in the upcoming counts.
+ */
+export const isUpcoming = (c: Conference, today: string) => (c.end || c.start) >= today;
+
+/**
  * Side panel rows of the next conferences (Home "NEXT CONFERENCES", Conferences "NEXT UP"): events not yet
  * over, soonest first. An event already running (from its first day) shows 0 and NOW, with its last day in
  * the sub line. Events whose dates are to be announced are left out, since their day count would be a guess.
  */
 export function nextConferenceRows(confs: Conference[], today: string, color: string): SideRow[] {
   return confs
-    .filter((c) => !c.tba && daysBetween(today, c.end || c.start) >= 0)
+    .filter((c) => !c.tba && isUpcoming(c, today))
     .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0))
     .slice(0, 3)
     .map((c) => {

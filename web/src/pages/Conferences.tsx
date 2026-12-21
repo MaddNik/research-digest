@@ -15,7 +15,7 @@ import { useToday } from '../lib/today';
 import { PAGE_ACCENT } from '../lib/tokens';
 import type { Conference } from '../lib/types';
 import { useListState, useParam } from '../lib/urlState';
-import { nextConferenceRows, type PageProps } from './common';
+import { isUpcoming, nextConferenceRows, type PageProps } from './common';
 
 type View = 'grid' | 'months' | 'matrix';
 const VIEW_KEYS: readonly View[] = ['grid', 'months', 'matrix'];
@@ -52,7 +52,7 @@ export function Conferences({ data }: PageProps) {
   const byId = new Map<string, Conference>(data.confs.map((c) => ['c:' + c.name, c]));
   const isTba = (e: Entry) => !!byId.get(e.id)?.tba;
 
-  const upcoming = data.confs.filter((c) => (c.end || c.start) >= today).length;
+  const upcoming = data.confs.filter((c) => isUpcoming(c, today)).length;
   const countries = new Set(data.confs.map((c) => c.country)).size;
   const continents = new Set(data.confs.map((c) => c.continent)).size;
 
