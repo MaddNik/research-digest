@@ -1,6 +1,6 @@
 /**
  * Shared setup of the page tests: the site index read from the repository up to a fixed run, a stubbed
- * `fetch` for data/index.json, a pinned clock, clean bookmarks per test, and helpers to open a route.
+ * `fetch` for data/index.json and data/summaries/<slug>.json, a pinned clock, clean bookmarks per test, and helpers to open a route.
  */
 import { resolve } from 'node:path';
 import { act, cleanup, render, screen } from '@testing-library/preact';
@@ -9,12 +9,12 @@ import { readTagNames } from '../scripts/build-data';
 import { readConferences } from '../scripts/data/conferences';
 import { buildRuns, readPosts } from '../scripts/data/posts';
 import { readTfhe, readTools } from '../scripts/data/resources';
-import { readSummaries } from '../scripts/data/summaries';
+import { parseSummary, readSummaries, summaryHtml } from '../scripts/data/summaries';
 import { App } from '../src/App';
 import { _resetListsMemory } from '../src/lib/bookmarks';
 import { loadSiteIndex } from '../src/lib/data';
 import { buildTags } from '../src/lib/tags';
-import type { SiteIndex } from '../src/lib/types';
+import type { SiteIndex, SummaryDoc } from '../src/lib/types';
 
 const ROOT = resolve(__dirname, '../..');
 // Data moves weekly: pin the numbers to posts up to the 2026-12-11 run, seen on 2026-12-21.
@@ -39,13 +39,26 @@ function buildIndex(): SiteIndex {
 /** The site index of the tests, read once when the module loads. */
 export const index: SiteIndex = buildIndex();
 
+const docs = new Map<string, SummaryDoc>();
+/** data/summaries/<slug>.json as build-data writes it, parsed from the repository on first use. */
+export function summaryDoc(slug: string): SummaryDoc {
+  if (!docs.has(slug)) docs.set(slug, parseSummary(summaryHtml(ROOT, slug), slug, { root: ROOT }));
+  return docs.get(slug)!;
+}
+
+/** The stubbed fetch: data/index.json and data/summaries/<slug>.json for listed slugs; anything else is a 404. */
+async function fakeFetch(url: string): Promise<Response> {
+  const u = String(url);
+  if (u.endsWith('data/index.json')) return new Response(JSON.stringify(index));
+  const sum = /data\/summaries\/([^/]+)\.json$/.exec(u);
+  if (sum && index.sums.some((s) => s.slug === sum[1])) return new Response(JSON.stringify(summaryDoc(sum[1])));
+  return new Response('not found', { status: 404 });
+}
+
 /** Registers the shared hooks; call once at the top of a test file. */
 export function installSiteHooks(): void {
   beforeAll(() => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => (String(url).endsWith('data/index.json') ? new Response(JSON.stringify(index)) : new Response('not found', { status: 404 }))),
-    );
+    vi.stubGlobal('fetch', vi.fn(fakeFetch));
     // The shell reads today from the clock once; pin it (Date only, so testing-library timers stay real).
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 21, 12) });
   });

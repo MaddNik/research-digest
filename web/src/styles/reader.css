@@ -1,0 +1,246 @@
+/* ---------- deep summary reader ---------- */
+.rd-wrap {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+  padding-top: 44px;
+}
+
+/* contents list: sticky beside the text on desktop */
+.rd-toc {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
+}
+.rd-toc-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--text-3);
+}
+.rd-toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rd-toc-list a {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+  text-decoration: none;
+  overflow-wrap: break-word;
+}
+.rd-toc-list a:hover {
+  color: var(--text);
+}
+.rd-toc-toggle {
+  display: none;
+}
+
+/* glyph defs of the formulas: in the page but not painted (display: none would break some renderers) */
+.rd-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* text */
+.rd-body {
+  min-width: 0;
+  color: #c4c8ce;
+  font-size: 16px;
+  line-height: 1.7;
+  font-weight: 300;
+}
+.rd-body h2 {
+  margin: 48px 0 0;
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  scroll-margin-top: 24px;
+}
+.rd-body section:first-of-type h2 {
+  margin-top: 0;
+}
+.rd-body h3,
+.rd-body h4 {
+  margin: 32px 0 0;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--text);
+  scroll-margin-top: 24px;
+}
+.rd-body h4 {
+  font-size: 16px;
+}
+.rd-body p,
+.rd-body li {
+  overflow-wrap: break-word;
+}
+.rd-body p,
+.rd-body ul,
+.rd-body ol,
+.rd-body blockquote {
+  margin: 14px 0 0;
+}
+.rd-body ul,
+.rd-body ol {
+  padding-left: 22px;
+}
+.rd-body li + li {
+  margin-top: 6px;
+}
+.rd-body strong {
+  font-weight: 500;
+  color: var(--text);
+}
+.rd-body a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--outline);
+  text-underline-offset: 3px;
+}
+.rd-body a:hover {
+  text-decoration-color: currentColor;
+}
+.rd-body blockquote {
+  padding-left: 16px;
+  border-left: 2px solid var(--outline);
+  color: var(--text-2);
+}
+.rd-body code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+.rd-body pre {
+  margin: 16px 0 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  background: var(--chart-panel);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* maths: wide formulas scroll inside their own line */
+.rd-body .math svg {
+  overflow: visible;
+}
+.rd-body div.math-display,
+.rd-body .math.math-display {
+  display: block;
+  margin: 16px 0 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+/* tables: scroll sideways inside their box, never widen the page */
+.rd-table {
+  margin: 16px 0 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.rd-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.rd-table th {
+  text-align: left;
+  vertical-align: bottom;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--outline);
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--text-3);
+}
+.rd-table td {
+  vertical-align: top;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hairline);
+  color: #c4c8ce;
+}
+
+/* figures on the chart panel */
+.rd-body figure {
+  margin: 20px 0 0;
+  padding: 20px;
+  background: var(--chart-panel);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+}
+.rd-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.rd-body figcaption {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+.rd-actions {
+  margin-top: 36px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- 760 px and below: the contents list folds above the text ---------- */
+@media (max-width: 760px) {
+  .rd-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding-top: 28px;
+  }
+  .rd-toc {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 0 0 16px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .rd-toc-label {
+    display: none;
+  }
+  .rd-toc-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font-family: var(--font-text);
+    font-size: 14px;
+    color: var(--text);
+  }
+  .rd-toc-list {
+    display: none;
+  }
+  .rd-toc-list.open {
+    display: flex;
+  }
+  .rd-body h2 {
+    font-size: 22px;
+  }
+}

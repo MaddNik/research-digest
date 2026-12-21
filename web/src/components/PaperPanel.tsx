@@ -107,7 +107,8 @@ interface PaperPanelProps {
   onClose: () => void;
 }
 
-const BTN = {
+/** Round 40 px action button of the paper panel, shared with the reader. */
+export const BTN = {
   minHeight: '40px',
   padding: '0 18px',
   boxSizing: 'border-box',

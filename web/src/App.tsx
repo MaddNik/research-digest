@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { PaperPanel, usePaperParam } from './components/PaperPanel';
 import { Rail } from './components/Rail';
 import { PageHeader } from './components/PageHeader';
-import { docTitle, href, matchRoute, onLinkClick, useLocation } from './routes';
+import { SITE_TITLE, docTitle, href, matchRoute, onLinkClick, useLocation } from './routes';
 import { useSiteIndex } from './lib/data';
 import { PAGE_ACCENT, type PageKey } from './lib/tokens';
 import { todayIso } from './lib/dates';
@@ -16,13 +16,15 @@ import { Conferences } from './pages/Conferences';
 import { Fhe } from './pages/Fhe';
 import { Home } from './pages/Home';
 import { MyResearch } from './pages/MyResearch';
+import { Reader } from './pages/Reader';
 import { Search } from './pages/Search';
+import { Summaries } from './pages/Summaries';
 import { Tags } from './pages/Tags';
 import { Tools } from './pages/Tools';
 import { Topic } from './pages/Topic';
 import './styles/shell.css';
 
-/** Page bodies by route; routes not listed here (Deep summaries, Reader) keep a placeholder. */
+/** Page bodies by route. */
 const PAGES: Partial<Record<PageKey, ComponentType<PageProps>>> = {
   home: Home,
   stats: Analytics,
@@ -32,6 +34,8 @@ const PAGES: Partial<Record<PageKey, ComponentType<PageProps>>> = {
   Cryptography: (p) => <Topic {...p} field="Cryptography" />,
   'Hardware Security': (p) => <Topic {...p} field="Hardware Security" />,
   conf: Conferences,
+  sum: Summaries,
+  reader: Reader,
   tools: Tools,
   tags: Tags,
   archive: Archive,
@@ -55,9 +59,12 @@ export function App() {
   const accent = route ? PAGE_ACCENT[route.page] : PAGE_ACCENT.home;
   const Page = route ? PAGES[route.page] : undefined;
 
+  // The reader's tab carries the summary title from the index.
+  const slug = match?.params.slug ?? '';
+  const sumTitle = route?.page === 'reader' ? data?.sums.find((s) => s.slug === slug)?.title : undefined;
   useEffect(() => {
-    document.title = docTitle(route);
-  }, [route]);
+    document.title = sumTitle ? sumTitle + ' | ' + SITE_TITLE : docTitle(route);
+  }, [route, sumTitle]);
 
   let body;
   if (!route) {
@@ -71,8 +78,8 @@ export function App() {
     );
   } else if (Page && data) {
     body = (
-      <div data-page-ready key={route.page}>
-        <Page data={data} />
+      <div data-page-ready key={route.page + '/' + slug}>
+        <Page data={data} params={match!.params} />
       </div>
     );
   } else {

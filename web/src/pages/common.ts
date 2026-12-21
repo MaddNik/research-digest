@@ -5,6 +5,8 @@ import type { Conference, SiteIndex, TagStat } from '../lib/types';
 
 export interface PageProps {
   data: SiteIndex;
+  /** Route parameters, such as the reader's `slug`. */
+  params?: Record<string, string>;
 }
 
 /** "11 Dec 2026" (the date's own year; the mockup wrote a fixed 2026). */
