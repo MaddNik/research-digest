@@ -96,7 +96,8 @@ describe('Reader', () => {
     expect(got).toEqual(want);
   });
 
-  it('highlights the section in view in the contents list', async () => {
+  /** Runs `body` with a fake IntersectionObserver whose instances are collected; removes it afterwards. */
+  async function withFakeObserver(body: (observers: { cb: IntersectionObserverCallback; els: Element[] }[]) => Promise<void>) {
     const observers: { cb: IntersectionObserverCallback; els: Element[] }[] = [];
     vi.stubGlobal(
       'IntersectionObserver',
@@ -112,15 +113,57 @@ describe('Reader', () => {
         disconnect() {}
       },
     );
+    try {
+      await body(observers);
+    } finally {
+      // Not vi.unstubAllGlobals: that would also drop the harness fetch stub.
+      delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
+    }
+  }
+
+  const fire = (o: { cb: IntersectionObserverCallback }, target: Element, isIntersecting: boolean) =>
+    act(() => o.cb([{ target, isIntersecting } as unknown as IntersectionObserverEntry], {} as IntersectionObserver));
+  const currentHref = () => screen.getByRole('navigation', { name: 'Contents' }).querySelector('[aria-current="location"]')!.getAttribute('href');
+
+  it('highlights the section in view in the contents list', async () => {
+    await withFakeObserver(async (observers) => {
+      await openReader(PHAT);
+      const doc = summaryDoc(PHAT);
+      await waitFor(() => expect(observers.length).toBeGreaterThan(0));
+      const o = observers.at(-1)!;
+      expect(o.els.map((e) => e.id)).toEqual(doc.sections.map((s) => s.id));
+      fire(o, o.els[3], true);
+      expect(currentHref()).toBe('#' + doc.sections[3].id);
+    });
+  });
+
+  it('scrolling up out of a heading with none in the band highlights the section above', async () => {
+    await withFakeObserver(async (observers) => {
+      await openReader(PHAT);
+      const doc = summaryDoc(PHAT);
+      await waitFor(() => expect(observers.length).toBeGreaterThan(0));
+      const o = observers.at(-1)!;
+      fire(o, o.els[4], true);
+      expect(currentHref()).toBe('#' + doc.sections[4].id);
+      // Headings 0 to 3 are above the viewport, 4 on leaves the band downwards: the reader is in section 3's body.
+      o.els.forEach((el, i) => vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top: i <= 3 ? -400 + i : 300 + i } as DOMRect));
+      fire(o, o.els[4], false);
+      expect(currentHref()).toBe('#' + doc.sections[3].id);
+    });
+  });
+
+  it('the phone contents toggle controls the list and folds after a section link is tapped', async () => {
     await openReader(PHAT);
-    const doc = summaryDoc(PHAT);
-    await waitFor(() => expect(observers.length).toBeGreaterThan(0));
-    const o = observers.at(-1)!;
-    expect(o.els.map((e) => e.id)).toEqual(doc.sections.map((s) => s.id));
-    act(() => o.cb([{ target: o.els[3], isIntersecting: true } as unknown as IntersectionObserverEntry], {} as IntersectionObserver));
-    const current = screen.getByRole('navigation', { name: 'Contents' }).querySelector('[aria-current="location"]')!;
-    expect(current.getAttribute('href')).toBe('#' + doc.sections[3].id);
-    delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
+    const nav = screen.getByRole('navigation', { name: 'Contents' });
+    const toggle = within(nav).getByRole('button');
+    const list = document.getElementById(toggle.getAttribute('aria-controls')!)!;
+    expect(list.classList.contains('rd-toc-list')).toBe(true);
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(list.classList.contains('open')).toBe(true);
+    fireEvent.click(within(list).getAllByRole('link')[2]);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(list.classList.contains('open')).toBe(false);
   });
 
   it('an unknown slug shows a not-found note with a link back to the list', async () => {
@@ -135,11 +178,14 @@ describe('Reader', () => {
     vi.mocked(fetch).mockImplementation((url) =>
       String(url).includes('data/summaries/') ? new Promise<Response>((r) => (fail = () => r(new Response('gone', { status: 500 })))) : real(url),
     );
-    await open(`/summaries/${PHAT}/`);
-    expect(screen.getByRole('status').textContent).toMatch(/^Loading/);
-    await act(async () => fail());
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/could not be loaded.*HTTP 500/));
-    vi.mocked(fetch).mockImplementation(real);
+    try {
+      await open(`/summaries/${PHAT}/`);
+      expect(screen.getByRole('status').textContent).toMatch(/^Loading/);
+      await act(async () => fail());
+      await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/could not be loaded.*HTTP 500/));
+    } finally {
+      vi.mocked(fetch).mockImplementation(real);
+    }
   });
 });
 
@@ -154,6 +200,10 @@ describe('prepareHtml', () => {
     for (const h of good) {
       const out = prepareHtml(`<a href="${h}">x</a>`);
       expect(new DOMParser().parseFromString(out, 'text/html').querySelector('a')!.getAttribute('href'), h).toBe(h);
+    }
+    for (const src of ['assets/fig1.png', './assets/fig1.png', '/research-digest/summaries/s/assets/f.png', 'https://a.org/f.png']) {
+      const img = new DOMParser().parseFromString(prepareHtml('<img src="' + src + '" alt="f">'), 'text/html').querySelector('img')!;
+      expect(img.getAttribute('src'), src).toBe(src);
     }
   });
 

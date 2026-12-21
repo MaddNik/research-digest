@@ -103,7 +103,11 @@ function useSummaryDoc(slug: string, known: boolean): Load {
   return state;
 }
 
-/** Id of the section heading in view, from an IntersectionObserver over the section headings (none without one). */
+/**
+ * Id of the current section, from an IntersectionObserver over the section headings with a band over the top 30 %
+ * of the viewport: the first heading in the band, else (reading a section body, or scrolling up out of a heading)
+ * the last heading above the band, else the first section. Stays on the first section without an observer.
+ */
 function useCurrentSection(ids: string[]): string {
   const [current, setCurrent] = useState(ids[0] ?? '');
   useEffect(() => {
@@ -117,7 +121,9 @@ function useCurrentSection(ids: string[]): string {
           else visible.delete(e.target.id);
         }
         const first = ids.find((id) => visible.has(id));
-        if (first) setCurrent(first);
+        if (first) return setCurrent(first);
+        const above = ids.filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? 1) < 0);
+        setCurrent(above.at(-1) ?? ids[0]);
       },
       { rootMargin: '0px 0px -70% 0px' },
     );
@@ -136,25 +142,34 @@ function Body({ doc, sum, accent }: { doc: SummaryDoc; sum: Summary; accent: str
   const current = useCurrentSection(ids);
   const [tocOpen, setTocOpen] = useState(false);
 
-  // A direct load with #<id> arrives before the sections exist; scroll once they do.
+  // A direct load with #<id> arrives before the sections exist; scroll once they do, and again once the fonts
+  // have loaded, since late font layout moves the heading.
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1));
-    if (id) document.getElementById(id)?.scrollIntoView?.();
+    if (!id) return;
+    const go = () => document.getElementById(id)?.scrollIntoView?.();
+    go();
+    let live = true;
+    document.fonts?.ready.then(() => live && go());
+    return () => {
+      live = false;
+    };
   }, [doc]);
 
   return (
     <div class="rd-wrap">
       <nav class="rd-toc" aria-label="Contents">
-        <button type="button" class="rd-toc-toggle rt-o" aria-expanded={tocOpen} onClick={() => setTocOpen(!tocOpen)}>
+        <button type="button" class="rd-toc-toggle rt-o" aria-expanded={tocOpen} aria-controls="rd-toc-list" onClick={() => setTocOpen(!tocOpen)}>
           <Icon name={tocOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} size={18} />
           {'Contents, ' + sections.length + ' ' + plural(sections.length, 'section', 'sections')}
         </button>
         <div class="rd-toc-label">CONTENTS</div>
-        <div class={'rd-toc-list' + (tocOpen ? ' open' : '')}>
+        <div id="rd-toc-list" class={'rd-toc-list' + (tocOpen ? ' open' : '')}>
           {sections.map((s) => (
             <a
               key={s.id}
               href={'#' + s.id}
+              onClick={() => setTocOpen(false)}
               aria-current={s.id === current ? 'location' : undefined}
               style={s.id === current ? { color: accent } : undefined}
               dangerouslySetInnerHTML={{ __html: s.heading }}
