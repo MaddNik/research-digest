@@ -3,7 +3,7 @@
  * Ported from the mockup's paperEntry ... tagEntry (scratchpad/template_main.html), without
  * icons or click handlers. Ids follow the old site's `rt_lists` bookmark keys.
  */
-import { daysBetween, fmtDay } from './dates';
+import { MON, daysBetween, fmtDay, monthLabel } from './dates';
 import { COLOR, DOMAIN_COLOR, FIELDS, FIELD_COLOR, FIELD_SHORT, PAGE_ACCENT } from './tokens';
 import type { Conference, Post, Summary, SummaryGroup, TagStat, TfheResource, Tool } from './types';
 
@@ -91,7 +91,10 @@ export function paperEntry(p: Post): Entry {
   };
 }
 
-/** `today` (YYYY-MM-DD) drives "in N days", "on now" and "ended". */
+/**
+ * `today` (YYYY-MM-DD) drives "in N days", "on now" and "ended". An event whose dates are to be announced
+ * shows its month ("Jul 2027", "dates TBA") and "<Month year>, exact dates to be announced" in its meta line.
+ */
 export function confEntry(c: Conference, today: string): Entry {
   const dd = daysBetween(today, c.start);
   const de = daysBetween(today, c.end || c.start);
@@ -108,7 +111,7 @@ export function confEntry(c: Conference, today: string): Entry {
     id: 'c:' + c.name,
     kind: 'Conference',
     title: c.name,
-    meta: c.location + ' / ' + c.dates,
+    meta: c.location + ' / ' + (c.tba ? monthLabel(c.start.slice(0, 7)) + ', exact dates to be announced' : c.dates),
     desc: c.about,
     iso: c.start,
     isoEnd: c.end || c.start,
@@ -119,8 +122,8 @@ export function confEntry(c: Conference, today: string): Entry {
     fi: 0,
     url: c.url,
     kicker: (c.domain + ' / ' + (c.country || c.continent)).toUpperCase(),
-    dateTop: fmtDay(c.start),
-    dateSub: de < 0 ? 'ended' : dd <= 0 ? 'on now' : 'in ' + dd + ' days',
+    dateTop: c.tba ? MON[+c.start.slice(5, 7) - 1] + ' ' + c.start.slice(0, 4) : fmtDay(c.start),
+    dateSub: de < 0 ? 'ended' : c.tba ? 'dates TBA' : dd <= 0 ? 'on now' : 'in ' + dd + ' days',
     chips,
     more: [...(c.panel ? [c.panel] : []), ...(c.speakers ?? [])],
   };

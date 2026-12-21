@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'preact/hooks';
 import { ListSection } from '../components/ListSection';
 import { PAGE_CONFIG, pageItems, type FheTile } from '../lib/listEngine';
 import { useToday } from '../lib/today';
 import { PAGE_ACCENT } from '../lib/tokens';
-import { useListState } from '../lib/urlState';
+import { useListState, useParam } from '../lib/urlState';
 import type { PageProps } from './common';
 import { TopicHeader } from './Topic';
 
@@ -16,32 +15,19 @@ const TILES: [FheTile, string][] = [
 
 const LEDE = 'Papers on fully homomorphic encryption, with sub-sections for TFHE, FPGA implementations and TFHE on FPGA, plus curated TFHE resources.';
 
-/** The picked tile lives in `?fhe=` (absent for All), outside the list state, so links and back keep it. */
-function readTile(): FheTile {
-  const v = new URLSearchParams(window.location.search).get('fhe');
-  return TILES.some((t) => t[0] === v) ? (v as FheTile) : 'all';
-}
+const TILE_KEYS = TILES.map((t) => t[0]);
 
 export function Fhe({ data }: PageProps) {
   const today = useToday();
   const accent = PAGE_ACCENT.FHE;
   const state = useListState('FHE');
-  const [tile, setTile] = useState<FheTile>(readTile);
-
-  useEffect(() => {
-    const onPop = () => setTile(readTile());
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  // The picked tile lives in `?fhe=` (absent for All), outside the list state, so links and back keep it.
+  const [tile, setTile] = useParam<FheTile>('fhe', TILE_KEYS, 'all');
 
   const pick = (t: FheTile) => {
     // One history entry: the list update pushes it (sending groups to their first page), then the tile is written into it.
     state[1]({ pg: {} });
-    const u = new URL(window.location.href);
-    if (t === 'all') u.searchParams.delete('fhe');
-    else u.searchParams.set('fhe', t);
-    window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
-    setTile(t);
+    setTile(t, true);
   };
 
   return (

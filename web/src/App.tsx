@@ -12,6 +12,7 @@ import type { PageProps } from './pages/common';
 import { About } from './pages/About';
 import { Analytics } from './pages/Analytics';
 import { Archive } from './pages/Archive';
+import { Conferences } from './pages/Conferences';
 import { Fhe } from './pages/Fhe';
 import { Home } from './pages/Home';
 import { MyResearch } from './pages/MyResearch';
@@ -21,7 +22,7 @@ import { Tools } from './pages/Tools';
 import { Topic } from './pages/Topic';
 import './styles/shell.css';
 
-/** Page bodies by route; routes not listed here (Conferences, Deep summaries, Reader) keep a placeholder. */
+/** Page bodies by route; routes not listed here (Deep summaries, Reader) keep a placeholder. */
 const PAGES: Partial<Record<PageKey, ComponentType<PageProps>>> = {
   home: Home,
   stats: Analytics,
@@ -30,6 +31,7 @@ const PAGES: Partial<Record<PageKey, ComponentType<PageProps>>> = {
   FHE: Fhe,
   Cryptography: (p) => <Topic {...p} field="Cryptography" />,
   'Hardware Security': (p) => <Topic {...p} field="Hardware Security" />,
+  conf: Conferences,
   tools: Tools,
   tags: Tags,
   archive: Archive,

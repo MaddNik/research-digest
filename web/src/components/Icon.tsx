@@ -33,6 +33,10 @@ import arrowForward from '@material-symbols/svg-300/outlined/arrow_forward.svg?r
 import code from '@material-symbols/svg-300/outlined/code.svg?raw';
 import menuBook from '@material-symbols/svg-300/outlined/menu_book.svg?raw';
 import shuffle from '@material-symbols/svg-300/outlined/shuffle.svg?raw';
+import calendarMonth from '@material-symbols/svg-300/outlined/calendar_month.svg?raw';
+import calendarAddOn from '@material-symbols/svg-300/outlined/calendar_add_on.svg?raw';
+import viewModule from '@material-symbols/svg-300/outlined/view_module.svg?raw';
+import gridOn from '@material-symbols/svg-300/outlined/grid_on.svg?raw';
 
 const ICONS = {
   home,
@@ -70,6 +74,10 @@ const ICONS = {
   code,
   menu_book: menuBook,
   shuffle,
+  calendar_month: calendarMonth,
+  calendar_add_on: calendarAddOn,
+  view_module: viewModule,
+  grid_on: gridOn,
 } satisfies Record<string, string>;
 
 /** A key of the icon map: a typo fails type-checking. */

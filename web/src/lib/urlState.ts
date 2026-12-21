@@ -158,3 +158,37 @@ export function useListState(page: ListPage | Field): [ListQuery, (patch: Partia
 
   return [query, update];
 }
+
+/**
+ * A page setting kept in one query parameter outside the list state (`?fhe=`, `?view=`): absent for the
+ * default, ignored when not one of `values`. The list state leaves the parameter as it is, so filter changes
+ * keep it. Setting it pushes a history entry (`replace` writes into the current one); back and forward re-read it.
+ */
+export function useParam<T extends string>(name: string, values: readonly T[], dflt: T): [T, (v: T, replace?: boolean) => void] {
+  const read = useCallback((): T => {
+    const v = new URLSearchParams(window.location.search).get(name);
+    return values.includes(v as T) ? (v as T) : dflt;
+  }, [name, values, dflt]);
+  const [value, setValue] = useState<T>(read);
+
+  useEffect(() => {
+    const onPop = () => setValue(read());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [read]);
+
+  const set = useCallback(
+    (v: T, replace = false) => {
+      const u = new URL(window.location.href);
+      if (v === dflt) u.searchParams.delete(name);
+      else u.searchParams.set(name, v);
+      const url = u.pathname + u.search + u.hash;
+      if (replace) window.history.replaceState(window.history.state, '', url);
+      else window.history.pushState(window.history.state, '', url);
+      setValue(v);
+    },
+    [name, dflt],
+  );
+
+  return [value, set];
+}

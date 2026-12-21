@@ -109,6 +109,8 @@ export interface ListResult {
   total: number;
   /** Items left after pills, search and window (the mockup's "n OF"). */
   shown: number;
+  /** Those items in sort order, across all groups and pages (the conference calendar draws them). */
+  entries: Entry[];
   groups: ListGroup[];
   /** Rows per group page (twice the page's rows when the list is not grouped). */
   per: number;
@@ -168,7 +170,8 @@ export function groupLabel(group: string, key: string): string {
   return key;
 }
 
-const CONTINENT_ORDER = ['Asia', 'Europe', 'North America', 'South America', 'Oceania', 'Middle East', 'Africa'];
+/** Continent order of the continent groups and the conference matrix. */
+export const CONTINENT_ORDER = ['Asia', 'Europe', 'North America', 'South America', 'Oceania', 'Middle East', 'Africa'];
 const FIXED_ORDER: Record<string, (k: string) => number> = {
   field: (k) => FIELDS.indexOf(k as Field),
   continent: (k) => CONTINENT_ORDER.indexOf(k),
@@ -491,6 +494,7 @@ export function runList(items: Entry[], q: Partial<ListQuery>, cfg: ListConfig, 
   return {
     total: items.length,
     shown: shown.length,
+    entries: shown,
     groups: outGroups,
     per,
     active,

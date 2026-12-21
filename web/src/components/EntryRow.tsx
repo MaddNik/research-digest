@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
 import type { Entry } from '../lib/entries';
 import { one } from '../lib/listEngine';
 import type { ListName, RtLists, RtToggle } from '../lib/bookmarks';
@@ -31,6 +32,10 @@ interface EntryRowProps {
   onToggle: (list: ListName, item: RtToggle) => void;
   /** Opens the paper panel (paper rows). */
   onOpenPaper: (slug: string) => void;
+  /** Page-specific actions after the kind's own (Add to calendar on conference rows). */
+  extra?: ComponentChildren;
+  /** Adds a Close details button last (the conference calendar's details strip). */
+  onClose?: () => void;
 }
 
 /** 36 px square icon button of rows and the panel. */
@@ -46,17 +51,28 @@ export const ACT_STYLE = {
   justifyContent: 'center',
 } as const;
 
-function ActButton({ icon, label, on, accent, onClick }: { icon: IconName; label: string; on: boolean; accent: string; onClick: () => void }) {
+/** Toggle action; with `expanded` it reports aria-expanded instead of aria-pressed (disclosure). */
+function ActButton({ icon, label, on, accent, onClick, expanded }: { icon: IconName; label: string; on: boolean; accent: string; onClick: () => void; expanded?: boolean }) {
   return (
     <button
       type="button"
       class="rt-o"
       aria-label={label}
       title={label}
-      aria-pressed={on}
+      aria-pressed={expanded === undefined ? on : undefined}
+      aria-expanded={expanded}
       onClick={onClick}
       style={{ ...ACT_STYLE, border: `1px solid ${on ? accent : '#2A2D33'}`, color: on ? accent : '#8A909A' }}
     >
+      <Icon name={icon} size={19} />
+    </button>
+  );
+}
+
+/** One-shot action (Add to calendar, Close details): a plain button, not a toggle. */
+export function ActAction({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
+  return (
+    <button type="button" class="rt-o" aria-label={label} title={label} onClick={onClick} style={{ ...ACT_STYLE, border: '1px solid #2A2D33', color: '#8A909A' }}>
       <Icon name={icon} size={19} />
     </button>
   );
@@ -94,7 +110,8 @@ const TITLE_STYLE = {
 } as const;
 
 /** The one row every list shows, driven by Entry fields; actions follow the entry kind. */
-export function EntryRow({ entry: e, compact, accent, lists, onToggle, onOpenPaper }: EntryRowProps) {
+export function EntryRow({ entry: e, compact, accent, lists, onToggle, onOpenPaper, extra, onClose }: EntryRowProps) {
+  const [moreOpen, setMoreOpen] = useState(false);
   const tag = e.kind === 'Tag' ? e.id.slice(2) : '';
   const slug = e.kind === 'Paper' ? postSlug(e.url) : '';
 
@@ -143,6 +160,21 @@ export function EntryRow({ entry: e, compact, accent, lists, onToggle, onOpenPap
   } else if (tag) {
     actions.push(<ActLink key="archive" icon="arrow_forward" label="Show these papers in the archive" url={archiveTagHref(tag)} internal />);
   }
+  if (extra) actions.push(extra);
+  if (e.more.length > 0)
+    actions.push(
+      <ActButton
+        key="more"
+        icon={moreOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}
+        label={moreOpen ? 'Hide panel and speakers' : 'Panel and speakers'}
+        on={moreOpen}
+        expanded={moreOpen}
+        accent={accent}
+        onClick={() => setMoreOpen(!moreOpen)}
+      />,
+    );
+  if (onClose)
+    actions.push(<ActAction key="close" icon="close" label="Close details" onClick={onClose} />);
 
   return (
     <article
@@ -183,6 +215,15 @@ export function EntryRow({ entry: e, compact, accent, lists, onToggle, onOpenPap
               <span key={c.k} style={{ padding: '4px 10px', border: '1px solid #2A2D33', borderRadius: '999px', fontSize: '11px', color: '#C4C8CE' }}>
                 <span style={{ color: '#8A909A' }}>{c.k}</span> {c.v}
               </span>
+            ))}
+          </div>
+        )}
+        {moreOpen && e.more.length > 0 && (
+          <div style={{ marginTop: '12px', paddingLeft: '14px', borderLeft: '1px solid #2A2D33', fontSize: '13px', lineHeight: 1.6, color: '#A9AEB6' }}>
+            {e.more.map((m, i) => (
+              <div key={i} style={{ marginTop: '4px' }}>
+                {m}
+              </div>
             ))}
           </div>
         )}

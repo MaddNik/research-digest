@@ -1,6 +1,7 @@
+import type { ComponentChildren } from 'preact';
 import type { Entry } from '../lib/entries';
 import { useLists } from '../lib/bookmarks';
-import { runList, type ListConfig, type ListPage, type ListQuery } from '../lib/listEngine';
+import { runList, type ListConfig, type ListPage, type ListQuery, type ListResult } from '../lib/listEngine';
 import { useListState } from '../lib/urlState';
 import type { Field } from '../lib/tokens';
 import type { Run } from '../lib/types';
@@ -32,6 +33,10 @@ interface ListSectionProps {
   emptyText?: string;
   /** The page's list state when the page also changes it (Home's field counts); else the section reads the URL itself. */
   state?: ListState;
+  /** Drawn between the filters and the groups, from the filtered list (the conference calendar). */
+  extra?: (r: ListResult) => ComponentChildren;
+  /** Page-specific row actions (Add to calendar). */
+  rowActions?: (e: Entry) => ComponentChildren;
 }
 
 const minMax = (vals: string[]) => {
@@ -105,6 +110,7 @@ export function ListSection(p: ListSectionProps) {
       )}
       <Pills rows={r.pills} entryKeys={entryKeys} accent={accent} onPick={(key, v) => update({ pills: { ...query.pills, [key]: v } })} />
       <ActiveChips active={r.active} onClear={(k) => (k === 'q' ? update({ q: '' }) : update({ pills: { ...query.pills, [k]: '' } }))} />
+      {p.extra?.(r)}
       {r.groups.map((g) => (
         <Group
           key={g.key}
@@ -116,7 +122,7 @@ export function ListSection(p: ListSectionProps) {
           onPage={(n) => update({ pg: { ...query.pg, [g.key]: n } })}
         >
           {g.rows.map((e) => (
-            <EntryRow key={e.id} entry={e} compact={compact} accent={accent} lists={lists} onToggle={toggle} onOpenPaper={openPaper} />
+            <EntryRow key={e.id} entry={e} compact={compact} accent={accent} lists={lists} onToggle={toggle} onOpenPaper={openPaper} extra={p.rowActions?.(e)} />
           ))}
         </Group>
       ))}
