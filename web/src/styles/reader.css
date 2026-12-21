@@ -147,6 +147,15 @@
   text-align: center;
 }
 
+/* an inline formula too wide for a phone column scrolls in its own box */
+.rd-body .math-wide {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle !important;
+}
+
 /* tables: scroll sideways inside their box, never widen the page */
 .rd-table {
   margin: 16px 0 0;

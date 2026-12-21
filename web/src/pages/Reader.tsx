@@ -17,6 +17,8 @@ import '../styles/reader.css';
 
 const URL_ATTRS = new Set(['href', 'src', 'xlink:href']);
 const SAFE_SCHEMES = new Set(['http', 'https', 'mailto']);
+/** Inline formulas wider than this (in ex) do not fit a 390 px phone column and get their own scroll box. */
+const WIDE_EX = 40;
 
 /** True for http, https and mailto URLs, relative paths and `#` fragments; control characters and spaces are ignored, as browsers do. */
 export function safeUrl(value: string): boolean {
@@ -27,7 +29,8 @@ export function safeUrl(value: string): boolean {
 
 /**
  * Build-time sanitised HTML made ready for the page: href, src and xlink:href with other schemes removed,
- * `vertical-align` from each maths wrapper's `data-va`, and every table inside a `.rd-table` scroll box.
+ * `vertical-align` from each maths wrapper's `data-va`, `math-wide` on inline formulas wider than WIDE_EX,
+ * and every table inside a `.rd-table` scroll box.
  */
 export function prepareHtml(html: string): string {
   const t = document.createElement('template');
@@ -36,6 +39,10 @@ export function prepareHtml(html: string): string {
     for (const a of [...el.attributes]) if (URL_ATTRS.has(a.name) && !safeUrl(a.value)) el.removeAttributeNode(a);
   }
   for (const el of t.content.querySelectorAll<HTMLElement>('[data-va]')) el.style.verticalAlign = el.dataset.va!;
+  for (const el of t.content.querySelectorAll('span.math:not(.math-display)')) {
+    const w = parseFloat(el.querySelector('svg')?.getAttribute('width') ?? '');
+    if (w > WIDE_EX) el.classList.add('math-wide');
+  }
   for (const table of t.content.querySelectorAll('table')) {
     if (table.parentElement?.classList.contains('rd-table')) continue;
     const box = document.createElement('div');

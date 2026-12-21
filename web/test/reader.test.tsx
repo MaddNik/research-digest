@@ -166,5 +166,12 @@ describe('prepareHtml', () => {
     expect((d.querySelector('.math') as HTMLElement).style.verticalAlign).toBe('-0.5ex');
     expect(d.querySelector('table')!.parentElement!.className).toBe('rd-table');
   });
+
+  it('marks inline formulas wider than a phone column so they scroll in their own box', () => {
+    const out = prepareHtml('<span class="math" data-va="-1ex"><svg width="90.5ex"></svg></span><span class="math"><svg width="12ex"></svg></span>');
+    const [wide, narrow] = new DOMParser().parseFromString(out, 'text/html').querySelectorAll('.math');
+    expect(wide.classList.contains('math-wide')).toBe(true);
+    expect(narrow.classList.contains('math-wide')).toBe(false);
+  });
 });
 

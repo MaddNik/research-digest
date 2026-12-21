@@ -138,6 +138,8 @@ a:hover {
   line-height: 1.04;
   font-weight: 400;
   letter-spacing: -0.035em;
+  /* a word longer than a phone column (deep summary titles) breaks instead of widening the page */
+  overflow-wrap: break-word;
 }
 .rt-lede {
   margin: 22px 0 0;
