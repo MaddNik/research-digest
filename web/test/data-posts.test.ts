@@ -106,6 +106,18 @@ describe('fixture validation', () => {
     });
   }
 
+  for (const link of ['javascript:alert(1)', 'ftp://example.org/a', 'example.org/a', 'data:text/html,x']) {
+    it(`throws naming the file and link when link is ${link}`, () => {
+      const root = repoWith([post('2026-01-01-bad-link.md', OK.map((l) => (l.startsWith('link') ? 'link: "' + link + '"' : l)).join('\n'))]);
+      expect(() => readPosts(root)).toThrow(/2026-01-01-bad-link\.md.*link.*http/);
+    });
+  }
+
+  it('accepts http and https links', () => {
+    const root = repoWith([post('2026-01-01-http.md', OK.map((l) => (l.startsWith('link') ? 'link: http://example.org/a' : l)).join('\n'))]);
+    expect(readPosts(root)[0].link).toBe('http://example.org/a');
+  });
+
   it('computes tag stats: count, majority field, last run, last 4 runs vs the 4 before', () => {
     const files: [string, string][] = [];
     // 9 weekly runs, one post each; tag x in every run (5 FHE, 4 PQC), tag y only in the first run (outside both windows).

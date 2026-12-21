@@ -54,4 +54,16 @@ describe('fixture repo', () => {
     expect(index.tools).toEqual([{ name: 'T', kind: '', org: '', year: 2020, category: '', license: '', summary: '', url: 'https://t.example', repo: '' }]);
     expect(index.tfhe).toEqual([{ name: 'R', kind: 'Paper', year: 2016, tags: ['tfhe'], about: 'A' }]);
   });
+
+  it('stops naming the file and tool on a url or repo that is not http(s); empty is allowed', () => {
+    const root = mkdtempSync(join(dir, 'repo-'));
+    mkdirSync(join(root, '_data'));
+    const file = join(root, '_data', 'resources.yml');
+    writeFileSync(file, '- name: "Good"\n  url: ""\n  repo: "http://g.example"\n');
+    expect(readTools(root)[0]).toMatchObject({ url: '', repo: 'http://g.example' });
+    writeFileSync(file, '- name: "Bad"\n  url: "javascript:alert(1)"\n');
+    expect(() => readTools(root)).toThrow(/resources\.yml.*Bad.*url.*http/);
+    writeFileSync(file, '- name: "Repo"\n  url: "https://r.example"\n  repo: "github.com/x/y"\n');
+    expect(() => readTools(root)).toThrow(/resources\.yml.*Repo.*repo.*http/);
+  });
 });

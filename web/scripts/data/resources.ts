@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import type { TfheResource, Tool } from '../../src/lib/types';
+import { checkLink } from './links';
 
 type Row = Record<string, unknown>;
 
@@ -20,17 +21,21 @@ const strs = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
 
 /** Tools from `_data/resources.yml`, with the fields the mockup kept (scratchpad/build_data.py). */
 export function readTools(root: string): Tool[] {
-  return rows(root, 'resources.yml').map((r) => ({
-    name: str(r.name),
-    kind: str(r.kind),
-    org: str(r.org),
-    year: Number(r.year) || 0,
-    category: str(r.category),
-    license: str(r.license),
-    summary: str(r.summary),
-    url: str(r.url),
-    repo: str(r.repo),
-  }));
+  const file = join(root, '_data', 'resources.yml');
+  return rows(root, 'resources.yml').map((r) => {
+    const where = `${file}: tool ${JSON.stringify(str(r.name))}`;
+    return {
+      name: str(r.name),
+      kind: str(r.kind),
+      org: str(r.org),
+      year: Number(r.year) || 0,
+      category: str(r.category),
+      license: str(r.license),
+      summary: str(r.summary),
+      url: checkLink(str(r.url), where, 'url', true),
+      repo: checkLink(str(r.repo), where, 'repo', true),
+    };
+  });
 }
 
 /** Curated TFHE resources from `_data/tfhe_resources.yml` (name, kind, year, tags, url, about). */

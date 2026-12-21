@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import matter from 'gray-matter';
 import { FIELDS, type Field } from '../../src/lib/tokens';
 import type { Post, Run } from '../../src/lib/types';
+import { checkLink } from './links';
 
 const BASE = '/research-digest/';
 const NAME = /^(\d{4}-\d{2}-\d{2})-(.+)\.md$/;
@@ -43,7 +44,7 @@ function parsePost(file: string, text: string): PostSource {
       date,
       field: field as Field,
       tags,
-      link: requireString(data, 'link', file),
+      link: checkLink(requireString(data, 'link', file), file, 'front matter "link"', false),
       byline: requireString(data, 'byline', file),
       desc: requireString(data, 'description', file),
     },

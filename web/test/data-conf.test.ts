@@ -149,6 +149,14 @@ describe('readConferences errors and build wiring', () => {
     rmSync(file);
   });
 
+  it('stops naming the entry on a url that is not http(s); an empty url is allowed', () => {
+    const base = { name: 'U 2027', domain: 'Photonics', location: 'Kyoto, Japan', dates: 'May 1, 2027', start: '2027-05-01', about: '' };
+    expect(toConference({ ...base, url: '' }, 't').url).toBe('');
+    expect(toConference({ ...base, url: 'http://u.example' }, 't').url).toBe('http://u.example');
+    expect(() => toConference({ ...base, url: 'javascript:alert(1)' }, 'conferences.yml')).toThrow(/conferences\.yml.*U 2027.*url.*http/);
+    expect(() => toConference({ ...base, url: 'www.u.example' }, 'conferences.yml')).toThrow(/U 2027.*url/);
+  });
+
   it('uses a valid stored end (YYYY-MM-DD, not before start) first, else the end parsed from the dates', () => {
     const base = { name: 'E 2027', domain: 'Photonics', location: 'Kyoto, Japan', start: '2027-05-01', about: '', url: '' };
     // Unparseable dates with a stored end: the stored end, not to be announced.

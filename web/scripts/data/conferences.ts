@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { isRealDate } from '../../src/lib/dates';
+import { checkLink } from './links';
 import { CONF_DOMAINS, type ConfDomain, type Conference } from '../../src/lib/types';
 
 /** One entry as written in _data/conferences.yml or the additions file (which also carries country and verified_from). */
@@ -167,7 +168,7 @@ function endFor(c: RawConference): string | undefined {
   return endOf(c.dates ?? '');
 }
 
-/** Validated site entry; throws naming the entry on a missing name, bad start, unknown domain or continent. */
+/** Validated site entry; throws naming the entry on a missing name, bad start, unknown domain or continent, or a url that is not http(s). */
 export function toConference(c: RawConference, label: string): Conference {
   const who = `${label}: conference ${JSON.stringify(c.name ?? '')}`;
   if (!c.name?.trim()) throw new Error(`${label}: conference without a name`);
@@ -188,7 +189,7 @@ export function toConference(c: RawConference, label: string): Conference {
     dates: c.dates ?? '',
     start: c.start,
     about: c.about ?? '',
-    url: c.url ?? '',
+    url: checkLink(c.url ?? '', who, 'url', true),
     tba: end === undefined,
   };
   if (end) conf.end = end;
