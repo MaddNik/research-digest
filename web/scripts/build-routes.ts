@@ -18,8 +18,11 @@ const CHIRPY_PAGE_SIZE = 10;
 /** Days before the latest run that the feed also covers. */
 const FEED_DAYS = 30;
 
-/** Escapes text for an HTML or XML attribute or text node. */
-export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** Characters XML 1.0 does not allow (C0 controls other than tab, newline and carriage return, U+FFFE, U+FFFF). */
+const NOT_XML = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+
+/** Escapes text for an HTML or XML attribute or text node; characters XML does not allow are dropped. */
+export const esc = (s: string) => s.replace(NOT_XML, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Jekyll's default `slugify`, as Chirpy used for tag and category paths ('tls-1.3' -> 'tls-1-3'). */
 export const chirpySlug = (s: string) =>
@@ -35,7 +38,7 @@ function page(dist: string, dir: string, html: string): void {
 }
 
 /** The shell with its `<title>` set, so the tab and link previews read right before the app runs. */
-const withTitle = (shell: string, title: string) => shell.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
+export const withTitle = (shell: string, title: string) => shell.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title>`);
 
 interface StubMeta {
   title: string;

@@ -10,7 +10,7 @@ import { act, screen } from '@testing-library/preact';
 import { parse } from 'node-html-parser';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildData } from '../scripts/build-data';
-import { buildRoutes, chirpySlug, SITE_URL } from '../scripts/build-routes';
+import { buildRoutes, chirpySlug, feed, SITE_URL, stub, withTitle } from '../scripts/build-routes';
 import { checkLinks } from '../scripts/check-links';
 import { archiveTagHref, ROUTES, SITE_OWNER } from '../src/routes';
 import type { SiteIndex } from '../src/lib/types';
@@ -237,5 +237,33 @@ describe('the app at the stub targets', () => {
     const tag = older.tags[0];
     await open(archiveTagHref(tag).slice(BASE.length - 1));
     expect(rows().length).toBeGreaterThan(0);
+  });
+});
+
+describe('escaping in stubs, feed and route shells (synthetic data)', () => {
+  const TITLE = 'A "B" & <C>';
+  const DESC = 'one\u0001two\u000Bthree\u001Ffour & <five>';
+  const post = { slug: 'x-y', url: BASE + 'posts/x-y/', title: TITLE, date: '2026-12-11', field: 'PQC' as const, tags: ['t'], link: 'https://example.org/', byline: 'B', desc: DESC };
+  const index = { posts: [post], runs: [{ date: '2026-12-11', counts: {} }], tags: [], confs: [], sums: [], tools: [], tfhe: [], builtAt: '2026-12-21T00:00:00Z' } as unknown as SiteIndex;
+
+  it('stub(): the title and description read back as written, with control characters stripped', () => {
+    const html = stub('/research-digest/?paper=x-y', { title: TITLE, desc: DESC, path: 'posts/x-y/' });
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    expect(doc.title).toBe(`${TITLE} | Research tracker`);
+    expect(doc.querySelector('meta[name="description"]')!.getAttribute('content')).toBe('onetwothreefour & <five>');
+    expect(doc.querySelector('meta[property="og:title"]')!.getAttribute('content')).toBe(TITLE);
+    expect(doc.querySelector('body a')!.textContent).toBe(TITLE);
+  });
+
+  it('feed(): well-formed XML, the title and summary read back, control characters stripped', () => {
+    const xml = new DOMParser().parseFromString(feed(index), 'application/xml');
+    expect(xml.querySelector('parsererror')).toBeNull();
+    expect(xml.querySelector('entry > title')!.textContent).toBe(TITLE);
+    expect(xml.querySelector('entry > summary')!.textContent).toBe('onetwothreefour & <five>');
+  });
+
+  it('withTitle(): titles holding $& or $\' are written literally', () => {
+    const shell = '<head><title>Research tracker</title></head>';
+    expect(withTitle(shell, "C$&D $' E $1")).toBe("<head><title>C$&amp;D $' E $1</title></head>");
   });
 });
