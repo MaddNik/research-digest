@@ -55,3 +55,17 @@ export function buildTags(posts: Post[], runs: Run[], tagNames: Record<string, s
     })
     .sort((x, y) => y.count - x.count || x.tag.localeCompare(y.tag));
 }
+
+/**
+ * The mockup's keyword trend (build_data.py `trend`): of the 40 keywords used most in the last 4 runs,
+ * those used at least 3 times there, ordered by the rise over the 4 runs before, then by recent use;
+ * the first `k`.
+ */
+export function risingTags(tags: TagStat[], k: number): TagStat[] {
+  return [...tags]
+    .sort((a, b) => b.recent - a.recent)
+    .slice(0, 40)
+    .filter((t) => t.recent >= 3)
+    .sort((a, b) => b.recent - b.before - (a.recent - a.before) || b.recent - a.recent)
+    .slice(0, k);
+}

@@ -10,6 +10,7 @@ import { todayIso } from './lib/dates';
 import { TodayContext } from './lib/today';
 import type { PageProps } from './pages/common';
 import { About } from './pages/About';
+import { Analytics } from './pages/Analytics';
 import { Archive } from './pages/Archive';
 import { Fhe } from './pages/Fhe';
 import { Home } from './pages/Home';
@@ -20,9 +21,10 @@ import { Tools } from './pages/Tools';
 import { Topic } from './pages/Topic';
 import './styles/shell.css';
 
-/** Page bodies by route; routes not listed here (Analytics, Conferences, Deep summaries, Reader) keep a placeholder. */
+/** Page bodies by route; routes not listed here (Conferences, Deep summaries, Reader) keep a placeholder. */
 const PAGES: Partial<Record<PageKey, ComponentType<PageProps>>> = {
   home: Home,
+  stats: Analytics,
   Photonics: (p) => <Topic {...p} field="Photonics" />,
   PQC: (p) => <Topic {...p} field="PQC" />,
   FHE: Fhe,

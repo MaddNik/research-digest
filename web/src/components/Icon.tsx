@@ -32,6 +32,7 @@ import viewHeadline from '@material-symbols/svg-300/outlined/view_headline.svg?r
 import arrowForward from '@material-symbols/svg-300/outlined/arrow_forward.svg?raw';
 import code from '@material-symbols/svg-300/outlined/code.svg?raw';
 import menuBook from '@material-symbols/svg-300/outlined/menu_book.svg?raw';
+import shuffle from '@material-symbols/svg-300/outlined/shuffle.svg?raw';
 
 const ICONS = {
   home,
@@ -68,6 +69,7 @@ const ICONS = {
   arrow_forward: arrowForward,
   code,
   menu_book: menuBook,
+  shuffle,
 } satisfies Record<string, string>;
 
 /** A key of the icon map: a typo fails type-checking. */

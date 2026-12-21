@@ -1,6 +1,8 @@
+import { LineChart } from '../components/charts/LineChart';
 import { ListSection } from '../components/ListSection';
 import { PageHeader } from '../components/PageHeader';
 import type { SideRow } from '../components/SidePanel';
+import { fmtDay } from '../lib/dates';
 import { tagTitle } from '../lib/entries';
 import { configFor, pageItems } from '../lib/listEngine';
 import { useToday } from '../lib/today';
@@ -18,7 +20,10 @@ export function topKeywords(data: SiteIndex, field: Field): [string, number][] {
   return [...c.entries()].sort((a, b) => b[1] - a[1]);
 }
 
-/** Kicker, two-tone title, lede and "MOST USED KEYWORDS" of a topic page (the FHE page passes its own lede). */
+/**
+ * Kicker, two-tone title, lede and "MOST USED KEYWORDS" of a topic page (the FHE page passes its own lede),
+ * then the field's papers per run (the mockup's field chart, R26).
+ */
 export function TopicHeader({ data, field, lede }: { data: SiteIndex; field: Field; lede: string }) {
   const n = data.posts.filter((p) => p.field === field).length;
   const first = firstRun(data);
@@ -30,16 +35,28 @@ export function TopicHeader({ data, field, lede }: { data: SiteIndex; field: Fie
       const t = ti.get(tag);
       return { big: count, unit: 'PAPERS', color: FIELD_COLOR[field], main: tagTitle(t ?? { tag, label: tag }), sub: t ? 'last used ' + dayYear(t.last) : 'keyword' };
     });
+  const chartLabel = FIELD_SHORT[field] + ' papers per run';
   return (
-    <PageHeader
-      kicker={'TOPIC / ' + n + ' PAPERS SINCE ' + (first ? dayYear(first).toUpperCase() : '')}
-      h1a={words[0]}
-      h1b={words.length > 1 ? ' ' + words.slice(1).join(' ') : ''}
-      lede={lede}
-      sideLabel="MOST USED KEYWORDS"
-      side={side}
-      accent={PAGE_ACCENT[field]}
-    />
+    <>
+      <PageHeader
+        kicker={'TOPIC / ' + n + ' PAPERS SINCE ' + (first ? dayYear(first).toUpperCase() : '')}
+        h1a={words[0]}
+        h1b={words.length > 1 ? ' ' + words.slice(1).join(' ') : ''}
+        lede={lede}
+        sideLabel="MOST USED KEYWORDS"
+        side={side}
+        accent={PAGE_ACCENT[field]}
+      />
+      <div style={{ marginTop: '40px' }}>
+        <LineChart
+          series={[{ label: FIELD_SHORT[field], color: FIELD_COLOR[field], values: data.runs.map((r) => r.counts[field] ?? 0) }]}
+          labels={data.runs.map((r) => fmtDay(r.date))}
+          label={chartLabel}
+          caption={chartLabel}
+          height={204}
+        />
+      </div>
+    </>
   );
 }
 
