@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { isRealDate } from '../../src/lib/dates';
 import { CONF_DOMAINS, type ConfDomain, type Conference } from '../../src/lib/types';
 
 /** One entry as written in _data/conferences.yml or the additions file (which also carries country and verified_from). */
@@ -156,6 +157,16 @@ export function mergeConferenceText(text: string, additions: RawConference[]): s
   return [CONFERENCES_HEADER, ...merged.map(toYaml)].join('\n');
 }
 
+/**
+ * Last day of an entry: a stored `end` that is a real date not before `start` first, else the end parsed from
+ * `dates`. Dates that say "to be announced" give none, so the event stays to be announced whatever is stored.
+ */
+function endFor(c: RawConference): string | undefined {
+  if (TBA.test(c.dates ?? '')) return undefined;
+  if (c.end && isRealDate(c.end) && c.end >= c.start) return c.end;
+  return endOf(c.dates ?? '');
+}
+
 /** Validated site entry; throws naming the entry on a missing name, bad start, unknown domain or continent. */
 export function toConference(c: RawConference, label: string): Conference {
   const who = `${label}: conference ${JSON.stringify(c.name ?? '')}`;
@@ -167,7 +178,7 @@ export function toConference(c: RawConference, label: string): Conference {
   const country = countryOf(c.location ?? '');
   const continent = c.continent || continentOf(country);
   if (!continent) throw new Error(`${who}: no continent, and country ${JSON.stringify(country)} is not known`);
-  const end = endOf(c.dates ?? '');
+  const end = endFor(c);
   const conf: Conference = {
     name: c.name,
     domain: c.domain as ConfDomain,

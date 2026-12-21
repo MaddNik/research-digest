@@ -13,6 +13,13 @@ export function isoMs(iso: string): number {
   return Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
 }
 
+/** True for a real calendar date written YYYY-MM-DD (not '2027-02-30'). */
+export function isRealDate(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const ms = isoMs(s);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === s;
+}
+
 /** `iso` moved by `n` days (negative moves back). */
 export function shiftDays(iso: string, n: number): string {
   return new Date(isoMs(iso) + n * DAY_MS).toISOString().slice(0, 10);

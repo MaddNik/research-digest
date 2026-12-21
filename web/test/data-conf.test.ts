@@ -149,6 +149,25 @@ describe('readConferences errors and build wiring', () => {
     rmSync(file);
   });
 
+  it('uses a valid stored end (YYYY-MM-DD, not before start) first, else the end parsed from the dates', () => {
+    const base = { name: 'E 2027', domain: 'Photonics', location: 'Kyoto, Japan', start: '2027-05-01', about: '', url: '' };
+    // Unparseable dates with a stored end: the stored end, not to be announced.
+    expect(toConference({ ...base, dates: 'Spring 2027', end: '2027-05-03' }, 't')).toMatchObject({ end: '2027-05-03', tba: false });
+    // The stored end wins over the dates string.
+    expect(toConference({ ...base, dates: 'May 1 to 2, 2027', end: '2027-05-04' }, 't')).toMatchObject({ end: '2027-05-04', tba: false });
+    // Invalid or earlier stored ends fall back to the dates.
+    for (const end of ['2027-05-32', '2027-04-30', 'May 4', ''])
+      expect(toConference({ ...base, dates: 'May 1 to 2, 2027', end }, 't'), end).toMatchObject({ end: '2027-05-02', tba: false });
+    // A one-day event may end on its start.
+    expect(toConference({ ...base, dates: 'Spring 2027', end: '2027-05-01' }, 't').end).toBe('2027-05-01');
+    // Unparseable dates and no valid end: to be announced. Dates that say "to be announced" stay so.
+    expect(toConference({ ...base, dates: 'Spring 2027', end: 'soon' }, 't')).toMatchObject({ tba: true });
+    expect(toConference({ ...base, dates: 'Spring 2027', end: 'soon' }, 't')).not.toHaveProperty('end');
+    const tba = toConference({ ...base, dates: 'May 2027, exact dates to be announced', end: '2027-05-03' }, 't');
+    expect(tba.tba).toBe(true);
+    expect(tba).not.toHaveProperty('end');
+  });
+
   it('falls back to continentOf when continent is missing', () => {
     writeFileSync(
       join(root, '_data', 'conferences.yml'),

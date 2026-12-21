@@ -7,9 +7,8 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { configFor, type ListPage, type ListQuery } from './listEngine';
 import type { Field } from './tokens';
-import { isoMs } from './dates';
+import { isRealDate } from './dates';
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PRESET = /^[A-Za-z0-9_-]*$/;
 const OWNED = new Set(['q', 'sort', 'group', 'pre', 'from', 'to', 'dens', 'shut']);
 const RESETS_PG: (keyof ListQuery)[] = ['q', 'pills', 'pre', 'from', 'to'];
@@ -17,9 +16,7 @@ const owned = (k: string) => OWNED.has(k) || k.startsWith('pill.') || k.startsWi
 
 /** A real calendar date in YYYY-MM-DD, else ''. */
 function validDate(v: string | null): string {
-  if (!v || !ISO_DATE.test(v)) return '';
-  const ms = isoMs(v);
-  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === v ? v : '';
+  return v && isRealDate(v) ? v : '';
 }
 
 /** Shut keys may hold commas: escape '%' and ',' inside each key. */
