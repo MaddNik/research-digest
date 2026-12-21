@@ -11,7 +11,7 @@
     "e2e": "playwright test"
   },
   "devDependencies": {
-    "@material-symbols/svg-400": "^0.51.0",
+    "@material-symbols/svg-300": "^0.51.0",
     "@preact/preset-vite": "^2.10.6",
     "@testing-library/preact": "^3.2.6",
     "@types/node": "^24.19.5",
