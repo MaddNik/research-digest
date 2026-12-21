@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { ListSection } from '../src/components/ListSection';
-import { PaperPanel } from '../src/components/PaperPanel';
+import { _resetBodyCache, PaperPanel, usePaperParam } from '../src/components/PaperPanel';
 import { PAGE_CONFIG, pageItems } from '../src/lib/listEngine';
 import { _resetListsMemory, RT_KEY } from '../src/lib/bookmarks';
 import { arxivId, eprintId, findSummary, sourceFact, summaryRequestUrl } from '../src/lib/paperLinks';
@@ -88,6 +88,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/research-digest/');
   localStorage.clear();
   _resetListsMemory();
+  _resetBodyCache();
 });
 
 afterEach(() => cleanup());
@@ -366,7 +367,7 @@ describe('PaperPanel', () => {
     cleanup();
     render(<PaperPanel slug="fhe-a" onClose={() => {}} />);
     await screen.findByText('Short body.');
-    expect(fetchMock.mock.calls.filter((c) => String(c[0]).includes('bodies/')).length).toBeLessThanOrEqual(1);
+    expect(fetchMock.mock.calls.filter((c) => String(c[0]).includes('bodies/')).length).toBe(1);
   });
 
   it('opens one app panel from a row with ?paper=, closes on Escape and returns focus', async () => {
@@ -430,6 +431,59 @@ describe('PaperPanel', () => {
     window.history.replaceState(null, '', '/research-digest/');
     window.dispatchEvent(new PopStateEvent('popstate'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+});
+
+/** The panel as the app mounts it: open while `?paper=` is set. */
+function PanelHost() {
+  const [slug, , close] = usePaperParam();
+  return slug ? <PaperPanel slug={slug} onClose={close} /> : null;
+}
+
+describe('PaperPanel review fixes', () => {
+  it('closes when View deep summary navigates in the app', async () => {
+    window.history.replaceState(null, '', '/research-digest/?paper=target-paper');
+    render(<PanelHost />);
+    fireEvent.click(await screen.findByRole('link', { name: 'View deep summary' }));
+    expect(location.pathname).toBe('/research-digest/summaries/target-sum/');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('traps Tab and Shift+Tab inside the dialog', async () => {
+    render(<PaperPanel slug="fhe-a" onClose={() => {}} />);
+    const dialog = await screen.findByRole('dialog');
+    const close = within(dialog).getByRole('button', { name: 'Close' });
+    const last = within(dialog).getByRole('button', { name: 'To read' });
+    last.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(last);
+  });
+
+  it('says the write-up could not be loaded on a 404, and logs it', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<PaperPanel slug="old-a" onClose={() => {}} />);
+    expect(await screen.findByText('The write-up could not be loaded.')).toBeTruthy();
+    expect(err).toHaveBeenCalled();
+    expect(String(err.mock.calls[0])).toContain('HTTP 404');
+    err.mockRestore();
+  });
+
+  it('says so on a rejected fetch and retries on the next open', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchMock.mockImplementationOnce(async (url: string) => {
+      if (String(url).endsWith('data/index.json')) return new Response(JSON.stringify(index));
+      throw new TypeError('network down');
+    });
+    render(<PaperPanel slug="fhe-a" onClose={() => {}} />);
+    expect(await screen.findByText('The write-up could not be loaded.')).toBeTruthy();
+    expect(screen.queryByText('Short body.')).toBeNull();
+    cleanup();
+    render(<PaperPanel slug="fhe-a" onClose={() => {}} />);
+    expect(await screen.findByText('Short body.')).toBeTruthy();
+    expect(screen.queryByText('The write-up could not be loaded.')).toBeNull();
+    err.mockRestore();
   });
 });
 

@@ -13,6 +13,8 @@ import '../styles/list.css';
 /* ---------- ?paper=<slug> in the URL ---------- */
 
 const PAPER_EVENT = 'rt:paper';
+/** Fired by `navigate()` in routes.ts after an in-app pushState (its NAV_EVENT, not exported there). */
+const NAV_EVENT = 'rt:navigate';
 const readPaper = () => new URLSearchParams(window.location.search).get('paper') || null;
 
 function writePaper(slug: string | null): void {
@@ -25,7 +27,7 @@ function writePaper(slug: string | null): void {
 
 /**
  * The open paper from `?paper=<slug>`: opening pushes the parameter, closing pushes the URL without it,
- * back and forward re-read it. Other query parameters are kept as they are.
+ * back, forward and in-app navigation re-read it. Other query parameters are kept as they are.
  */
 export function usePaperParam(): [string | null, (slug: string) => void, () => void] {
   const [slug, setSlug] = useState<string | null>(readPaper);
@@ -34,9 +36,11 @@ export function usePaperParam(): [string | null, (slug: string) => void, () => v
     update();
     window.addEventListener('popstate', update);
     window.addEventListener(PAPER_EVENT, update);
+    window.addEventListener(NAV_EVENT, update);
     return () => {
       window.removeEventListener('popstate', update);
       window.removeEventListener(PAPER_EVENT, update);
+      window.removeEventListener(NAV_EVENT, update);
     };
   }, []);
   const close = useCallback(() => writePaper(null), []);
@@ -67,6 +71,14 @@ export function loadBodies(run: string): Promise<Record<string, string>> {
   }
   return p;
 }
+
+/** Test hook: forget every cached run. */
+export function _resetBodyCache(): void {
+  bodyCache.clear();
+}
+
+/** Focusable elements inside `root`, in document order. */
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Body HTML (from the build's markdown) to plain paragraphs, read as text, never inserted as HTML. */
 export function bodyParagraphs(html: string): string[] {
@@ -119,19 +131,40 @@ export function PaperPanel({ slug, onClose }: PaperPanelProps) {
   const { data } = useSiteIndex();
   const [lists, toggle] = useLists();
   const [body, setBody] = useState<string[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const post = data?.posts.find((p) => p.slug === slug) ?? null;
 
   // The latest onClose, so a caller passing a new closure each render does not re-run the effect below.
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  // Escape closes; focus moves into the panel and goes back where it was when the panel unmounts.
+  // Escape closes; Tab and Shift+Tab stay inside the dialog (aria-modal); focus moves into the panel and
+  // goes back where it was when the panel unmounts.
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current();
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+        return;
+      }
+      const root = dialogRef.current;
+      if (e.key !== 'Tab' || !root) return;
+      const items = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const inside = !!active && root.contains(active);
+      if (e.shiftKey && (active === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -146,12 +179,16 @@ export function PaperPanel({ slug, onClose }: PaperPanelProps) {
 
   useEffect(() => {
     setBody(null);
+    setFailed(false);
     setOpen(false);
     if (!post) return;
     let live = true;
     loadBodies(post.date).then(
       (b) => live && setBody(b[post.slug] ? bodyParagraphs(b[post.slug]) : []),
-      () => live && setBody([]),
+      (e: unknown) => {
+        console.error('Paper write-up could not be loaded:', e);
+        if (live) setFailed(true);
+      },
     );
     return () => {
       live = false;
@@ -179,6 +216,7 @@ export function PaperPanel({ slug, onClose }: PaperPanelProps) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(5,6,7,0.78)', overflowY: 'auto', padding: '48px 24px', boxSizing: 'border-box', zIndex: 20 }}>
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Paper"
@@ -225,6 +263,9 @@ export function PaperPanel({ slug, onClose }: PaperPanelProps) {
             ))}
           </div>
           <p style={{ margin: '20px 0 0', fontSize: '15px', lineHeight: 1.7, color: '#ECEDEF' }}>{post.desc}</p>
+          {failed && (
+            <p style={{ margin: '14px 0 0', fontSize: '15px', lineHeight: 1.7, color: '#8A909A', fontWeight: 300 }}>The write-up could not be loaded.</p>
+          )}
           {full && (
             <>
               <div class="rt-body">
