@@ -12,7 +12,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildData } from '../scripts/build-data';
 import { buildRoutes, chirpySlug, SITE_URL } from '../scripts/build-routes';
 import { checkLinks } from '../scripts/check-links';
-import { archiveTagHref, ROUTES } from '../src/routes';
+import { archiveTagHref, ROUTES, SITE_OWNER } from '../src/routes';
 import type { SiteIndex } from '../src/lib/types';
 import { index as harnessIndex, installSiteHooks, open, rows } from './siteHarness';
 
@@ -89,6 +89,7 @@ describe('build-routes on a built dist', () => {
     for (let n = 2; n <= last; n++) expect(stubTarget(`page${n}/index.html`)).toBe(`${BASE}archives/`);
     expect(existsSync(join(DIST, `page${last + 1}`))).toBe(false);
     expect(existsSync(join(DIST, 'page1'))).toBe(false);
+    expect(stubTarget('categories/index.html')).toBe(BASE);
   });
 
   it('writes the app shell for every route, every reader and 404.html, with the reader assets and the vault', () => {
@@ -110,6 +111,9 @@ describe('build-routes on a built dist', () => {
     const xml = new DOMParser().parseFromString(read('feed.xml'), 'application/xml');
     expect(xml.getElementsByTagName('parsererror').length).toBe(0);
     expect(xml.documentElement.namespaceURI).toBe('http://www.w3.org/2005/Atom');
+    const author = [...xml.documentElement.children].find((c) => c.tagName === 'author')!;
+    expect(author.getElementsByTagName('name')[0].textContent).toBe(SITE_OWNER);
+    expect(SITE_OWNER).toBe('Nikshipth Maddugaru');
     const entries = [...xml.getElementsByTagName('entry')];
     const from = new Date(Date.parse(latest() + 'T00:00:00Z') - 30 * 86_400_000).toISOString().slice(0, 10);
     expect(entries.length).toBeGreaterThanOrEqual(35);
@@ -198,6 +202,14 @@ describe('the app at the stub targets', () => {
     expect(window.location.pathname).toBe(BASE);
     expect(window.location.search).toBe('?paper=no-such-paper');
     expect(await screen.findByText('Paper not found')).toBeTruthy();
+  });
+
+  it('sends an old /tags/<tag>/ without a stub (served by 404.html) to an archive search for the tag words', async () => {
+    await open('/tags/strassen-algorithm/');
+    expect(window.location.pathname).toBe(`${BASE}archives/`);
+    expect(new URLSearchParams(window.location.search).get('q')).toBe('strassen algorithm');
+    expect(new URLSearchParams(window.location.search).get('pre')).toBe('all');
+    expect(screen.queryByText('Page not found')).toBeNull();
   });
 
   it('opens an older paper from its archive URL with the paper panel', async () => {

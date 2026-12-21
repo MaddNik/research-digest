@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { PaperPanel, usePaperParam } from './components/PaperPanel';
 import { Rail } from './components/Rail';
 import { PageHeader } from './components/PageHeader';
-import { SITE_TITLE, docTitle, href, legacyPostTarget, matchRoute, onLinkClick, redirect, useLocation } from './routes';
+import { SITE_TITLE, docTitle, href, legacyTarget, matchRoute, onLinkClick, redirect, useLocation } from './routes';
 import { useSiteIndex } from './lib/data';
 import { PAGE_ACCENT, type PageKey } from './lib/tokens';
 import { todayIso } from './lib/dates';
@@ -56,8 +56,8 @@ export function App() {
   const { data, error } = useSiteIndex();
   const match = matchRoute(pathname);
   const route = match?.route ?? null;
-  // An old /posts/<slug>/ without a stub reaches the app through 404.html: show Home with that paper.
-  const legacy = route ? null : legacyPostTarget(pathname);
+  // An old /posts/<slug>/ or /tags/<tag>/ without a stub reaches the app through 404.html: redirect it.
+  const legacy = route ? null : legacyTarget(pathname);
   useEffect(() => {
     if (legacy) redirect(legacy);
   }, [legacy]);

@@ -10,6 +10,8 @@ import { FIELD_LABEL, PAGE_ACCENT, type PageKey } from './lib/tokens';
 /** Site base; the same value as `base` in vite.config.ts (vitest runs with BASE_URL '/'). */
 export const BASE = '/research-digest/';
 export const SITE_TITLE = 'Research tracker';
+/** Site owner as the old site published it (`social.name` in the Chirpy _config.yml); the feed author. */
+export const SITE_OWNER = 'Nikshipth Maddugaru';
 
 export interface Route {
   path: string;
@@ -50,17 +52,22 @@ export const paperHref = (slug: string, inLatestRun: boolean) =>
   (inLatestRun ? href('/') + '?paper=' : href('/archives/') + '?pre=all&paper=') + encodeURIComponent(slug);
 
 /**
- * Old Chirpy post URL `/posts/<slug>/` that has no stub (GitHub Pages served 404.html): Home with
- * `?paper=<slug>`, where the panel says the paper is not found. Null for any other path.
+ * Old Chirpy URL that has no stub (GitHub Pages served 404.html), else null:
+ * `/posts/<slug>/` opens Home with `?paper=<slug>`, where the panel says the paper is not found;
+ * `/tags/<tag>/` (a tag no post carries any more) searches the archive over all dates for its words.
  */
-export function legacyPostTarget(pathname: string): string | null {
-  const m = pathname.startsWith(BASE) ? /^posts\/([^/]+)\/?$/.exec(pathname.slice(BASE.length)) : null;
+export function legacyTarget(pathname: string): string | null {
+  const m = pathname.startsWith(BASE) ? /^(posts|tags)\/([^/]+)\/?$/.exec(pathname.slice(BASE.length)) : null;
   if (!m) return null;
+  let name: string;
   try {
-    return href('/') + '?paper=' + encodeURIComponent(decodeURIComponent(m[1]));
+    name = decodeURIComponent(m[2]);
   } catch {
     return null;
   }
+  return m[1] === 'posts'
+    ? href('/') + '?paper=' + encodeURIComponent(name)
+    : href('/archives/') + '?pre=all&q=' + encodeURIComponent(name.replace(/-/g, ' '));
 }
 
 /** `<title>`: "<page label> | Research tracker"; Home is the site title alone. */

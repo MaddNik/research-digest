@@ -2,14 +2,14 @@
  * After `vite build`: the files GitHub Pages serves around the app. The app shell (dist/index.html) at
  * every route path and every deep summary reader (with its images), 404.html (the shell; the router shows
  * not found), small redirect stubs for the old Chirpy URLs (/posts/<slug>/, /tags/<tag>/,
- * /categories/<field>/, /page<N>/), an Atom feed, a sitemap and the static vault pages.
+ * /categories/, /categories/<field>/, /page<N>/), an Atom feed, a sitemap and the static vault pages.
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Post, SiteIndex } from '../src/lib/types';
 import { FIELDS } from '../src/lib/tokens';
-import { BASE, ROUTES, SITE_TITLE, archiveTagHref, docTitle, href, paperHref } from '../src/routes';
+import { BASE, ROUTES, SITE_OWNER, SITE_TITLE, archiveTagHref, docTitle, href, paperHref } from '../src/routes';
 
 /** Absolute site URL, ending in '/'. */
 export const SITE_URL = 'https://maddnik.github.io' + BASE;
@@ -102,7 +102,7 @@ export function feed(index: SiteIndex): string {
     `<id>${SITE_URL}</id>`,
     `<title>${SITE_TITLE}</title>`,
     `<updated>${latest}T00:00:00Z</updated>`,
-    `<author><name>${SITE_TITLE}</name><uri>${SITE_URL}</uri></author>`,
+    `<author><name>${esc(SITE_OWNER)}</name><uri>${SITE_URL}</uri></author>`,
     `<link rel="self" type="application/atom+xml" href="${SITE_URL}feed.xml"/>`,
     `<link rel="alternate" type="text/html" href="${SITE_URL}"/>`,
     ...posts.map(entry),
@@ -153,6 +153,7 @@ export function buildRoutes(dist: string, index: SiteIndex, root: string = resol
     const route = ROUTES.find((r) => r.page === f);
     if (route) page(dist, `categories/${chirpySlug(f)}`, stub(href(route.path), { title: route.title }));
   }
+  page(dist, 'categories', stub(href('/'), { title: 'Home' }));
   for (let n = 2; n <= Math.ceil(index.posts.length / CHIRPY_PAGE_SIZE); n++) page(dist, `page${n}`, stub(href('/archives/'), { title: 'Archive' }));
 
   writeFileSync(join(dist, 'feed.xml'), feed(index));
