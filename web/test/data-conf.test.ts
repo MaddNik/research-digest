@@ -159,5 +159,5 @@ describe('readConferences errors and build wiring', () => {
     const { index } = buildData(ROOT, out);
     expect(index.confs.length).toBe(readConferences(ROOT).length);
     expect(JSON.parse(readFileSync(join(out, 'data', 'index.json'), 'utf8')).confs.length).toBe(index.confs.length);
-  });
+  }, 120_000); // buildData also renders the deep summaries' maths
 });

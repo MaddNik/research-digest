@@ -65,8 +65,41 @@ export interface Conference {
   tba: boolean;
 }
 
-// Item types filled in by Task 4.
-export type Summary = Record<string, unknown>;
+export const SUMMARY_GROUPS = ['FHE', 'PQC', 'Cryptography', 'Hardware security', 'Other'] as const;
+export type SummaryGroup = (typeof SUMMARY_GROUPS)[number];
+
+/** One deep summary row from _data/summaries.yml. */
+export interface Summary {
+  slug: string;
+  title: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  group: SummaryGroup;
+  tags: string[];
+  sourceUrl: string;
+  /** `meta_line`, else `publisher`. */
+  desc: string;
+  publisher: string;
+  /** Original page, `/research-digest/summaries/<slug>/`. */
+  url: string;
+}
+
+/** One deep summary document, written to data/summaries/<slug>.json. */
+export interface SummaryDoc {
+  slug: string;
+  title: string;
+  meta: string;
+  /** Split at h2. `heading` is plain text (maths as its TeX source); `html` is the sanitised body without the h2. */
+  sections: { id: string; heading: string; html: string }[];
+  /**
+   * Hidden `<svg class="math-defs">` with the glyph paths the formulas in `sections` refer to by id;
+   * put it in the page once, before or beside the sections. Empty when the document has no maths.
+   */
+  mathDefs: string;
+  counts: { tables: number; figures: number; sections: number };
+}
+
+// Item types filled in by a later task.
 export type Tool = Record<string, unknown>;
 export type TfheResource = Record<string, unknown>;
 

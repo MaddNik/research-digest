@@ -18,6 +18,8 @@
     "gray-matter": "^4.0.3",
     "jsdom": "^31.3.0",
     "marked": "^18.4.2",
+    "mathjax-full": "^3.2.2",
+    "node-html-parser": "^9.0.22",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
