@@ -5,7 +5,7 @@ import { PAGE_CONFIG, pageItems } from '../lib/listEngine';
 import { useToday } from '../lib/today';
 import { FIELDS, FIELD_SHORT, PAGE_ACCENT } from '../lib/tokens';
 import type { Run } from '../lib/types';
-import { dayYear, firstRun, type PageProps } from './common';
+import { dayYear, firstRun, tagNames, type PageProps } from './common';
 
 /** "BUSIEST RUNS": the three runs with the most papers (earlier run first on a tie) and their largest field. */
 export function busiestRuns(runs: Run[], color: string): SideRow[] {
@@ -31,7 +31,7 @@ export function Archive({ data }: PageProps) {
         side={busiestRuns(data.runs, accent)}
         accent={accent}
       />
-      <ListSection page="archive" items={pageItems('archive', data, today)} config={PAGE_CONFIG.archive} title="All papers" unit="papers" today={today} runs={data.runs} accent={accent} />
+      <ListSection page="archive" items={pageItems('archive', data, today)} config={PAGE_CONFIG.archive} title="All papers" unit="papers" today={today} runs={data.runs} accent={accent} labels={tagNames(data.tags)} />
     </>
   );
 }

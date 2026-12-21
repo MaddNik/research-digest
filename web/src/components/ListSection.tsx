@@ -37,6 +37,8 @@ interface ListSectionProps {
   extra?: (r: ListResult) => ComponentChildren;
   /** Page-specific row actions (Add to calendar). */
   rowActions?: (e: Entry) => ComponentChildren;
+  /** Tag to tag_names.yml label, for the keyword chip (`tagNames`). */
+  labels?: Record<string, string>;
 }
 
 const minMax = (vals: string[]) => {
@@ -52,7 +54,7 @@ export function ListSection(p: ListSectionProps) {
   const { config, accent } = p;
 
   const runDates = p.runs.map((r) => r.date);
-  const r = runList(p.items, query, config, p.today, runDates);
+  const r = runList(p.items, query, config, p.today, runDates, p.labels);
   const compact = r.dens === 'compact';
   const keys = r.groups.map((g) => g.key);
   const allShut = keys.length > 0 && r.groups.every((g) => g.shut);

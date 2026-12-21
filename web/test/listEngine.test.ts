@@ -187,6 +187,12 @@ describe('archive', () => {
     expect(r.shown).toBe(posts.filter((p) => p.tags.includes('boson-sampling')).length);
   });
 
+  it('the keyword chip uses the tag_names.yml label when one is given (R17)', () => {
+    const items = pageItems('archive', data, TODAY);
+    const r = runList(items, { pre: 'all', pills: { tag: 'boson-sampling' } }, configFor('archive'), TODAY, runDates, { 'boson-sampling': 'Boson Sampling' });
+    expect(r.active).toEqual([{ label: 'Keyword: Boson Sampling', clearKey: 'tag' }]);
+  });
+
   it('sorts newest first by default and oldest first on request', () => {
     const r = list('archive', { pre: 'all', group: 'none', sort: 'old' });
     expect(r.groups[0].rows[0].iso).toBe(runDates[0]);

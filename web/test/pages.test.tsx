@@ -112,7 +112,10 @@ describe('Tags', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/research-digest/archives/'));
     const n = index.posts.filter((p) => p.tags.includes('side-channel')).length;
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Archive');
-    expect(screen.getByText('Keyword: side channel')).toBeTruthy();
+    // The chip carries the tag_names.yml label (R17), as the tag row does.
+    const label = index.tags.find((t) => t.tag === 'side-channel')!.label;
+    expect(label).not.toBe('side-channel');
+    expect(screen.getByText('Keyword: ' + label)).toBeTruthy();
     expect(countLine()).toBe(`${n} OF ${index.posts.length} PAPERS`);
   });
 });

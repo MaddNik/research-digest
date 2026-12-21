@@ -45,8 +45,8 @@ export interface PillDef {
   test?: (e: Entry, v: string) => boolean;
   /** Filter set from elsewhere (the tags page), shown as an active chip, not as a pill row. */
   hidden?: boolean;
-  /** Active chip label for a picked value. */
-  chip?: (v: string) => string;
+  /** Active chip label for a picked value; `labels` maps tags to their tag_names.yml labels. */
+  chip?: (v: string, labels: Record<string, string>) => string;
 }
 
 export type PresetSet = 'runs' | 'conf' | 'sum';
@@ -283,7 +283,7 @@ export const PAGE_CONFIG: Record<ListPage, ListConfig> = {
     groups: groups('month', 'run', 'field', 'none'),
     pillDefs: [
       fieldPill,
-      { label: 'KEYWORD', key: 'tag', entryKey: 'tags', hidden: true, chip: (v) => 'Keyword: ' + v.replace(/-/g, ' ') },
+      { label: 'KEYWORD', key: 'tag', entryKey: 'tags', hidden: true, chip: (v, labels) => 'Keyword: ' + (labels[v] ?? v.replace(/-/g, ' ')) },
     ],
     defaults: { sort: 'new', group: 'month', pre: 'last4', dens: 'compact' },
   },
@@ -413,9 +413,9 @@ const isOff = (v: string | undefined) => !v || v === 'All';
 
 /**
  * Runs the list: pills filter, search, date window, sort, group, per-group pager.
- * `q` is merged over `cfg.defaults`; `today` (YYYY-MM-DD) and `runs` (run dates, oldest first) feed the date presets.
+ * `q` is merged over `cfg.defaults`; `today` (YYYY-MM-DD) and `runs` (run dates, oldest first) feed the date presets; `labels` (tag to tag_names.yml label) names the keyword chip.
  */
-export function runList(items: Entry[], q: Partial<ListQuery>, cfg: ListConfig, today: string, runs: string[]): ListResult {
+export function runList(items: Entry[], q: Partial<ListQuery>, cfg: ListConfig, today: string, runs: string[], labels: Record<string, string> = {}): ListResult {
   const pills: Record<string, string> = { ...cfg.defaults.pills, ...q.pills };
   const pillTest = (d: PillDef, e: Entry, v: string) => (d.test ? d.test(e, v) : has(e.keys[d.entryKey ?? ''], v));
 
@@ -472,7 +472,7 @@ export function runList(items: Entry[], q: Partial<ListQuery>, cfg: ListConfig, 
   });
 
   const active: ListResult['active'] = [];
-  for (const d of cfg.pillDefs) if (d.chip && !isOff(pills[d.key])) active.push({ label: d.chip(pills[d.key]), clearKey: d.key });
+  for (const d of cfg.pillDefs) if (d.chip && !isOff(pills[d.key])) active.push({ label: d.chip(pills[d.key], labels), clearKey: d.key });
   if (needle && cfg.searchChip !== false) active.push({ label: 'Search: ' + rawQ, clearKey: 'q' });
 
   const pillRows: PillRow[] = cfg.pillDefs
