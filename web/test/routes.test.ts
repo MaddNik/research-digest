@@ -280,3 +280,19 @@ describe('one site base constant', () => {
     }
   });
 });
+
+describe('feed with no runs', () => {
+  const empty = { posts: [], runs: [], tags: [], confs: [], sums: [], tools: [], tfhe: [], builtAt: '2026-12-21T09:30:00Z' } as unknown as SiteIndex;
+  const updated = (xml: string) => new DOMParser().parseFromString(xml, 'application/xml').querySelector('feed > updated')!.textContent;
+
+  it('falls back to the build date, never an empty <updated>', () => {
+    const xml = feed(empty);
+    expect(xml).not.toContain('<updated>T00:00:00Z</updated>');
+    expect(updated(xml)).toBe('2026-12-21T09:30:00Z');
+  });
+
+  it('uses the newest post date when there are posts but no runs', () => {
+    const p = (slug: string, date: string) => ({ slug, url: '', title: slug, date, field: 'PQC', tags: ['t'], link: 'https://e.org/', byline: 'B', desc: 'D' });
+    expect(updated(feed({ ...empty, posts: [p('a', '2026-11-01'), p('b', '2026-12-04')] } as unknown as SiteIndex))).toBe('2026-12-04T00:00:00Z');
+  });
+});

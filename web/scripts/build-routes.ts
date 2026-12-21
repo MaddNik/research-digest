@@ -80,11 +80,16 @@ export function stub(target: string, meta: StubMeta): string {
 
 const day = (iso: string, delta: number) => new Date(Date.parse(iso + 'T00:00:00Z') + delta * 86_400_000).toISOString().slice(0, 10);
 
-/** Atom feed: posts of the latest run and the 30 days before it, newest first, each linking to its stub. */
+/**
+ * Atom feed: posts of the latest run and the 30 days before it, newest first, each linking to its stub. The feed's
+ * <updated> is the latest run, else the newest post, else the build time (never empty).
+ */
 export function feed(index: SiteIndex): string {
   const latest = index.runs[index.runs.length - 1]?.date ?? '';
   const from = latest ? day(latest, -FEED_DAYS) : '';
   const posts = index.posts.filter((p) => p.date >= from).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const newest = latest || posts[0]?.date;
+  const updated = newest ? `${newest}T00:00:00Z` : index.builtAt;
   const entry = (p: Post) => {
     const url = `${SITE_URL}posts/${p.slug}/`;
     return [
@@ -104,7 +109,7 @@ export function feed(index: SiteIndex): string {
     '<feed xmlns="http://www.w3.org/2005/Atom">',
     `<id>${SITE_URL}</id>`,
     `<title>${SITE_TITLE}</title>`,
-    `<updated>${latest}T00:00:00Z</updated>`,
+    `<updated>${updated}</updated>`,
     `<author><name>${esc(SITE_OWNER)}</name><uri>${SITE_URL}</uri></author>`,
     `<link rel="self" type="application/atom+xml" href="${SITE_URL}feed.xml"/>`,
     `<link rel="alternate" type="text/html" href="${SITE_URL}"/>`,

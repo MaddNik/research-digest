@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
@@ -15,9 +16,10 @@ import {
 } from '../scripts/data/conferences';
 import { buildData } from '../scripts/build-data';
 import { ADDITIONS, ORIGINAL, fixtureConferences } from './confFixture';
+import { tmpRoot } from './tmpRoot';
 
 const ROOT = resolve(__dirname, '../..');
-const TMP = resolve(__dirname, '../../../../tmp');
+const TMP = tmpRoot();
 
 describe('date, country and continent parsing', () => {
   it('reads the end date from the dates string', () => {
@@ -127,6 +129,15 @@ describe('real _data/conferences.yml', () => {
     expect(confs.length).toBeGreaterThan(0);
     for (const c of confs) expect(c.start, c.name).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     for (let i = 1; i < confs.length; i++) expect(confs[i - 1].start <= confs[i].start).toBe(true);
+  });
+});
+
+describe('test scratch folder', () => {
+  it('is the project tmp/ inside the project layout, else under the OS temp dir', () => {
+    const project = resolve(__dirname, '../../../..');
+    expect(tmpRoot(project)).toBe(join(project, 'tmp'));
+    expect(TMP).toBe(join(project, 'tmp'));
+    expect(tmpRoot(join(project, 'no-such-dir'))).toBe(join(tmpdir(), 'research-digest-tests'));
   });
 });
 
