@@ -16,6 +16,7 @@ import { loadSiteIndex } from '../src/lib/data';
 import { buildTags } from '../src/lib/tags';
 import type { SiteIndex, SummaryDoc } from '../src/lib/types';
 import { fixtureConferences } from './confFixture';
+import { stubScrollTo } from './scrollStub';
 
 const ROOT = resolve(__dirname, '../..');
 // Data moves weekly: pin the numbers to posts up to the 2026-12-11 run, seen on 2026-12-21.
@@ -58,6 +59,7 @@ async function fakeFetch(url: string): Promise<Response> {
 
 /** Registers the shared hooks; call once at the top of a test file. */
 export function installSiteHooks(): void {
+  stubScrollTo();
   beforeAll(() => {
     vi.stubGlobal('fetch', vi.fn(fakeFetch));
     // The shell reads today from the clock once; pin it (Date only, so testing-library timers stay real).

@@ -9,6 +9,9 @@ import { arxivId, eprintId, findSummary, sourceFact, summaryRequestUrl } from '.
 import { todayIso } from '../src/lib/dates';
 import type { Post, Run, SiteIndex, Summary } from '../src/lib/types';
 import type { Field } from '../src/lib/tokens';
+import { stubScrollTo } from './scrollStub';
+
+stubScrollTo();
 
 const TODAY = '2026-12-21';
 const LATEST = '2026-12-11';

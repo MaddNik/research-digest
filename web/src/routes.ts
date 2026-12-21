@@ -146,7 +146,10 @@ export const NAV: NavEntry[] = [
 
 const NAV_EVENT = 'rt:navigate';
 
-/** Pushes a path; keeps the current query string when the target is the current path. */
+/**
+ * Pushes a path; keeps the current query string when the target is the current path. A new path without a
+ * hash starts at the top of the page (a hash target scrolls itself; back and forward keep the browser's restore).
+ */
 export function navigate(to: string) {
   const url = new URL(to, window.location.href);
   const same = url.pathname === window.location.pathname;
@@ -154,6 +157,7 @@ export function navigate(to: string) {
   if (target !== window.location.pathname + window.location.search + window.location.hash) {
     window.history.pushState(null, '', target);
   }
+  if (!same && !url.hash) window.scrollTo(0, 0);
   window.dispatchEvent(new Event(NAV_EVENT));
 }
 

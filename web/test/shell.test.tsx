@@ -1,8 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { PageHeader } from '../src/components/PageHeader';
-import { ROUTES, matchRoute } from '../src/routes';
+import { ROUTES, matchRoute, navigate, redirect } from '../src/routes';
+import { stubScrollTo } from './scrollStub';
+
+stubScrollTo();
 
 const go = (path: string) => window.history.replaceState(null, '', path);
 
@@ -110,5 +113,27 @@ describe('page header', () => {
     const row = screen.getByText('DAC').closest('.rt-side-row') as HTMLElement;
     expect(row.style.gridTemplateColumns).toMatch(/^76px minmax\(0(px)?, 1fr\)$/);
     expect(screen.getByText('12')).toBeTruthy();
+  });
+});
+
+describe('scroll on navigation', () => {
+  it('scrolls to the top when the path changes without a hash; not for the same path, a hash, redirect or back', () => {
+    const scroll = vi.fn();
+    const orig = window.scrollTo;
+    window.scrollTo = scroll as unknown as typeof window.scrollTo;
+    try {
+      navigate('/research-digest/tags/');
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll).toHaveBeenLastCalledWith(0, 0);
+      navigate('/research-digest/tags/?q=pqc');
+      navigate('/research-digest/summaries/x/#method');
+      redirect('/research-digest/archives/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      expect(scroll).toHaveBeenCalledTimes(1);
+      navigate('/research-digest/about/');
+      expect(scroll).toHaveBeenCalledTimes(2);
+    } finally {
+      window.scrollTo = orig;
+    }
   });
 });
