@@ -155,3 +155,27 @@ test('the new build retires an old worker registered at /research-digest/sw.min.
     .toEqual({ registrations: 0, caches: [] });
   console.log(`after new build: registrations 0, caches [], page reloaded by the worker ${reloads} time(s)`);
 });
+
+for (const w of WIDTHS) {
+  test(`heatmap tick labels sit over their run's cells at ${w.width} px`, async ({ page }) => {
+    await page.setViewportSize({ width: w.width, height: w.height });
+    await page.goto(`${BASE}/analytics/`);
+    await settle(page);
+    const off = await page.evaluate(() => {
+      const cells = [...document.querySelectorAll('[data-heat-row]')][0].querySelectorAll('.rt-heat-cell');
+      const ticks = [...document.querySelectorAll('[data-tick]')] as HTMLElement[];
+      const mid = (r: DOMRect) => r.left + r.width / 2;
+      return ticks.map((t) => {
+        const i = Number(t.dataset.tick);
+        const label = (t.firstElementChild as HTMLElement).getBoundingClientRect();
+        const cell = cells[i].getBoundingClientRect();
+        // First and last labels are held inside the axis: they must cover their cell instead of centring on it.
+        const ok = i === 0 ? Math.abs(label.left - cell.left) < 1 : i === cells.length - 1 ? Math.abs(label.right - cell.right) < 1 : Math.abs(mid(label) - mid(cell)) < 1;
+        return { i, runs: cells.length, ok, labelMid: Math.round(mid(label)), cellMid: Math.round(mid(cell)) };
+      });
+    });
+    console.log(`heatmap ${w.width}: ${JSON.stringify(off)}`);
+    expect(off.length).toBeGreaterThan(1);
+    expect(off.filter((o) => !o.ok)).toEqual([]);
+  });
+}

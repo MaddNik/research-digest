@@ -1,5 +1,7 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
+import { Heatmap } from '../src/components/charts/Heatmap';
+import { fmtDay } from '../src/lib/dates';
 import { risingTags } from '../src/lib/tags';
 import { countLine, CUTOFF, index, installSiteHooks, open } from './siteHarness';
 
@@ -137,5 +139,48 @@ describe('Topic field chart (R26)', () => {
     cleanup();
     await open('/fhe/');
     expect(seriesPaths(screen.getByRole('img', { name: 'FHE papers per run' }))[0].getAttribute('stroke')).toBe('#CD8B3D');
+  });
+});
+
+describe('Heatmap axis', () => {
+  /** `n` run dates, `step` days apart from `from` (36 runs 11 days apart span more than a year). */
+  const runDates = (n: number, from: string, step: number) =>
+    Array.from({ length: n }, (_, i) => new Date(Date.parse(from + 'T00:00:00Z') + i * step * 864e5).toISOString().slice(0, 10));
+  const mount = (dates: string[]) => {
+    const rows = [{ key: 'PQC', label: 'PQC', color: '#A779E9', total: dates.length, values: dates.map(() => 1) }];
+    render(<Heatmap rows={rows} dates={dates} label="Runs" onPick={() => {}} cellHref={() => '#'} />);
+    const axis = document.querySelector('[data-heat-ticks]') as HTMLElement;
+    const ticks = [...axis.querySelectorAll('[data-tick]')] as HTMLElement[];
+    return { axis, ticks, cells: document.querySelector('.rt-heat-cells') as HTMLElement };
+  };
+
+  it('30 runs: ticks sit in the cell grid at their run column; a 7th run too close to the last is dropped', () => {
+    const dates = runDates(30, '2026-05-01', 7);
+    const { axis, ticks, cells } = mount(dates);
+    expect(axis.style.gridTemplateColumns).toBe(cells.style.gridTemplateColumns);
+    expect(axis.style.gap).toBe(cells.style.gap);
+    expect(ticks.map((t) => Number(t.getAttribute('data-tick')))).toEqual([0, 7, 14, 21, 29]);
+    for (const t of ticks) expect(t.style.gridColumn).toBe(String(Number(t.getAttribute('data-tick')) + 1));
+    expect(ticks.map((t) => t.textContent)).toEqual([0, 7, 14, 21, 29].map((i) => fmtDay(dates[i])));
+    cleanup();
+  });
+
+  it('36 runs over more than a year: one tick per run date even when two share a day and month', () => {
+    const dates = runDates(36, '2026-01-01', 11);
+    const { axis, ticks, cells } = mount(dates);
+    expect(axis.style.gridTemplateColumns).toBe(cells.style.gridTemplateColumns);
+    expect(ticks.map((t) => Number(t.getAttribute('data-tick')))).toEqual([0, 7, 14, 21, 28, 35]);
+    expect(new Set(ticks.map((t) => t.getAttribute('data-date'))).size).toBe(6);
+    for (const t of ticks) expect(t.style.gridColumn).toBe(String(Number(t.getAttribute('data-tick')) + 1));
+    cleanup();
+  });
+
+  it('collided labels across years keep their own tick (same label, different run)', () => {
+    // Runs on 1 Jan 2026 and 1 Jan 2027 at ticks 0 and 7: equal labels, distinct dates.
+    const dates = [...runDates(7, '2026-01-01', 7), ...runDates(8, '2027-01-01', 7)];
+    const { ticks } = mount(dates);
+    expect(ticks[0].textContent).toBe(ticks[1].textContent);
+    expect(ticks.map((t) => t.getAttribute('data-date'))).toEqual(['2026-01-01', '2027-01-01', dates[14]]);
+    cleanup();
   });
 });
