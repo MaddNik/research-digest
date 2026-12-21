@@ -1,4 +1,7 @@
-/** Date helpers on YYYY-MM-DD strings, all in UTC so the result never depends on the browser's time zone. */
+/**
+ * Date helpers on YYYY-MM-DD strings, all in UTC so the result never depends on the browser's time zone.
+ * The exception is `todayIso`, which is the browser's local calendar day by design.
+ */
 
 export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -18,6 +21,15 @@ export function shiftDays(iso: string, n: number): string {
 /** Whole days from `from` to `to` (negative when `to` is earlier). */
 export function daysBetween(from: string, to: string): number {
   return Math.round((isoMs(to) - isoMs(from)) / DAY_MS);
+}
+
+/**
+ * Today in the browser's own calendar, YYYY-MM-DD. The one place the app reads the clock: the shell
+ * calls it and passes the value down; components and the list engine never read the clock themselves.
+ */
+export function todayIso(now: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate());
 }
 
 /** "11 Dec". */

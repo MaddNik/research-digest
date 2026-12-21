@@ -110,6 +110,8 @@ export interface ListResult {
   /** Items left after pills, search and window (the mockup's "n OF"). */
   shown: number;
   groups: ListGroup[];
+  /** Rows per group page (twice the page's rows when the list is not grouped). */
+  per: number;
   /** Chips for filters set outside the pill rows; `clearKey` is 'q' or a pill key. */
   active: { label: string; clearKey: string }[];
   pills: PillRow[];
@@ -489,6 +491,7 @@ export function runList(items: Entry[], q: Partial<ListQuery>, cfg: ListConfig, 
     total: items.length,
     shown: shown.length,
     groups: outGroups,
+    per,
     active,
     pills: pillRows,
     sort,

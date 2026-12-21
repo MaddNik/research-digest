@@ -1,0 +1,39 @@
+/* List section and paper panel: hover, focus and phone rules of the mockup's style block. */
+.rt-row:hover {
+  background: #141518;
+}
+
+.rt-o:hover {
+  border-color: #4b515a !important;
+  color: #ecedef !important;
+}
+
+.rt-o:disabled {
+  cursor: default !important;
+}
+
+.rt-o:disabled:hover {
+  border-color: #2a2d33 !important;
+}
+
+.rt-in:focus {
+  border-color: #4b515a !important;
+}
+
+.rt-title:hover {
+  color: #ffffff !important;
+}
+
+.rt-o:focus-visible,
+.rt-title:focus-visible,
+.rt-ghead:focus-visible,
+.rt-dialog:focus-visible {
+  outline: 1px solid #4b515a;
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .rt-date {
+    display: none !important;
+  }
+}

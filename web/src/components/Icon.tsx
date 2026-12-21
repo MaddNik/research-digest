@@ -15,6 +15,21 @@ import search from '@material-symbols/svg-300/outlined/search.svg?raw';
 import info from '@material-symbols/svg-300/outlined/info.svg?raw';
 import lock from '@material-symbols/svg-300/outlined/lock.svg?raw';
 import travelExplore from '@material-symbols/svg-300/outlined/travel_explore.svg?raw';
+import bookmark from '@material-symbols/svg-300/outlined/bookmark.svg?raw';
+import bookmarkFill from '@material-symbols/svg-300/outlined/bookmark-fill.svg?raw';
+import playlistAdd from '@material-symbols/svg-300/outlined/playlist_add.svg?raw';
+import playlistAddCheck from '@material-symbols/svg-300/outlined/playlist_add_check.svg?raw';
+import openInNew from '@material-symbols/svg-300/outlined/open_in_new.svg?raw';
+import close from '@material-symbols/svg-300/outlined/close.svg?raw';
+import chevronLeft from '@material-symbols/svg-300/outlined/chevron_left.svg?raw';
+import chevronRight from '@material-symbols/svg-300/outlined/chevron_right.svg?raw';
+import keyboardArrowDown from '@material-symbols/svg-300/outlined/keyboard_arrow_down.svg?raw';
+import keyboardArrowUp from '@material-symbols/svg-300/outlined/keyboard_arrow_up.svg?raw';
+import unfoldMore from '@material-symbols/svg-300/outlined/unfold_more.svg?raw';
+import unfoldLess from '@material-symbols/svg-300/outlined/unfold_less.svg?raw';
+import viewAgenda from '@material-symbols/svg-300/outlined/view_agenda.svg?raw';
+import viewHeadline from '@material-symbols/svg-300/outlined/view_headline.svg?raw';
+import arrowForward from '@material-symbols/svg-300/outlined/arrow_forward.svg?raw';
 
 const ICONS = {
   home,
@@ -34,6 +49,21 @@ const ICONS = {
   info,
   lock,
   travel_explore: travelExplore,
+  bookmark,
+  bookmark_fill: bookmarkFill,
+  playlist_add: playlistAdd,
+  playlist_add_check: playlistAddCheck,
+  open_in_new: openInNew,
+  close,
+  chevron_left: chevronLeft,
+  chevron_right: chevronRight,
+  keyboard_arrow_down: keyboardArrowDown,
+  keyboard_arrow_up: keyboardArrowUp,
+  unfold_more: unfoldMore,
+  unfold_less: unfoldLess,
+  view_agenda: viewAgenda,
+  view_headline: viewHeadline,
+  arrow_forward: arrowForward,
 } satisfies Record<string, string>;
 
 /** A key of the icon map: a typo fails type-checking. */

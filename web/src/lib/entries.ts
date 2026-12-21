@@ -132,7 +132,7 @@ export function sumEntry(s: Summary): Entry {
     desc: s.tags.join(', '),
     iso: s.date,
     color: SUMMARY_GROUP_COLOR[s.group],
-    keys: { group: s.group, month: s.date.slice(0, 7) },
+    keys: { group: s.group, month: s.date.slice(0, 7), tags: s.tags },
     text: searchText(s.title + ' ' + s.tags.join(' ') + ' ' + s.publisher),
     sortTitle: s.title.toLowerCase(),
     fi: 0,
