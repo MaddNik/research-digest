@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
 import { parse as parseYaml } from 'yaml';
 import type { SiteIndex } from '../src/lib/types';
+import { readConferences } from './data/conferences';
 import { buildRuns, buildTags, readPostSources } from './data/posts';
 
 function readTagNames(root: string): Record<string, string> {
@@ -28,7 +29,7 @@ export function buildData(root: string, out: string): BuildResult {
     posts,
     runs,
     tags: buildTags(posts, runs, readTagNames(root)),
-    confs: [],
+    confs: readConferences(root),
     sums: [],
     tools: [],
     tfhe: [],
@@ -56,5 +57,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const out = resolve(process.argv[2] ?? join(web, 'public'));
   const { index, renamed } = buildData(resolve(web, '..'), out);
   if (renamed.length) console.warn(`build-data: warning: repeated slugs renamed with a date suffix: ${renamed.join(', ')}`);
-  console.log(`build-data: ${index.posts.length} posts, ${index.runs.length} runs, ${index.tags.length} tags -> ${join(out, 'data')}`);
+  console.log(`build-data: ${index.posts.length} posts, ${index.runs.length} runs, ${index.tags.length} tags, ${index.confs.length} conferences -> ${join(out, 'data')}`);
 }

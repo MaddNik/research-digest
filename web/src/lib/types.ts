@@ -36,8 +36,36 @@ export interface TagStat {
   before: number;
 }
 
-// Item types filled in by Tasks 3 and 4.
-export type Conference = Record<string, unknown>;
+export const CONF_DOMAINS = ['Semiconductor', 'Photonics', 'Cryptography'] as const;
+export type ConfDomain = (typeof CONF_DOMAINS)[number];
+
+/** One conference from _data/conferences.yml. */
+export interface Conference {
+  name: string;
+  domain: ConfDomain;
+  /** Host continent: the YAML value, else derived from the country. */
+  continent: string;
+  location: string;
+  /** Last comma part of `location`. */
+  country: string;
+  /** Human readable dates, as written in the YAML. */
+  dates: string;
+  /** YYYY-MM-DD. */
+  start: string;
+  /** YYYY-MM-DD last day; absent when the dates are to be announced. */
+  end?: string;
+  about: string;
+  url: string;
+  submission?: string;
+  earlybird?: string;
+  late_deadline?: string;
+  speakers?: string[];
+  panel?: string;
+  /** True when the dates say "to be announced" or give no parseable day. */
+  tba: boolean;
+}
+
+// Item types filled in by Task 4.
 export type Summary = Record<string, unknown>;
 export type Tool = Record<string, unknown>;
 export type TfheResource = Record<string, unknown>;

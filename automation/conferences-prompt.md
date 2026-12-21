@@ -10,8 +10,9 @@ Run `git pull --rebase` first.
 
 ## 2. Research upcoming conferences
 Find notable UPCOMING conferences (events whose dates are in the future relative
-to today) in the semiconductor and/or photonics domains. Cover both areas, with
-an emphasis on Europe where relevant.
+to today) in the semiconductor, photonics and cryptography domains. Cover all
+three areas, with reputable events on every continent (Europe, North America,
+Asia, South America, Africa, Oceania).
 
 There is no web-search tool available. Start from this fixed seed list of
 official homepages (fetch each with `fetch_url`, mode text) and follow the
@@ -44,22 +45,25 @@ program:
 These homepages sometimes redirect or link to a year-specific subdomain (e.g.
 `2026.fpl.org`) for the current edition; follow those links with another
 `fetch_url` call rather than guessing the year-numbered URL yourself. Include
-any other conference you're confident fits "semiconductor and/or photonics"
-and look significant, fetched from a URL you already have (not searched for).
-Aim for roughly 8 to 15 upcoming entries. Drop any conference you cannot
-verify from the fetched page content.
+any other conference you're confident fits "semiconductor, photonics or
+cryptography" and look significant, fetched from a URL you already have (not
+searched for). Add new entries to the existing list rather than aiming for a
+fixed count. Drop any new conference you cannot verify from the fetched page
+content.
 
 ## 3. Write the data file
-Overwrite `_data/conferences.yml` with the verified upcoming list. Use exactly
+Update `_data/conferences.yml`: keep every existing entry unless the event is
+cancelled or past, and add the newly verified upcoming conferences. Use exactly
 this shape, one entry per conference:
 
 ```yaml
 - name: "<full name, with acronym>"
-  domain: <Semiconductor | Photonics>
+  domain: <Semiconductor | Photonics | Cryptography>
   continent: <Europe | North America | Asia | South America | Africa | Oceania | Online>
   location: "<City, Country>"
   dates: "<human readable dates, for example September 1 to 4, 2026>"
   start: <YYYY-MM-DD start date, for sorting>
+  end: <YYYY-MM-DD last day, or omit if the dates are to be announced>
   about: "<one or two sentences on what the conference is about>"
   url: "<official conference URL, or empty string if none found>"
   submission: "<paper submission deadline, human readable, or omit if unknown>"
@@ -72,8 +76,13 @@ this shape, one entry per conference:
 ```
 
 Rules:
-- Only include conferences whose `start` date is in the future.
+- Keep existing entries unless the event is cancelled or past (its `end` date, or
+  `start` when there is no `end`, is before today). Add new conferences only when
+  their `start` date is in the future.
 - `start` must be a valid YYYY-MM-DD date (used for sorting on the page).
+- Keep the `end` field: write the last day as YYYY-MM-DD whenever the dates give
+  one, and omit it only when the dates are to be announced (then write "to be
+  announced" in `dates`).
 - `continent` is the continent of the host city (the page groups conferences by it).
   Use "Online" only for fully virtual events.
 - Prefer the official site for `url`; if you cannot find a reliable one, set `url: ""`.
