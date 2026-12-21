@@ -9,7 +9,7 @@ import { buildRuns, buildTags, readPostSources } from './data/posts';
 import { readTfhe, readTools } from './data/resources';
 import { parseSummary, readSummaries, summaryHtml, type MathStats } from './data/summaries';
 
-function readTagNames(root: string): Record<string, string> {
+export function readTagNames(root: string): Record<string, string> {
   const file = join(root, '_data', 'tag_names.yml');
   if (!existsSync(file)) return {};
   const data = parseYaml(readFileSync(file, 'utf8')) ?? {};

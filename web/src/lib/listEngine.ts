@@ -296,7 +296,7 @@ export const PAGE_CONFIG: Record<ListPage, ListConfig> = {
   saved: {
     ...UNDATED,
     sorts: sorts('new', 'old', 'title', 'field'),
-    groups: groups('list', 'field', 'none'),
+    groups: groups('list', 'type', 'none'),
     pillDefs: [],
     defaults: { sort: 'new', group: 'list', dens: 'comfy' },
   },

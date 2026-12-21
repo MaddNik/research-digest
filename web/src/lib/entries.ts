@@ -194,10 +194,12 @@ export function resEntry(r: TfheResource): Entry {
   };
 }
 
-/** Title: the tag_names.yml label when there is one, else the tag with spaces (the mockup always used the latter). */
+/** Title of a tag: the tag_names.yml label when there is one, else the tag with spaces (the mockup always used the latter). */
+export const tagTitle = (t: Pick<TagStat, 'tag' | 'label'>) => (t.label !== t.tag ? t.label : t.tag.replace(/-/g, ' '));
+
 export function tagEntry(t: TagStat): Entry {
   const plain = t.tag.replace(/-/g, ' ');
-  const title = t.label !== t.tag ? t.label : plain;
+  const title = tagTitle(t);
   return {
     id: 'g:' + t.tag,
     kind: 'Tag',
