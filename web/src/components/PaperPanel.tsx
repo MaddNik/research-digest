@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { useLists } from '../lib/bookmarks';
 import { useSiteIndex } from '../lib/data';
@@ -5,7 +6,7 @@ import { fmtDay } from '../lib/dates';
 import { paperEntry } from '../lib/entries';
 import { findSummary, sourceFact, summaryRequestUrl } from '../lib/paperLinks';
 import { FIELD_COLOR, FIELD_LABEL, FIELD_SHORT } from '../lib/tokens';
-import { onLinkClick } from '../routes';
+import { href, onLinkClick } from '../routes';
 import { ACT_STYLE, rtItem } from './EntryRow';
 import { Icon } from './Icon';
 import '../styles/list.css';
@@ -175,8 +176,8 @@ export function PaperPanel({ slug, onClose }: PaperPanelProps) {
   }, []);
 
   useEffect(() => {
-    if (post) closeRef.current?.focus();
-  }, [post?.slug]);
+    if (data) closeRef.current?.focus();
+  }, [post?.slug, !!data]);
 
   useEffect(() => {
     setBody(null);
@@ -196,7 +197,54 @@ export function PaperPanel({ slug, onClose }: PaperPanelProps) {
     };
   }, [post?.slug, post?.date]);
 
-  if (!post) return null;
+  if (!data) return null;
+
+  const closeButton = (
+    <button
+      ref={closeRef}
+      type="button"
+      class="rt-o"
+      onClick={onClose}
+      aria-label="Close"
+      style={{ ...ACT_STYLE, flex: '0 0 auto', border: '1px solid #2A2D33', color: '#A9AEB6' }}
+    >
+      <Icon name="close" size={19} />
+    </button>
+  );
+  const frame = (label: string, children: ComponentChildren) => (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(5,6,7,0.78)', overflowY: 'auto', padding: '48px 24px', boxSizing: 'border-box', zIndex: 20 }}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        class="rt-dialog"
+        style={{ width: '100%', maxWidth: '760px', margin: '0 auto', background: '#0E0F11', color: '#ECEDEF', border: '1px solid #2A2D33', borderRadius: '14px', boxSizing: 'border-box' }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+
+  // An unknown slug (a renamed or removed paper, or an old link): a short note instead of the paper.
+  if (!post) {
+    return frame(
+      'Paper not found',
+      <div class="rt-band" style={{ padding: '28px 36px 28px', background: '#141518', borderRadius: '14px' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px' }}>
+          <h2 style={{ margin: 0, fontSize: '24px', lineHeight: 1.32, fontWeight: 500, letterSpacing: '-0.015em', color: '#ECEDEF' }}>Paper not found</h2>
+          {closeButton}
+        </div>
+        <p style={{ margin: '14px 0 0', fontSize: '15px', lineHeight: 1.7, color: '#A9AEB6', fontWeight: 300 }}>
+          No paper in the digest has the id "{slug}". It may have been renamed or removed; search or browse the{' '}
+          <a href={href('/archives/') + '?pre=all'} onClick={onLinkClick} style={{ color: '#ECEDEF' }}>
+            archive
+          </a>
+          .
+        </p>
+      </div>,
+    );
+  }
 
   const color = FIELD_COLOR[post.field];
   const year = post.date.slice(0, 4);
@@ -214,108 +262,91 @@ export function PaperPanel({ slug, onClose }: PaperPanelProps) {
   ];
   const mono = { fontFamily: "'DM Mono', monospace", fontSize: '11px', letterSpacing: '0.1em' } as const;
 
-  return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(5,6,7,0.78)', overflowY: 'auto', padding: '48px 24px', boxSizing: 'border-box', zIndex: 20 }}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Paper"
-        class="rt-dialog"
-        style={{ width: '100%', maxWidth: '760px', margin: '0 auto', background: '#0E0F11', color: '#ECEDEF', border: '1px solid #2A2D33', borderRadius: '14px', boxSizing: 'border-box' }}
-      >
-        <div class="rt-band" style={{ padding: '28px 36px 24px', background: '#141518', borderBottom: '1px solid #2A2D33', borderRadius: '14px 14px 0 0' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <span style={{ ...mono, display: 'inline-flex', alignItems: 'center', gap: '7px', height: '26px', padding: '0 10px', borderRadius: '999px', background: tint(color), color }}>
-                <span style={{ flex: '0 0 6px', width: '6px', height: '6px', borderRadius: '50%', background: color }} />
-                {FIELD_SHORT[post.field].toUpperCase()}
-              </span>
-              <span style={{ ...mono, color: '#8A909A' }}>{fmtDay(post.date).toUpperCase() + ' ' + year}</span>
-            </div>
-            <button
-              ref={closeRef}
-              type="button"
-              class="rt-o"
-              onClick={onClose}
-              aria-label="Close"
-              style={{ ...ACT_STYLE, flex: '0 0 auto', border: '1px solid #2A2D33', color: '#A9AEB6' }}
-            >
-              <Icon name="close" size={19} />
-            </button>
+  return frame(
+    'Paper',
+    <>
+      <div class="rt-band" style={{ padding: '28px 36px 24px', background: '#141518', borderBottom: '1px solid #2A2D33', borderRadius: '14px 14px 0 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <span style={{ ...mono, display: 'inline-flex', alignItems: 'center', gap: '7px', height: '26px', padding: '0 10px', borderRadius: '999px', background: tint(color), color }}>
+              <span style={{ flex: '0 0 6px', width: '6px', height: '6px', borderRadius: '50%', background: color }} />
+              {FIELD_SHORT[post.field].toUpperCase()}
+            </span>
+            <span style={{ ...mono, color: '#8A909A' }}>{fmtDay(post.date).toUpperCase() + ' ' + year}</span>
           </div>
-          <h2 style={{ margin: '14px 0 0', fontSize: '24px', lineHeight: 1.32, fontWeight: 500, letterSpacing: '-0.015em', color: '#ECEDEF' }}>{post.title}</h2>
-          <div style={{ marginTop: '10px', fontFamily: "'DM Mono', monospace", fontSize: '12px', lineHeight: 1.5, color: '#A9AEB6' }}>{post.byline}</div>
-          <div style={{ marginTop: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
-            {facts.map((f) => (
-              <div key={f.k}>
-                <div style={{ fontFamily: "'DM Mono', monospace", fontSize: '10px', letterSpacing: '0.14em', color: '#8A909A' }}>{f.k}</div>
-                <div style={{ marginTop: '4px', fontSize: '13px', color: '#ECEDEF' }}>{f.v}</div>
-              </div>
-            ))}
-          </div>
+          {closeButton}
         </div>
-        <div class="rt-pbody" style={{ padding: '24px 36px 32px' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-            {post.tags.map((t) => (
-              <span key={t} style={{ padding: '4px 10px', border: '1px solid #2A2D33', borderRadius: '999px', fontSize: '11px', color: '#C4C8CE' }}>
-                {t.replace(/-/g, ' ')}
-              </span>
-            ))}
-          </div>
-          <p style={{ margin: '20px 0 0', fontSize: '15px', lineHeight: 1.7, color: '#ECEDEF' }}>{post.desc}</p>
-          {failed && (
-            <p style={{ margin: '14px 0 0', fontSize: '15px', lineHeight: 1.7, color: '#8A909A', fontWeight: 300 }}>The write-up could not be loaded.</p>
-          )}
-          {full && (
-            <>
-              <div class="rt-body">
-                {shown.map((t, i) => (
-                  <p key={i} style={{ margin: '14px 0 0', fontSize: '15px', lineHeight: 1.7, color: '#A9AEB6', fontWeight: 300 }}>
-                    {t}
-                  </p>
-                ))}
-              </div>
-              {full.length > short.length && (
-                <button
-                  type="button"
-                  onClick={() => setOpen(!open)}
-                  aria-expanded={open}
-                  style={{ marginTop: '8px', padding: 0, background: 'none', border: 0, cursor: 'pointer', fontFamily: 'Sora, sans-serif', fontSize: '13px', color, display: 'flex', alignItems: 'center', gap: '4px' }}
-                >
-                  <Icon name={open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} size={18} />
-                  {open ? 'Show less' : 'Read the full write-up'}
-                </button>
-              )}
-            </>
-          )}
-          <div style={{ marginTop: '28px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-            <a href={post.link} target="_blank" rel="noopener" style={{ ...BTN, border: 0, background: color, color: '#0E0F11', fontWeight: 500 }}>
-              <Icon name="open_in_new" size={18} />
-              Open paper
-            </a>
-            {summary ? (
-              <a class="rt-o" href={summary.url} onClick={onLinkClick} style={BTN}>
-                <Icon name="description" size={18} />
-                View deep summary
-              </a>
-            ) : (
-              <a class="rt-o" href={summaryRequestUrl(post.title, post.link, post.field)} target="_blank" rel="noopener" style={BTN}>
-                <Icon name="description" size={18} />
-                Generate deep summary
-              </a>
-            )}
-            <button type="button" class="rt-o" aria-pressed={saved} onClick={() => toggle('saved', rtItem(entry))} style={BTN}>
-              <Icon name={saved ? 'bookmark_fill' : 'bookmark'} size={18} />
-              {saved ? 'Bookmarked' : 'Bookmark'}
-            </button>
-            <button type="button" class="rt-o" aria-pressed={toread} onClick={() => toggle('toread', rtItem(entry))} style={BTN}>
-              <Icon name={toread ? 'playlist_add_check' : 'playlist_add'} size={18} />
-              To read
-            </button>
-          </div>
+        <h2 style={{ margin: '14px 0 0', fontSize: '24px', lineHeight: 1.32, fontWeight: 500, letterSpacing: '-0.015em', color: '#ECEDEF' }}>{post.title}</h2>
+        <div style={{ marginTop: '10px', fontFamily: "'DM Mono', monospace", fontSize: '12px', lineHeight: 1.5, color: '#A9AEB6' }}>{post.byline}</div>
+        <div style={{ marginTop: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
+          {facts.map((f) => (
+            <div key={f.k}>
+              <div style={{ fontFamily: "'DM Mono', monospace", fontSize: '10px', letterSpacing: '0.14em', color: '#8A909A' }}>{f.k}</div>
+              <div style={{ marginTop: '4px', fontSize: '13px', color: '#ECEDEF' }}>{f.v}</div>
+            </div>
+          ))}
         </div>
       </div>
-    </div>
+      <div class="rt-pbody" style={{ padding: '24px 36px 32px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+          {post.tags.map((t) => (
+            <span key={t} style={{ padding: '4px 10px', border: '1px solid #2A2D33', borderRadius: '999px', fontSize: '11px', color: '#C4C8CE' }}>
+              {t.replace(/-/g, ' ')}
+            </span>
+          ))}
+        </div>
+        <p style={{ margin: '20px 0 0', fontSize: '15px', lineHeight: 1.7, color: '#ECEDEF' }}>{post.desc}</p>
+        {failed && (
+          <p style={{ margin: '14px 0 0', fontSize: '15px', lineHeight: 1.7, color: '#8A909A', fontWeight: 300 }}>The write-up could not be loaded.</p>
+        )}
+        {full && (
+          <>
+            <div class="rt-body">
+              {shown.map((t, i) => (
+                <p key={i} style={{ margin: '14px 0 0', fontSize: '15px', lineHeight: 1.7, color: '#A9AEB6', fontWeight: 300 }}>
+                  {t}
+                </p>
+              ))}
+            </div>
+            {full.length > short.length && (
+              <button
+                type="button"
+                onClick={() => setOpen(!open)}
+                aria-expanded={open}
+                style={{ marginTop: '8px', padding: 0, background: 'none', border: 0, cursor: 'pointer', fontFamily: 'Sora, sans-serif', fontSize: '13px', color, display: 'flex', alignItems: 'center', gap: '4px' }}
+              >
+                <Icon name={open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} size={18} />
+                {open ? 'Show less' : 'Read the full write-up'}
+              </button>
+            )}
+          </>
+        )}
+        <div style={{ marginTop: '28px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+          <a href={post.link} target="_blank" rel="noopener" style={{ ...BTN, border: 0, background: color, color: '#0E0F11', fontWeight: 500 }}>
+            <Icon name="open_in_new" size={18} />
+            Open paper
+          </a>
+          {summary ? (
+            <a class="rt-o" href={summary.url} onClick={onLinkClick} style={BTN}>
+              <Icon name="description" size={18} />
+              View deep summary
+            </a>
+          ) : (
+            <a class="rt-o" href={summaryRequestUrl(post.title, post.link, post.field)} target="_blank" rel="noopener" style={BTN}>
+              <Icon name="description" size={18} />
+              Generate deep summary
+            </a>
+          )}
+          <button type="button" class="rt-o" aria-pressed={saved} onClick={() => toggle('saved', rtItem(entry))} style={BTN}>
+            <Icon name={saved ? 'bookmark_fill' : 'bookmark'} size={18} />
+            {saved ? 'Bookmarked' : 'Bookmark'}
+          </button>
+          <button type="button" class="rt-o" aria-pressed={toread} onClick={() => toggle('toread', rtItem(entry))} style={BTN}>
+            <Icon name={toread ? 'playlist_add_check' : 'playlist_add'} size={18} />
+            To read
+          </button>
+        </div>
+      </div>
+    </>,
   );
 }

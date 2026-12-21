@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import type { Entry } from '../lib/entries';
 import { one } from '../lib/listEngine';
 import type { ListName, RtLists, RtToggle } from '../lib/bookmarks';
-import { href, onLinkClick } from '../routes';
+import { archiveTagHref, onLinkClick } from '../routes';
 import { Icon, type IconName } from './Icon';
 
 /** Slug of a post URL (`/research-digest/posts/<slug>/`), else ''. */
@@ -11,9 +11,6 @@ export function postSlug(url: string): string {
   const m = url.match(/\/posts\/([^/]+)\/?$/);
   return m ? decodeURIComponent(m[1]) : '';
 }
-
-/** Archive filtered to one keyword over all dates, so older keywords show their papers. */
-export const archiveTagHref = (tag: string) => href('/archives/') + '?pill.tag=' + encodeURIComponent(tag) + '&pre=all';
 
 /** The `rt_lists` item of a paper, deep summary or tool row, in the old site's shape. */
 export function rtItem(e: Entry): RtToggle {

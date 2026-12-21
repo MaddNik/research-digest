@@ -39,6 +39,30 @@ export const ROUTES: Route[] = [
 /** Full href of a route path (without parameters) under the base. */
 export const href = (path: string) => BASE.replace(/\/$/, '') + path;
 
+/** Archive filtered to one keyword over all dates, so older keywords show their papers. */
+export const archiveTagHref = (tag: string) => href('/archives/') + '?pill.tag=' + encodeURIComponent(tag) + '&pre=all';
+
+/**
+ * Where a paper opens: Home with its panel when it is in the latest run, else the archive over all dates
+ * (so the paper is in the list behind the panel).
+ */
+export const paperHref = (slug: string, inLatestRun: boolean) =>
+  (inLatestRun ? href('/') + '?paper=' : href('/archives/') + '?pre=all&paper=') + encodeURIComponent(slug);
+
+/**
+ * Old Chirpy post URL `/posts/<slug>/` that has no stub (GitHub Pages served 404.html): Home with
+ * `?paper=<slug>`, where the panel says the paper is not found. Null for any other path.
+ */
+export function legacyPostTarget(pathname: string): string | null {
+  const m = pathname.startsWith(BASE) ? /^posts\/([^/]+)\/?$/.exec(pathname.slice(BASE.length)) : null;
+  if (!m) return null;
+  try {
+    return href('/') + '?paper=' + encodeURIComponent(decodeURIComponent(m[1]));
+  } catch {
+    return null;
+  }
+}
+
 /** `<title>`: "<page label> | Research tracker"; Home is the site title alone. */
 export const docTitle = (route: Route | null) =>
   !route ? `Page not found | ${SITE_TITLE}` : route.page === 'home' ? SITE_TITLE : `${route.title} | ${SITE_TITLE}`;
@@ -123,6 +147,12 @@ export function navigate(to: string) {
   if (target !== window.location.pathname + window.location.search + window.location.hash) {
     window.history.pushState(null, '', target);
   }
+  window.dispatchEvent(new Event(NAV_EVENT));
+}
+
+/** Replaces the current URL (no new history entry) and lets the router re-read it. */
+export function redirect(to: string) {
+  window.history.replaceState(null, '', to);
   window.dispatchEvent(new Event(NAV_EVENT));
 }
 

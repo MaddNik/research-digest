@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { PaperPanel, usePaperParam } from './components/PaperPanel';
 import { Rail } from './components/Rail';
 import { PageHeader } from './components/PageHeader';
-import { SITE_TITLE, docTitle, href, matchRoute, onLinkClick, useLocation } from './routes';
+import { SITE_TITLE, docTitle, href, legacyPostTarget, matchRoute, onLinkClick, redirect, useLocation } from './routes';
 import { useSiteIndex } from './lib/data';
 import { PAGE_ACCENT, type PageKey } from './lib/tokens';
 import { todayIso } from './lib/dates';
@@ -56,6 +56,11 @@ export function App() {
   const { data, error } = useSiteIndex();
   const match = matchRoute(pathname);
   const route = match?.route ?? null;
+  // An old /posts/<slug>/ without a stub reaches the app through 404.html: show Home with that paper.
+  const legacy = route ? null : legacyPostTarget(pathname);
+  useEffect(() => {
+    if (legacy) redirect(legacy);
+  }, [legacy]);
   const accent = route ? PAGE_ACCENT[route.page] : PAGE_ACCENT.home;
   const Page = route ? PAGES[route.page] : undefined;
 
@@ -67,7 +72,9 @@ export function App() {
   }, [route, sumTitle]);
 
   let body;
-  if (!route) {
+  if (legacy) {
+    body = null;
+  } else if (!route) {
     body = (
       <>
         <PageHeader kicker="NOT FOUND" h1a="Page not found" h1b="" lede="" side={[]} sideLabel="" accent={accent} />

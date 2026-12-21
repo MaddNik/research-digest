@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build-data": "tsx scripts/build-data.ts",
-    "build": "npm run build-data && vite build",
+    "build-routes": "tsx scripts/build-routes.ts",
+    "check-links": "tsx scripts/check-links.ts",
+    "build": "npm run build-data && vite build && npm run build-routes",
     "test": "vitest run",
     "e2e": "playwright test"
   },
