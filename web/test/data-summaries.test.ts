@@ -72,8 +72,7 @@ describe('real summary documents', () => {
       'h2 h3 h4 p ul ol li table thead tbody tr th td figure figcaption img a em strong code pre blockquote sub sup span div'.split(' '),
     );
     for (const [slug, d] of docs) {
-      // Headings are plain text (the Reader escapes them), so only meta and html are markup.
-      const all = d.meta + d.sections.map((s) => s.html).join('');
+      const all = d.meta + d.sections.map((s) => s.heading + s.html).join('');
       expect(all, slug).not.toMatch(/<script|<style|style=/i);
       // Tags outside the inline SVG maths.
       let outside = all;
@@ -89,6 +88,7 @@ describe('real summary documents', () => {
     expect(html).not.toContain('$$');
     expect(html).toContain('<div class="math-display">');
     expect(stats.formulas).toBeGreaterThan(1000);
+    expect(stats.failed).toBe(0);
   });
 
   it('defines every glyph a document refers to and leaks no maths placeholder', () => {
@@ -98,6 +98,16 @@ describe('real summary documents', () => {
       expect(JSON.stringify(d), slug).not.toMatch(/[\uE000\uE001]/);
     }
     expect(docs.get(PHAT)!.mathDefs).toMatch(/^<svg class="math-defs" width="0" height="0" aria-hidden="true"><defs><path id="MJX-/);
+  });
+
+  it('renders maths in h2 headings and keeps plain-text ids', () => {
+    const d = docs.get('sub-cubic-homomorphic-matrix-multiplication-self-dual-normal-bases-2026-08-13')!;
+    const sec = d.sections.find((x) => x.heading.startsWith('Lower Bound'))!;
+    expect(sec.heading).toMatch(/^Lower Bound: Monomial Embeddings Need <span class="math"[^>]*><svg /);
+    expect(sec.id).toBe('lower-bound-monomial-embeddings-need-widetilde-omega-n-3');
+    // A double-escaped tag in a source heading stays text.
+    const md = docs.get('multi-diagonal-truncated-differentials-reduced-round-aes-2026-08-12')!;
+    expect(md.sections.some((x) => x.heading.includes('Exactly-&lt;i&gt;i&lt;/i&gt;'))).toBe(true);
   });
 
   it('keeps text after a raw < inside maths', () => {
@@ -166,10 +176,11 @@ describe('parseSummary on a synthetic page', () => {
 
   it('keeps an unparsable formula as escaped TeX and counts it', () => {
     const stats: MathStats = { formulas: 0, failed: 0 };
-    const d = parseSummary(page('<section><h2>M $q$</h2><p>bad $\\frac{1}{&lt;$ ok</p></section>'), 's', { stats });
-    expect(d.sections[0].heading).toBe('M q');
-    expect(d.sections[0].html).toBe('<p>bad $\\frac{1}{&lt;$ ok</p>');
-    expect(stats).toEqual({ formulas: 1, failed: 1 });
+    const d = parseSummary(page('<section><h2>M $q$ &amp; <b>b</b></h2><p>bad $\\frac{1}{&lt;$ ok $\\llbracket m \\rrbracket$</p></section>'), 's', { stats });
+    expect(d.sections[0].id).toBe('m-q-b');
+    expect(d.sections[0].heading).toMatch(/^M <span class="math"[^>]*><svg [\s\S]*<\/svg><\/span> &amp; <strong>b<\/strong>$/);
+    expect(d.sections[0].html).toMatch(/^<p>bad \$\\frac\{1\}\{&lt;\$ ok <span class="math"/);
+    expect(stats).toEqual({ formulas: 3, failed: 1 });
   });
 });
 

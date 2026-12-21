@@ -89,7 +89,10 @@ export interface SummaryDoc {
   slug: string;
   title: string;
   meta: string;
-  /** Split at h2. `heading` is plain text (maths as its TeX source); `html` is the sanitised body without the h2. */
+  /**
+   * Split at h2. `heading` is sanitised inline HTML (maths as SVG, like `html`); `id` is a plain-text slug of it;
+   * `html` is the sanitised body without the h2.
+   */
   sections: { id: string; heading: string; html: string }[];
   /**
    * Hidden `<svg class="math-defs">` with the glyph paths the formulas in `sections` refer to by id;

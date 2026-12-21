@@ -370,8 +370,8 @@ export function parseSummary(html: string, slug: string, opts: ParseOptions = {}
   const sections: SummaryDoc['sections'] = [];
   for (const g of groups) {
     if (!g.h2 && !g.nodes.some((n) => n.text.trim())) continue;
-    const heading = g.h2 ? s.plain(g.h2) : 'Overview';
-    const id = s.uniqueId(heading);
+    const id = s.uniqueId(g.h2 ? s.plain(g.h2) : 'Overview');
+    const heading = g.h2 ? s.list(g.h2.childNodes, false).trim() : 'Overview';
     sections.push({ id, heading, html: s.list(g.nodes, true).trim() });
   }
 

@@ -14,6 +14,8 @@ RegisterHTMLHandler(adaptor);
 const tex = new TeX({
   packages: AllPackages.filter((p) => p !== 'noundefined' && p !== 'noerrors'),
   tags: 'none',
+  // stmaryrd brackets used by two summaries; MathJax 3 has no stmaryrd package.
+  macros: { llbracket: '\\mathopen{[\\![}', rrbracket: '\\mathclose{]\\!]}' },
   formatError: (_jax: unknown, err: Error) => {
     throw err;
   },
