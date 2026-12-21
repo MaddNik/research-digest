@@ -1,14 +1,15 @@
 /**
  * Page routes, rail entries and a small path router (no router library).
- * Paths are relative to the Vite base `/research-digest/`. Internal links use pushState and keep the
+ * Paths are relative to the site base (src/lib/base.ts). Internal links use pushState and keep the
  * query string only when the target is the current path; Vault is a static page outside the router.
  */
 import { useEffect, useState } from 'preact/hooks';
 import type { IconName } from './components/Icon';
+import { BASE } from './lib/base';
 import { FIELD_LABEL, PAGE_ACCENT, type PageKey } from './lib/tokens';
 
-/** Site base; the same value as `base` in vite.config.ts (vitest runs with BASE_URL '/'). */
-export const BASE = '/research-digest/';
+/** Site base (src/lib/base.ts), also Vite's `base`; vitest runs with BASE_URL '/', so the router uses this constant. */
+export { BASE };
 export const SITE_TITLE = 'Research tracker';
 /** Site owner as the old site published it (`social.name` in the Chirpy _config.yml); the feed author. */
 export const SITE_OWNER = 'Nikshipth Maddugaru';

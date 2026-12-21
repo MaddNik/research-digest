@@ -267,3 +267,16 @@ describe('escaping in stubs, feed and route shells (synthetic data)', () => {
     expect(withTitle(shell, "C$&D $' E $1")).toBe("<head><title>C$&amp;D $' E $1</title></head>");
   });
 });
+
+describe('one site base constant', () => {
+  it('vite.config.ts, routes.ts, posts.ts and summaries.ts take the base from src/lib/base.ts and write no literal of it', async () => {
+    const { BASE: base } = await import('../src/lib/base');
+    expect(base).toBe('/research-digest/');
+    expect(BASE).toBe(base);
+    for (const rel of ['vite.config.ts', 'src/routes.ts', 'scripts/data/posts.ts', 'scripts/data/summaries.ts']) {
+      const code = readFileSync(join(WEB, rel), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+      expect(code, rel).toMatch(/import \{[^}]*\bBASE\b[^}]*\} from '[./]*(src\/)?lib\/base'/);
+      expect(code, rel).not.toMatch(/['"`]\/research-digest/);
+    }
+  });
+});

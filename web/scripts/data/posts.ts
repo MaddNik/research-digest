@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import matter from 'gray-matter';
+import { BASE } from '../../src/lib/base';
 import { FIELDS, type Field } from '../../src/lib/tokens';
 import type { Post, Run } from '../../src/lib/types';
 import { checkLink } from './links';
 
-const BASE = '/research-digest/';
 const NAME = /^(\d{4}-\d{2}-\d{2})-(.+)\.md$/;
 
 export interface PostSource {

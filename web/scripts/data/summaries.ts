@@ -3,10 +3,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { HTMLElement, Node, NodeType, TextNode, parse } from 'node-html-parser';
 import { parse as parseYaml } from 'yaml';
+import { BASE } from '../../src/lib/base';
 import type { Summary, SummaryDoc, SummaryGroup } from '../../src/lib/types';
 import { glyphDefs, glyphRefs, renderTex } from './tex';
 
-const BASE = '/research-digest/summaries/';
+const SUMMARIES = BASE + 'summaries/';
 
 interface RawSummary {
   slug: string;
@@ -45,7 +46,7 @@ export function readSummaries(root: string): Summary[] {
       sourceUrl: r.source_url ?? '',
       desc: r.meta_line || r.publisher || '',
       publisher: r.publisher ?? '',
-      url: `${BASE}${r.slug}/`,
+      url: `${SUMMARIES}${r.slug}/`,
     };
   });
 }
@@ -251,10 +252,10 @@ class Sanitiser {
     const data = /^data:image\/[\w+.-]+;base64,(.*)$/s.exec(src);
     if (data) {
       const file = this.assets.get(sha1(Buffer.from(data[1], 'base64')));
-      return file ? `${BASE}${this.slug}/assets/${file}` : src;
+      return file ? `${SUMMARIES}${this.slug}/assets/${file}` : src;
     }
     if (/^(?:[a-z]+:|\/|#)/i.test(src)) return src;
-    return `${BASE}${this.slug}/${src.replace(/^\.\//, '')}`;
+    return `${SUMMARIES}${this.slug}/${src.replace(/^\.\//, '')}`;
   }
 
   private attrs(tag: string, el: HTMLElement): string {
