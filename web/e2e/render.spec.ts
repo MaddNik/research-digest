@@ -70,6 +70,19 @@ for (const w of WIDTHS) {
           expect(broken).toEqual([]);
         }
         const o = await overflow(page);
+        // The current page's rail item is on screen (phones: the bottom bar scrolls sideways to it).
+        const item = await page.evaluate(() => {
+          const a = document.querySelector('.rt-rail [aria-current="page"]');
+          if (!a) return null;
+          const r = a.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, vw: window.innerWidth, vh: window.innerHeight };
+        });
+        if (w.width < 760 && item) {
+          expect(item.left).toBeGreaterThanOrEqual(0);
+          expect(item.right).toBeLessThanOrEqual(item.vw);
+          expect(item.bottom).toBeLessThanOrEqual(item.vh);
+          expect(item.top).toBeGreaterThan(item.vh / 2);
+        }
         await shoot(page, `${slug(p.name)}-${w.width}`);
         expect(o.scrollWidth).toBeLessThanOrEqual(o.innerWidth);
         expect(errors).toEqual([]);

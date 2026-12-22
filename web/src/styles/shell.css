@@ -81,13 +81,21 @@ a:hover {
   outline-offset: -4px;
   border-radius: 10px;
 }
-.rt-bar {
+/* Active item: a grey line on either side of the cell (user, 2026-12-22). */
+.rt-nav[aria-current='page']::before,
+.rt-nav[aria-current='page']::after {
+  content: '';
   position: absolute;
-  left: 0;
-  top: 15px;
-  width: var(--rail-bar-width);
-  height: var(--rail-bar-height);
-  border-radius: 2px;
+  top: 12px;
+  bottom: 12px;
+  width: 1px;
+  background: #4b515a;
+}
+.rt-nav[aria-current='page']::before {
+  left: 4px;
+}
+.rt-nav[aria-current='page']::after {
+  right: 4px;
 }
 .rt-ico {
   position: relative;
@@ -190,21 +198,27 @@ a:hover {
 
 /* ---------- below 760 px: the rail is a horizontal strip ---------- */
 @media (max-width: 760px) {
+  /* Phones: the rail becomes a bar fixed to the bottom of the screen (user, 2026-12-22). */
   .rt-rail {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
     flex-direction: row;
     width: 100%;
-    flex-basis: 100%;
     min-height: 0;
     overflow-x: auto;
+    background: var(--canvas);
     border-right: 0;
-    border-bottom: 1px solid var(--hairline);
-    padding: 0;
+    border-top: 1px solid var(--hairline);
+    padding: 0 0 env(safe-area-inset-bottom);
   }
   .rt-rail .rt-hide {
     display: none;
   }
   .rt-main {
-    padding: 28px 20px 64px;
+    padding: 28px 20px calc(64px + 55px + env(safe-area-inset-bottom));
   }
   .rt-h1 {
     font-size: 44px !important;

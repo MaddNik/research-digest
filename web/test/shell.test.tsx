@@ -48,13 +48,14 @@ describe('rail', () => {
     expect(screen.getByLabelText('Research tracker, home')).toBeTruthy();
   });
 
-  it('navigates to Conferences with pushState and marks it active with the accent bar', () => {
+  it('navigates to Conferences with pushState and marks it active with its icon in the accent colour', () => {
     render(<App />);
     const conf = screen.getByRole('link', { name: 'Conferences' });
     fireEvent.click(conf);
     expect(window.location.pathname).toBe('/research-digest/conferences/');
     expect(conf.getAttribute('aria-current')).toBe('page');
-    expect((conf.querySelector('.rt-bar') as HTMLElement).style.background).toBe('rgb(232, 193, 28)');
+    expect((conf.querySelector('.rt-ico') as HTMLElement).style.color).toBe('rgb(232, 193, 28)');
+    expect(conf.querySelector('.rt-bar')).toBeNull();
     expect(screen.getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBeNull();
     expect(document.title).toBe('Conferences | Research tracker');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Conferences');
