@@ -12,6 +12,8 @@ export interface Post {
   link: string;
   byline: string;
   desc: string;
+  /** Why to read it first, for the few papers a run picks out. */
+  pick?: string;
 }
 
 /** One weekly run: papers per field on that run date. */
@@ -63,6 +65,8 @@ export interface Conference {
   about: string;
   url: string;
   submission?: string;
+  /** Days named in `submission`, YYYY-MM-DD, earliest first. */
+  deadlines: string[];
   earlybird?: string;
   late_deadline?: string;
   speakers?: string[];
@@ -137,6 +141,8 @@ export interface SiteIndex {
   posts: Post[];
   runs: Run[];
   tags: TagStat[];
+  /** Keyword variants to the tag they were merged into (_data/tag_aliases.yml). */
+  tagAliases: Record<string, string>;
   confs: Conference[];
   sums: Summary[];
   tools: Tool[];

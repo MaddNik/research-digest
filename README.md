@@ -2,7 +2,7 @@
 
 A personal research feed at [MaddNik.github.io/research-digest](https://MaddNik.github.io/research-digest).
 
-Papers, conference notes, and deep summaries, mainly cryptography, hardware security, and optical communications. Published weekly via a cron job that runs on Friday evenings.
+Papers, conference notes, and deep summaries, mainly cryptography, hardware security, and optical communications. Updated every Friday by GitHub Actions.
 
 ## Structure
 
@@ -10,7 +10,7 @@ Papers, conference notes, and deep summaries, mainly cryptography, hardware secu
 - `summaries/`: deep summaries generated from source PDFs
 - `_data/`: `summaries.yml` (manifest of published summaries), conferences, tools, topics, tag names
 - `vault/`: encrypted documents, copied into the site as they are
-- `automation/`: polling and publishing scripts (not part of the site build)
+- `automation/`: the content jobs: weekly papers, conferences, deep summaries (`run.py`)
 - `web/`: the site, a static Vite + Preact + TypeScript app
 
 ## The site
@@ -41,7 +41,7 @@ npm run e2e           # render check of the built site at 1440 and 390 px (Playw
 
 ## Deep summaries
 
-Each paper card has a "Generate Deep Summary" button. Clicking it opens a pre-filled GitHub issue with the `summary-request` label. A poller (`automation/poll-and-summarize.sh`) runs on the WSL host, picks up new issues, generates a summary via Claude, and publishes it to `summaries/`.
+Each paper card has a "Generate Deep Summary" button. Clicking it opens a pre-filled GitHub issue with the `summary-request` label. For issues opened by the repository owner, the Weekly digest workflow writes the summary with Claude, publishes it to `summaries/` and closes the issue with the link.
 
 To request a summary for a paper not yet in the tracker, open an issue manually with the `summary-request` label and fill in the source URL.
 

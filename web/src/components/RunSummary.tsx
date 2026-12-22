@@ -1,4 +1,4 @@
-import { fmtDay, shiftDays } from '../lib/dates';
+import { fmtDay, fridayFrom, shiftDays } from '../lib/dates';
 import { FIELDS, FIELD_COLOR, FIELD_SHORT, type Field } from '../lib/tokens';
 import type { Run } from '../lib/types';
 import { href, onLinkClick } from '../routes';
@@ -23,40 +23,39 @@ export function ForceUpdateLink() {
   );
 }
 
-/** Day of the next weekly run: the latest run plus whole weeks, the first such day not before `today`. */
-export function nextRunDate(latest: string, today: string): string {
-  let d = shiftDays(latest, 7);
-  while (d < today) d = shiftDays(d, 7);
-  return d;
+/** Day of the next weekly run: the first Friday from `today` that has no run yet. */
+export const nextRunDate = (latest: string, today: string) => fridayFrom(latest < today ? today : shiftDays(latest, 1));
+
+/** The latest Friday before `today`, when no run came on it or since; else ''. */
+export function missedRun(latest: string, today: string): string {
+  const friday = shiftDays(fridayFrom(today), -7);
+  return friday > latest ? friday : '';
 }
 
 const runTotal = (r: Run) => FIELDS.reduce((a, f) => a + (r.counts[f] || 0), 0);
 
-/** "1 more than the run of 4 Dec (34). Next run 25 Dec." as the mockup's run.diff. */
-export function runDiffText(runs: Run[], today: string): string {
-  const last = runs[runs.length - 1];
-  const prev = runs[runs.length - 2];
-  const next = 'Next run ' + fmtDay(nextRunDate(last.date, today)) + '.';
-  if (!prev) return next;
-  const prevN = runTotal(prev);
-  const dN = runTotal(last) - prevN;
-  const how = dN === 0 ? 'Same as' : Math.abs(dN) + (dN > 0 ? ' more than' : ' fewer than');
-  return how + ' the run of ' + fmtDay(prev.date) + ' (' + prevN + '). ' + next;
+/** What is worth saying about the latest run: papers added since the last visit, and a missing run; else ''. */
+export function runNote(latest: string, today: string, added: number | null): string {
+  const missed = missedRun(latest, today);
+  return [added ? added + ' new since your last visit.' : '', missed ? 'The run of ' + fmtDay(missed) + ' is missing.' : ''].filter(Boolean).join(' ');
 }
 
 interface RunSummaryProps {
   /** All runs, oldest first; the last is summarised. */
   runs: Run[];
   today: string;
+  /** Papers added since the last visit; null on the first one. */
+  added: number | null;
   accent: string;
   /** Sets the list's field pill. */
   onPick: (field: Field) => void;
 }
 
-/** Home's latest run: count, difference to the previous run, field split bar and field counts that filter the list. */
-export function RunSummary({ runs, today, accent, onPick }: RunSummaryProps) {
+/** Home's latest run: count, note, field split bar and field counts that filter the list. */
+export function RunSummary({ runs, today, added, accent, onPick }: RunSummaryProps) {
   const last = runs[runs.length - 1];
   if (!last) return null;
+  const note = runNote(last.date, today, added);
   const fields = FIELDS.filter((f) => last.counts[f]).map((f) => ({ f, n: last.counts[f], title: FIELD_SHORT[f] + ': ' + last.counts[f] + ' papers' }));
   return (
     <>
@@ -69,8 +68,8 @@ export function RunSummary({ runs, today, accent, onPick }: RunSummaryProps) {
             <span style={{ fontSize: '96px', lineHeight: 0.9, fontWeight: 300, letterSpacing: '-0.04em', color: accent }}>{runTotal(last)}</span>
             <span style={{ fontSize: '20px', color: '#ECEDEF' }}>new papers</span>
           </div>
-          <div style={{ marginTop: '14px', fontSize: '14px', lineHeight: 1.5, color: '#A9AEB6' }}>{runDiffText(runs, today)}</div>
-          <div style={{ marginTop: '8px' }}>
+          {note && <div style={{ marginTop: '14px', fontSize: '14px', lineHeight: 1.5, color: '#A9AEB6' }}>{note}</div>}
+          <div style={{ marginTop: '14px' }}>
             <ForceUpdateLink />
           </div>
         </div>

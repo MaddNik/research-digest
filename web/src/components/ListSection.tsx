@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import type { Entry } from '../lib/entries';
 import { useLists } from '../lib/bookmarks';
+import { usePhone } from '../lib/phone';
+import { readMarks } from '../lib/readMarks';
 import { runList, type ListConfig, type ListPage, type ListQuery, type ListResult } from '../lib/listEngine';
 import { useListState } from '../lib/urlState';
 import type { Field } from '../lib/tokens';
@@ -13,6 +15,9 @@ import { openPaper } from './PaperPanel';
 import { ActiveChips, PILL_STYLE, Pills } from './Pills';
 import { Toolbar } from './Toolbar';
 import '../styles/list.css';
+
+/** Rows per group page on phones, where a row is three to five lines high. */
+const PHONE_ROWS = 3;
 
 export type ListState = [ListQuery, (patch: Partial<ListQuery>) => void];
 
@@ -51,10 +56,13 @@ export function ListSection(p: ListSectionProps) {
   const own = useListState(p.page);
   const [query, update] = p.state ?? own;
   const [lists, toggle] = useLists();
-  const { config, accent } = p;
+  const { papers } = readMarks.use();
+  const { accent } = p;
+  const config = usePhone() ? { ...p.config, per: PHONE_ROWS } : p.config;
 
   const runDates = p.runs.map((r) => r.date);
-  const r = runList(p.items, query, config, p.today, runDates, p.labels);
+  const items = p.items.map((e) => (papers[e.id] ? { ...e, read: true } : e));
+  const r = runList(items, query, config, p.today, runDates, p.labels);
   const compact = r.dens === 'compact';
   const keys = r.groups.map((g) => g.key);
   const allShut = keys.length > 0 && r.groups.every((g) => g.shut);

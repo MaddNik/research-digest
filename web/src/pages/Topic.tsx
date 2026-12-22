@@ -1,15 +1,16 @@
-import { LineChart } from '../components/charts/LineChart';
+import { KeywordTrends } from '../components/KeywordTrends';
 import { ListSection } from '../components/ListSection';
 import { PageHeader } from '../components/PageHeader';
 import type { SideRow } from '../components/SidePanel';
-import { fmtDay } from '../lib/dates';
 import { tagTitle } from '../lib/entries';
 import { configFor, pageItems } from '../lib/listEngine';
+import { buildTags } from '../lib/tags';
 import { useToday } from '../lib/today';
 import { FIELD_COLOR, FIELD_LABEL, FIELD_SHORT, PAGE_ACCENT, type Field } from '../lib/tokens';
 import type { SiteIndex } from '../lib/types';
-import { dayYear, firstRun, tagIndex, type PageProps } from './common';
+import { dayYear, firstRun, tagIndex, tagNames, type PageProps } from './common';
 
+const TREND_ROWS = 5;
 const desc = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
 
 /** The field's keywords by use, most first; ties keep the order first seen from the newest post. */
@@ -22,10 +23,10 @@ export function topKeywords(data: SiteIndex, field: Field): [string, number][] {
 
 /**
  * Kicker, two-tone title, lede and "MOST USED KEYWORDS" of a topic page (the FHE page passes its own lede),
- * then the field's papers per run (the mockup's field chart, R26).
+ * then the field's rising keywords.
  */
 export function TopicHeader({ data, field, lede }: { data: SiteIndex; field: Field; lede: string }) {
-  const n = data.posts.filter((p) => p.field === field).length;
+  const posts = data.posts.filter((p) => p.field === field);
   const first = firstRun(data);
   const words = FIELD_LABEL[field].split(' ');
   const ti = tagIndex(data.tags);
@@ -35,11 +36,10 @@ export function TopicHeader({ data, field, lede }: { data: SiteIndex; field: Fie
       const t = ti.get(tag);
       return { big: count, unit: 'PAPERS', color: FIELD_COLOR[field], main: tagTitle(t ?? { tag, label: tag }), sub: t ? 'last used ' + dayYear(t.last) : 'keyword' };
     });
-  const chartLabel = FIELD_SHORT[field] + ' papers per run';
   return (
     <>
       <PageHeader
-        kicker={'TOPIC / ' + n + ' PAPERS SINCE ' + (first ? dayYear(first).toUpperCase() : '')}
+        kicker={'TOPIC / ' + posts.length + ' PAPERS SINCE ' + (first ? dayYear(first).toUpperCase() : '')}
         h1a={words[0]}
         h1b={words.length > 1 ? ' ' + words.slice(1).join(' ') : ''}
         lede={lede}
@@ -47,15 +47,7 @@ export function TopicHeader({ data, field, lede }: { data: SiteIndex; field: Fie
         side={side}
         accent={PAGE_ACCENT[field]}
       />
-      <div style={{ marginTop: '40px' }}>
-        <LineChart
-          series={[{ label: FIELD_SHORT[field], color: FIELD_COLOR[field], values: data.runs.map((r) => r.counts[field] ?? 0) }]}
-          labels={data.runs.map((r) => fmtDay(r.date))}
-          label={chartLabel}
-          caption={chartLabel}
-          height={204}
-        />
-      </div>
+      <KeywordTrends tags={buildTags(posts, data.runs, tagNames(data.tags))} posts={posts} runs={data.runs} count={TREND_ROWS} style={{ marginTop: '40px' }} />
     </>
   );
 }

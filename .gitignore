@@ -27,13 +27,9 @@ package-lock.json
 _sass/vendors
 assets/js/dist
 
-# weekly runner logs
-automation/logs/
-
-# summary poller runtime
-automation/.poll.lock
-automation/.run-weekly.lock
-automation/.run-conferences.lock
+# content jobs
+automation/work/
+__pycache__/
 
 # web app (Vite)
 web/node_modules

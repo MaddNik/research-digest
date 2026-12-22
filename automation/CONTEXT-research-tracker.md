@@ -12,7 +12,8 @@
 > Vite + Preact + TypeScript app in `web/`. Section 9 describes it. Front-end
 > statements in sections 2 and 3 (Chirpy, `_config.yml`, `_layouts/`,
 > `_includes/`, `_tabs/`, htmlproofer) are marked SUPERSEDED there; the
-> automation content is unchanged.
+> automation content is SUPERSEDED since 2026-12-22 by section 10: the cron
+> jobs, shell scripts, OpenRouter harness and Stop hook no longer exist.
 
 ## 1. Primary Request and Intent
 
@@ -145,12 +146,39 @@ All of section 7's pending work is done. Verified against the live repo:
   `~/.gh_pat` / `~/.git-credentials` is blocked by the sandbox's auto-mode
   classifier) — needs a direct answer from the user or a manual check.
 
+## 10. Content jobs (since 2026-12-22)
+
+One workflow, `.github/workflows/weekly-digest.yml`, runs `automation/run.py` on
+the Claude subscription (repository secret `CLAUDE_CODE_OAUTH_TOKEN`, made with
+`claude setup-token`, valid one year). No local machine is involved.
+
+- **weekly** (Friday 11:00 UTC; Saturday when Friday's run is missing; the site's
+  Force update link): `feeds.py` reads the arXiv API and the ePrint OAI feed since
+  the last run, the model picks papers and writes one JSON file each, `weekly.py`
+  turns them into posts. Title, authors, link and date come from the feed. A run cut
+  short publishes the papers it finished.
+- **conferences** (1st of the month): the model edits a copy of
+  `_data/conferences.yml` with web access; a list that drops more than 3 upcoming
+  events is refused.
+- **summary** (issue labelled `summary-request`, opened by the repository owner):
+  `summaries.py` extracts text and embedded figures from the PDF, the model writes
+  `content.json`, the script publishes `summaries/<slug>/`.
+- `agent.py` runs `claude -p --safe-mode` without a shell; the model can write only
+  in `automation/work/`. The CLI version is pinned in the workflow, because a later
+  one may stop reading the subscription token by default.
+- Every job builds the site data before it commits. A failed job opens or comments
+  on the `automation-health` issue.
+- Try a job without publishing: `python automation/run.py weekly --no-push`.
+  Tests: `python -m unittest discover -s automation/tests`.
+- `_data/tag_aliases.yml` merges keyword variants when the site is built. `pick` in a
+  post's front matter puts it under Start here.
+
 ## 9. Front end (since 2026-12-21)
 
 The site is a static Vite + Preact + TypeScript app in `web/`, built by
 GitHub Actions and served by GitHub Pages under `/research-digest/`. The
-automation above is unchanged: it still writes `_posts/`, `_data/`,
-`summaries/` and `vault/`, and the build only reads them.
+content jobs (section 10) write `_posts/`, `_data/` and `summaries/`, and the build
+only reads them.
 
 - **Stack:** Vite 8, Preact 11, TypeScript, no router library. Fonts Sora
   and DM Mono (`@fontsource`), icons from Material Symbols Outlined weight 300

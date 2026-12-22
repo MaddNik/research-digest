@@ -36,6 +36,8 @@ import shuffle from '@material-symbols/svg-300/outlined/shuffle.svg?raw';
 import calendarMonth from '@material-symbols/svg-300/outlined/calendar_month.svg?raw';
 import calendarAddOn from '@material-symbols/svg-300/outlined/calendar_add_on.svg?raw';
 import viewModule from '@material-symbols/svg-300/outlined/view_module.svg?raw';
+import apps from '@material-symbols/svg-300/outlined/apps.svg?raw';
+import moreHoriz from '@material-symbols/svg-300/outlined/more_horiz.svg?raw';
 import gridOn from '@material-symbols/svg-300/outlined/grid_on.svg?raw';
 
 const ICONS = {
@@ -78,6 +80,8 @@ const ICONS = {
   calendar_add_on: calendarAddOn,
   view_module: viewModule,
   grid_on: gridOn,
+  apps,
+  more_horiz: moreHoriz,
 } satisfies Record<string, string>;
 
 /** A key of the icon map: a typo fails type-checking. */

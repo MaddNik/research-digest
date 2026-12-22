@@ -30,6 +30,7 @@ function buildIndex(): SiteIndex {
     posts,
     runs,
     tags: buildTags(posts, runs, readTagNames(ROOT)),
+    tagAliases: {},
     confs: fixtureConferences(),
     sums: readSummaries(ROOT).filter((s) => s.date <= CUTOFF),
     tools: readTools(ROOT),

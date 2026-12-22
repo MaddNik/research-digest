@@ -50,7 +50,7 @@ export function Tags({ data }: PageProps) {
         page="tags"
         items={items}
         config={PAGE_CONFIG.tags}
-        title="All keywords"
+        title="Keywords"
         unit="keywords"
         today={today}
         runs={data.runs}

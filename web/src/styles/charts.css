@@ -21,19 +21,6 @@
   overflow: hidden;
 }
 
-/* Legend in the flow above the plot: it wraps on narrow screens instead of covering the lines. */
-.rt-chart-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-  min-height: 28px;
-  padding: 12px 16px 0 48px;
-  font-size: 12px;
-  color: var(--text-2);
-}
-
-.rt-legend-btn:focus-visible,
 .rt-heat-cell:focus-visible,
 .rt-trend:focus-visible,
 .rt-pick:focus-visible {
@@ -64,9 +51,6 @@
 }
 
 @media (max-width: 760px) {
-  .rt-chart-top {
-    padding-left: 16px;
-  }
   /* Label and total on one line, the 29 cells across the full width below. */
   .rt-heat-row {
     grid-template-columns: minmax(0, 1fr) 44px;

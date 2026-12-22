@@ -10,13 +10,13 @@ const FORCE_UPDATE = 'https://github.com/MaddNik/research-digest/actions/workflo
 installSiteHooks();
 
 describe('Home', () => {
-  it('shows the run count, the difference to the previous run and the next run from today', async () => {
+  it('shows the run count, a missing run and the next run from today', async () => {
     await open('/');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Research tracker');
     const run = screen.getByRole('region', { name: 'This run' });
     expect(within(run).getByText('RUN OF 11 DEC 2026')).toBeTruthy();
     expect(within(run).getByText('35')).toBeTruthy();
-    expect(within(run).getByText('1 more than the run of 4 Dec (34). Next run 25 Dec.')).toBeTruthy();
+    expect(within(run).getByText('The run of 18 Dec is missing.')).toBeTruthy();
     expect(screen.getByText(`RUN ${index.runs.length} / 11 DEC 2026 / NEXT RUN 25 DEC`)).toBeTruthy();
     expect(countLine()).toBe('35 OF 35 PAPERS');
   });

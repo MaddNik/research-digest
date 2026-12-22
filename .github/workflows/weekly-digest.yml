@@ -1,28 +1,30 @@
 name: "Weekly digest"
 
-# Manual trigger only. The scheduled Friday run stays on the local cron entry
-# (automation/run-weekly.sh); this workflow is the "Force update" path linked
-# from the site topbar, for when the local machine was offline or a run died
-# before committing. Both paths run the same harness against the same prompt.
-#
-# Requires the repository secret OPENROUTER_API_KEY.
+# Every content job, on the Claude subscription (repository secret
+# CLAUDE_CODE_OAUTH_TOKEN, made with `claude setup-token`, valid one year).
+#   Friday    the week's papers; Saturday again when Friday's run is missing
+#   monthly   the conference list
+#   issue     a deep summary, for requests opened by the repository owner only
+#   by hand   the "Force update" link of the site
+# "Build and Deploy" runs after each success.
 on:
+  schedule:
+    - cron: "0 11 * * 5,6"
+    - cron: "0 9 1 * *"
+  issues:
+    types: [opened, reopened]
   workflow_dispatch:
     inputs:
-      max_cost_usd:
-        description: "Hard OpenRouter spend ceiling for this run, in USD"
-        required: false
-        default: "25"
-      model:
-        description: "OpenRouter model id"
-        required: false
-        default: "anthropic/claude-sonnet-5"
+      job:
+        description: "What to update"
+        type: choice
+        options: [weekly, conferences]
+        default: weekly
 
 permissions:
   contents: write
+  issues: write
 
-# Never let two dispatched digest runs overlap. This does not coordinate with
-# the local cron runner; the harness prompt pulls with rebase before pushing.
 concurrency:
   group: weekly-digest
   cancel-in-progress: false
@@ -30,61 +32,49 @@ concurrency:
 jobs:
   digest:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
+    if: >-
+      github.event_name != 'issues' ||
+      (github.event.issue.user.login == github.repository_owner &&
+      contains(github.event.issue.labels.*.name, 'summary-request'))
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Configure git identity
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
         run: |
+          npm ci --prefix web
+          npm install --global @anthropic-ai/claude-code@2.1.353
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Run the digest harness
+      - name: Update the content
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          RUN_MODEL: ${{ inputs.model }}
-          RUN_MAX_COST: ${{ inputs.max_cost_usd }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          JOB: ${{ inputs.job }}
+          ISSUE: ${{ github.event.issue.number }}
         run: |
-          if [ -z "$OPENROUTER_API_KEY" ]; then
-            echo "FATAL: repository secret OPENROUTER_API_KEY is not set" >&2
-            exit 1
-          fi
-          # No iteration cap: spend is the only bound, matching run-weekly.sh.
-          python3 automation/openrouter_agent.py \
-            --prompt-file automation/local-run-prompt.md \
-            --var "REPO_ROOT=$GITHUB_WORKSPACE" \
-            --model "$RUN_MODEL" \
-            --max-iterations 0 \
-            --max-cost-usd "$RUN_MAX_COST" \
-            --debug-log "$RUNNER_TEMP/digest-trace.jsonl"
-
-      - name: Upload harness trace
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: digest-trace
-          path: ${{ runner.temp }}/digest-trace.jsonl
-          if-no-files-found: ignore
-
-      - name: Report
-        if: always()
-        run: |
-          {
-            echo '### Weekly digest run'
-            echo ''
-            echo "Latest commit: $(git log -1 --oneline)"
-            echo ''
-            echo 'Uncommitted leftovers (empty means the run published cleanly):'
-            echo '```'
-            git status --porcelain
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          case "$EVENT:$SCHEDULE" in
+            issues:*)
+              pip install --quiet "pymupdf>=1.24"
+              python automation/run.py summary --issue "$ISSUE" ;;
+            "schedule:0 9 1 * *") python automation/run.py conferences ;;
+            schedule:*) python automation/run.py weekly --if-due ;;
+            *) python automation/run.py "$JOB" ;;
+          esac

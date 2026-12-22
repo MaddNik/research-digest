@@ -1,6 +1,7 @@
 /** Shared by the page components: their props and the small date and keyword helpers of the header copy. */
 import type { SideRow } from '../components/SidePanel';
 import { daysBetween, fmtDay } from '../lib/dates';
+import { nextDeadline } from '../lib/entries';
 import type { Conference, SiteIndex, TagStat } from '../lib/types';
 
 export interface PageProps {
@@ -19,7 +20,7 @@ export const dayYear = (iso: string) => fmtDay(iso) + ' ' + iso.slice(0, 4);
 export const isUpcoming = (c: Conference, today: string) => (c.end || c.start) >= today;
 
 /**
- * Side panel rows of the next conferences (Home "NEXT CONFERENCES", Conferences "NEXT UP"): events not yet
+ * Side panel rows of the next conferences (Home "NEXT CONFERENCES"): events not yet
  * over, soonest first. An event already running (from its first day) shows 0 and NOW, with its last day in
  * the sub line. Events whose dates are to be announced are left out, since their day count would be a guess.
  */
@@ -34,6 +35,18 @@ export function nextConferenceRows(confs: Conference[], today: string, color: st
         ? { big: 0, unit: 'NOW', color, main, sub: c.location + ' / until ' + dayYear(c.end || c.start) }
         : { big: daysBetween(today, c.start), unit: 'DAYS', color, main, sub: c.location + ' / ' + dayYear(c.start) };
     });
+}
+
+/** Side panel rows of the next paper deadlines, soonest first. */
+export function nextDeadlineRows(confs: Conference[], today: string, color: string): SideRow[] {
+  return confs
+    .flatMap((c) => {
+      const due = nextDeadline(c, today);
+      return due ? [{ c, due }] : [];
+    })
+    .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0))
+    .slice(0, 3)
+    .map(({ c, due }) => ({ big: daysBetween(today, due), unit: 'DAYS', color, main: c.name.split(':')[0], sub: 'paper deadline ' + dayYear(due) }));
 }
 
 /** First run date, or '' when there are no runs. */

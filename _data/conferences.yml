@@ -1,5 +1,5 @@
 # Conferences to track (semiconductor, photonics and cryptography).
-# Refreshed monthly by automation/run-conferences.sh.
+# Refreshed monthly by automation/run.py (conferences).
 # Fields: name, domain (Semiconductor, Photonics or Cryptography), continent, location, dates,
 # start (YYYY-MM-DD for sorting), end (YYYY-MM-DD last day; omit when the dates are to be
 # announced), about, url.
@@ -128,6 +128,7 @@
   end: 2027-03-11
   about: "The largest global conference and exhibition for optical communications and networking professionals."
   url: "https://www.ofcconference.org/"
+  submission: "Abstracts and summaries October 20, 2026; demo zone November 17, 2026; postdeadline papers February 23, 2027"
 
 - name: "FPGA 2027: ACM/SIGDA International Symposium on Field-Programmable Gate Arrays (ISFPGA)"
   domain: Semiconductor
@@ -175,6 +176,7 @@
   end: 2027-07-14
   about: "The premier conference and exhibition on the design and automation of electronic systems, sponsored by ACM/SIGDA and IEEE/CEDA."
   url: "https://dac.com/2026/events/dac-2027"
+  submission: "Research abstracts November 11, 2026; research manuscripts November 18, 2026"
 
 - name: "VLSID 2027: 40th International Conference on VLSI Design and 26th International Conference on Embedded Systems"
   domain: Semiconductor
@@ -259,6 +261,7 @@
   end: 2027-03-24
   about: "One of the main computer architecture conferences, covering processor, memory and accelerator design."
   url: "https://conf.researchr.org/home/hpca-2027"
+  submission: "Abstracts July 24, 2026; full papers July 31, 2026"
 
 - name: "IRPS 2027: IEEE International Reliability Physics Symposium"
   domain: Semiconductor
@@ -355,6 +358,7 @@
   end: 2027-04-15
   about: "ACM conference at the intersection of computer architecture, programming languages and operating systems."
   url: "https://www.asplos-conference.org/asplos2027/"
+  submission: "Full papers April 15, 2026 and September 9, 2026"
 
 - name: "IOPC 2027: SBFoton International Optics and Photonics Conference"
   domain: Photonics
@@ -365,6 +369,7 @@
   end: 2027-04-14
   about: "Conference of the Brazilian Photonics Society (SBFoton), listed in the IEEE Photonics Society conference portfolio."
   url: "https://conference2027.sbfoton.org.br/"
+  submission: "Papers December 14, 2026 (extended from November 30, 2026); posters January 15, 2027"
 
 - name: "SiPhotonics 2027: IEEE Silicon Photonics Conference"
   domain: Photonics
@@ -492,6 +497,7 @@
   end: 2027-06-09
   about: "Flagship conference of the IEEE Circuits and Systems Society, covering circuit theory, design and systems."
   url: "https://2027.ieee-iscas.org/"
+  submission: "Papers October 26, 2026"
 
 - name: "Photonics North 2027"
   domain: Photonics
@@ -502,6 +508,7 @@
   end: 2027-06-11
   about: "Canada's main optics and photonics conference, held at the Rogers Centre Ottawa."
   url: "https://photonicsnorth.org/"
+  submission: "Extended abstracts January 20, 2027"
 
 - name: "2027 Symposium on VLSI Technology and Circuits"
   domain: Semiconductor
@@ -576,6 +583,7 @@
   end: 2027-07-09
   about: "European counterpart of the IEEE Symposium on Security and Privacy."
   url: "https://eurosp2027.ieee-security.org/"
+  submission: "Abstracts November 25, 2026; full papers December 2, 2026"
 
 - name: "Africacrypt 2027: 18th International Conference on Cryptology and Information Security"
   domain: Cryptography
@@ -618,6 +626,7 @@
   end: 2027-07-22
   about: "Optica congress of co-located topical meetings on integrated photonics, novel optical materials and related subjects."
   url: "https://www.optica.org/events/congress/advanced_photonics_congress/"
+  submission: "March 16, 2027"
 
 - name: "ISLPED 2027: ACM/IEEE International Symposium on Low Power Electronics and Design"
   domain: Semiconductor
@@ -672,6 +681,7 @@
   end: 2027-08-24
   about: "Industry symposium where processor, accelerator and system designers present new chips; held at Memorial Auditorium, Stanford University."
   url: "https://hotchips.org/"
+  submission: "March 23, 2027"
 
 - name: "SPIE Optics + Photonics 2027"
   domain: Photonics
@@ -702,6 +712,7 @@
   end: 2027-09-09
   about: "European conference on solid-state circuits and devices."
   url: "https://esserc2027.org/"
+  submission: "April 2, 2027"
 
 - name: "ITC 2027: IEEE International Test Conference"
   domain: Semiconductor
@@ -712,6 +723,7 @@
   end: 2027-10-15
   about: "IEEE conference on test, design for test and yield of integrated circuits and systems."
   url: "https://www.itctestweek.org/"
+  submission: "Titles and abstracts March 5, 2027"
 
 - name: "ECOC 2027: 53rd European Conference on Optical Communication"
   domain: Photonics
@@ -722,6 +734,7 @@
   end: 2027-10-14
   about: "Europe's main optical communications conference and exhibition."
   url: "https://www.ecoc2027.org/"
+  submission: "Regular and demo papers April 25, 2027"
 
 - name: "ACM CCS 2027: ACM Conference on Computer and Communications Security"
   domain: Cryptography

@@ -156,7 +156,10 @@ export function buildRoutes(dist: string, index: SiteIndex, root: string = resol
   for (const p of index.posts) {
     page(dist, `posts/${p.slug}`, stub(paperHref(p.slug, p.date === latest), { title: p.title, desc: p.desc, path: `posts/${p.slug}/` }));
   }
-  for (const t of index.tags) page(dist, `tags/${chirpySlug(t.tag)}`, stub(archiveTagHref(t.tag), { title: `Keyword: ${t.label}` }));
+  const label = new Map(index.tags.map((t) => [t.tag, t.label]));
+  for (const [name, tag] of [...Object.entries(index.tagAliases), ...index.tags.map((t) => [t.tag, t.tag])]) {
+    page(dist, `tags/${chirpySlug(name)}`, stub(archiveTagHref(tag), { title: `Keyword: ${label.get(tag) ?? tag}` }));
+  }
   for (const f of FIELDS) {
     const route = ROUTES.find((r) => r.page === f);
     if (route) page(dist, `categories/${chirpySlug(f)}`, stub(href(route.path), { title: route.title }));

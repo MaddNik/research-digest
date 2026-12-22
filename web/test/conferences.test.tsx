@@ -125,14 +125,13 @@ describe('monthGrid', () => {
 });
 
 describe('Conferences page', () => {
-  it('header: upcoming, countries and continents; NEXT UP from today', async () => {
+  it('header: upcoming, countries and continents', async () => {
     await open('/conferences/');
     const upcoming = index.confs.filter((c) => (c.end || c.start) >= TODAY).length;
     expect(upcoming).toBe(62);
     const countries = new Set(index.confs.map((c) => c.country)).size;
     const continents = new Set(index.confs.map((c) => c.continent)).size;
     expect(screen.getByText(`BROWSE / 62 UPCOMING / ${countries} COUNTRIES / ${continents} CONTINENTS`)).toBeTruthy();
-    expect(screen.getByText('NEXT UP')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Conferences');
   });
 
@@ -165,7 +164,7 @@ describe('Conferences page', () => {
     expect(barIds()).toEqual(['c:' + conf('IEDM 2026').name, 'c:' + conf('VLSID 2027').name]);
   });
 
-  it('clicking a bar opens the details strip with Add to calendar, which downloads <short name>.ics', async () => {
+  it('clicking a bar opens the event panel with its website and Add to calendar, which downloads <short name>.ics', async () => {
     await open('/conferences/');
     const created: Blob[] = [];
     const clicks: string[] = [];
@@ -176,18 +175,21 @@ describe('Conferences page', () => {
       clicks.push(this.download);
     });
     fireEvent.click(bars().find((b) => b.textContent === 'ASP-DAC 2027')!);
-    const strip = screen.getByRole('region', { name: 'Event details' });
+    const strip = screen.getByRole('dialog', { name: 'Event' });
+    expect(new URLSearchParams(window.location.search).get('event')).toBe('c:' + conf('ASP-DAC 2027').name);
+    expect(within(strip).getByRole('link', { name: 'Conference website' }).getAttribute('href')).toBe(conf('ASP-DAC 2027').url);
     expect(within(strip).getByText('ASP-DAC 2027: Asia and South Pacific Design Automation Conference')).toBeTruthy();
     fireEvent.click(within(strip).getByRole('button', { name: 'Add to calendar' }));
     expect(clicks).toEqual(['ASP-DAC 2027.ics']);
     expect(await created[0].text()).toContain('DTSTART;VALUE=DATE:20270125');
     expect(created[0].type).toBe('text/calendar;charset=utf-8');
-    fireEvent.click(within(strip).getByRole('button', { name: 'Close details' }));
-    expect(screen.queryByRole('region', { name: 'Event details' })).toBeNull();
+    fireEvent.click(within(strip).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(new URLSearchParams(window.location.search).has('event')).toBe(false);
     spy.mockRestore();
   });
 
-  it('panel and speakers: collapsible on the row and in the details strip, only when present', async () => {
+  it('panel and speakers: collapsible on the row only when present; the event panel shows them', async () => {
     await open('/conferences/');
     const pw = conf('SPIE Photonics West 2027');
     const row = rowOf(pw.name);
@@ -197,9 +199,17 @@ describe('Conferences page', () => {
     expect(within(row).getByRole('button', { name: 'Hide panel and speakers' }).getAttribute('aria-expanded')).toBe('true');
     expect(within(rowOf(conf('ASP-DAC 2027').name)).queryByRole('button', { name: 'Panel and speakers' })).toBeNull();
     fireEvent.click(bars().find((b) => b.textContent === 'SPIE Photonics West 2027')!);
-    const strip = screen.getByRole('region', { name: 'Event details' });
-    fireEvent.click(within(strip).getByRole('button', { name: 'Panel and speakers' }));
+    const strip = screen.getByRole('dialog', { name: 'Event' });
     expect(within(strip).getByText(pw.panel!)).toBeTruthy();
+  });
+
+  it('an ?event= link opens that event; an unknown one opens nothing', async () => {
+    const pkc = conf('PKC 2027');
+    await open('/conferences/?event=' + encodeURIComponent('c:' + pkc.name));
+    expect(within(screen.getByRole('dialog', { name: 'Event' })).getByText(pkc.name)).toBeTruthy();
+    cleanup();
+    await open('/conferences/?event=c%3Anope');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('By continent: a cell click narrows the list to that continent and month, and the view stays in the URL', async () => {

@@ -24,6 +24,8 @@ const LISTABLE = new Set(['Paper', 'Deep Summary', 'Tool']);
 interface EntryRowProps {
   entry: Entry;
   compact: boolean;
+  /** Show the whole description instead of its first two lines. */
+  fullDesc?: boolean;
   accent: string;
   lists: RtLists;
   onToggle: (list: ListName, item: RtToggle) => void;
@@ -31,8 +33,6 @@ interface EntryRowProps {
   onOpenPaper: (slug: string) => void;
   /** Page-specific actions after the kind's own (Add to calendar on conference rows). */
   extra?: ComponentChildren;
-  /** Adds a Close details button last (the conference calendar's details strip). */
-  onClose?: () => void;
 }
 
 /** 36 px square icon button of rows and the panel. */
@@ -66,7 +66,7 @@ function ActButton({ icon, label, on, accent, onClick, expanded }: { icon: IconN
   );
 }
 
-/** One-shot action (Add to calendar, Close details): a plain button, not a toggle. */
+/** One-shot action (Add to calendar): a plain button, not a toggle. */
 export function ActAction({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
   return (
     <button type="button" class="rt-o" aria-label={label} title={label} onClick={onClick} style={{ ...ACT_STYLE, border: '1px solid #2A2D33', color: '#8A909A' }}>
@@ -106,16 +106,19 @@ const TITLE_STYLE = {
   textDecoration: 'none',
 } as const;
 
+const TWO_LINES = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } as const;
+
 /** The one row every list shows, driven by Entry fields; actions follow the entry kind. */
-export function EntryRow({ entry: e, compact, accent, lists, onToggle, onOpenPaper, extra, onClose }: EntryRowProps) {
+export function EntryRow({ entry: e, compact, fullDesc, accent, lists, onToggle, onOpenPaper, extra }: EntryRowProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const tag = e.kind === 'Tag' ? e.id.slice(2) : '';
   const slug = e.kind === 'Paper' ? postSlug(e.url) : '';
+  const titleStyle = e.read ? { ...TITLE_STYLE, color: '#8A909A' } : TITLE_STYLE;
 
   let title: ComponentChildren;
   if (slug) {
     title = (
-      <button type="button" class="rt-title" onClick={() => onOpenPaper(slug)} style={TITLE_STYLE}>
+      <button type="button" class="rt-title" onClick={() => onOpenPaper(slug)} style={titleStyle}>
         {e.title}
       </button>
     );
@@ -170,8 +173,6 @@ export function EntryRow({ entry: e, compact, accent, lists, onToggle, onOpenPap
         onClick={() => setMoreOpen(!moreOpen)}
       />,
     );
-  if (onClose)
-    actions.push(<ActAction key="close" icon="close" label="Close details" onClick={onClose} />);
 
   return (
     <article
@@ -185,7 +186,7 @@ export function EntryRow({ entry: e, compact, accent, lists, onToggle, onOpenPap
       <div style={{ flex: '1 1 auto', minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: "'DM Mono', monospace", fontSize: '11px', letterSpacing: '0.12em', color: e.color }}>
           <span style={{ flex: '0 0 6px', width: '6px', height: '6px', borderRadius: '50%', background: e.color }} />
-          {e.kicker}
+          {e.kicker + (e.read ? ' / READ' : '')}
         </div>
         {title}
         {!compact && e.desc && (
@@ -196,17 +197,14 @@ export function EntryRow({ entry: e, compact, accent, lists, onToggle, onOpenPap
               lineHeight: 1.6,
               color: '#A9AEB6',
               fontWeight: 300,
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
+              ...(fullDesc ? {} : TWO_LINES),
             }}
           >
             {e.desc}
           </p>
         )}
         <div style={{ marginTop: '9px', fontFamily: "'DM Mono', monospace", fontSize: '12px', color: '#8A909A' }}>{e.meta}</div>
-        {!compact && e.chips.length > 0 && (
+        {e.chips.length > 0 && (
           <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
             {e.chips.map((c) => (
               <span key={c.k} style={{ padding: '4px 10px', border: '1px solid #2A2D33', borderRadius: '999px', fontSize: '11px', color: '#C4C8CE' }}>

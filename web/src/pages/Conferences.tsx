@@ -1,13 +1,12 @@
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { ConfMatrix } from '../components/conf/ConfMatrix';
 import { ConfMonths } from '../components/conf/ConfMonths';
+import { EventPanel } from '../components/conf/EventPanel';
 import { MonthGrid, monthEnd, monthKeys } from '../components/conf/MonthGrid';
-import { ActAction, EntryRow } from '../components/EntryRow';
+import { ActAction } from '../components/EntryRow';
 import { Icon, type IconName } from '../components/Icon';
 import { ListSection } from '../components/ListSection';
-import { openPaper } from '../components/PaperPanel';
 import { PageHeader } from '../components/PageHeader';
-import { useLists } from '../lib/bookmarks';
 import type { Entry } from '../lib/entries';
 import { downloadIcs } from '../lib/ics';
 import { PAGE_CONFIG, pageItems, type ListResult } from '../lib/listEngine';
@@ -15,7 +14,7 @@ import { useToday } from '../lib/today';
 import { PAGE_ACCENT } from '../lib/tokens';
 import type { Conference } from '../lib/types';
 import { useListState, useParam } from '../lib/urlState';
-import { isUpcoming, nextConferenceRows, type PageProps } from './common';
+import { isUpcoming, nextDeadlineRows, type PageProps } from './common';
 
 type View = 'grid' | 'months' | 'matrix';
 const VIEW_KEYS: readonly View[] = ['grid', 'months', 'matrix'];
@@ -47,9 +46,11 @@ export function Conferences({ data }: PageProps) {
   const [query, update] = state;
   const [view, setView] = useParam<View>('view', VIEW_KEYS, 'grid');
   const [month, setMonth] = useState('');
-  const [selected, setSelected] = useState('');
-  const [lists, toggle] = useLists();
-  const byId = new Map<string, Conference>(data.confs.map((c) => ['c:' + c.name, c]));
+  const byId = useMemo(() => new Map<string, Conference>(data.confs.map((c) => ['c:' + c.name, c])), [data]);
+  const ids = useMemo(() => [...byId.keys()], [byId]);
+  // The open event, in ?event=, so back closes it and a link opens it.
+  const [selected, setSelected] = useParam<string>('event', ids, '');
+  const openConf = byId.get(selected);
   const isTba = (e: Entry) => !!byId.get(e.id)?.tba;
 
   const upcoming = data.confs.filter((c) => isUpcoming(c, today)).length;
@@ -65,7 +66,6 @@ export function Conferences({ data }: PageProps) {
   /** A month click lists only that month (and continent, from the matrix). */
   const pickMonth = (k: string, cont?: string) => {
     setMonth('');
-    setSelected('');
     update({ pre: '', from: k + '-01', to: monthEnd(k), ...(cont ? { pills: { ...query.pills, cont } } : {}) });
   };
 
@@ -74,7 +74,6 @@ export function Conferences({ data }: PageProps) {
     const months = monthKeys(events).length;
     const fixed = events.filter((e) => !isTba(e));
     const cur = month || firstMonth(fixed, today, r.window.from);
-    const sel = fixed.find((e) => e.id === selected);
     const w = r.window;
     const picked = w.from && w.to && w.from.slice(0, 7) === w.to.slice(0, 7) ? w.from.slice(0, 7) : '';
     return (
@@ -121,29 +120,10 @@ export function Conferences({ data }: PageProps) {
             month={cur}
             today={today}
             accent={accent}
-            selected={sel ? sel.id : ''}
-            onMonth={(m) => {
-              setMonth(m);
-              setSelected('');
-            }}
+            selected={selected}
+            onMonth={setMonth}
             onSelect={setSelected}
-          >
-            {sel && (
-              <div role="region" aria-label="Event details" style={{ padding: '2px 16px', background: '#121316', borderTop: '1px solid #2A2D33' }}>
-                <EntryRow
-                  key={sel.id}
-                  entry={sel}
-                  compact={false}
-                  accent={accent}
-                  lists={lists}
-                  onToggle={toggle}
-                  onOpenPaper={openPaper}
-                  extra={calendarAction(sel)}
-                  onClose={() => setSelected('')}
-                />
-              </div>
-            )}
-          </MonthGrid>
+          />
         )}
       </>
     );
@@ -156,8 +136,8 @@ export function Conferences({ data }: PageProps) {
         h1a="Conferences"
         h1b=""
         lede={LEDE}
-        sideLabel="NEXT UP"
-        side={nextConferenceRows(data.confs, today, accent)}
+        sideLabel="NEXT DEADLINES"
+        side={nextDeadlineRows(data.confs, today, accent)}
         accent={accent}
       />
       <ListSection
@@ -174,6 +154,7 @@ export function Conferences({ data }: PageProps) {
         extra={calendar}
         rowActions={calendarAction}
       />
+      {openConf && <EventPanel conf={openConf} today={today} onClose={() => setSelected('')} />}
     </>
   );
 }

@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import matter from 'gray-matter';
+import { parse as parseYaml } from 'yaml';
 import { BASE } from '../../src/lib/base';
 import { FIELDS, type Field } from '../../src/lib/tokens';
 import type { Post, Run } from '../../src/lib/types';
@@ -16,13 +17,28 @@ export interface PostSource {
   renamedFrom?: string;
 }
 
+/** A flat YAML map of _data as strings; {} when the file is missing. */
+export function readStringMap(root: string, name: string): Record<string, string> {
+  const file = join(root, '_data', name);
+  if (!existsSync(file)) return {};
+  return Object.fromEntries(Object.entries(parseYaml(readFileSync(file, 'utf8')) ?? {}).map(([k, v]) => [k, String(v)]));
+}
+
+/** Keyword variant to merged tag. Throws on a tag that is itself a variant, since merging is a single step. */
+export function readTagAliases(root: string): Record<string, string> {
+  const aliases = readStringMap(root, 'tag_aliases.yml');
+  const chained = Object.values(aliases).find((tag) => tag in aliases);
+  if (chained) throw new Error(`tag_aliases.yml: "${chained}" is both a variant and a merged tag`);
+  return aliases;
+}
+
 function requireString(data: Record<string, unknown>, key: string, file: string): string {
   const v = data[key];
   if (typeof v !== 'string' || !v.trim()) throw new Error(`${file}: missing front matter "${key}"`);
   return v;
 }
 
-function parsePost(file: string, text: string): PostSource {
+function parsePost(file: string, text: string, aliases: Record<string, string>): PostSource {
   const m = NAME.exec(file);
   if (!m) throw new Error(`${file}: file name must be YYYY-MM-DD-<slug>.md`);
   const [, date, slug] = m;
@@ -43,10 +59,11 @@ function parsePost(file: string, text: string): PostSource {
       title: requireString(data, 'title', file),
       date,
       field: field as Field,
-      tags,
+      tags: [...new Set<string>(tags.map((t) => aliases[t] ?? t))],
       link: checkLink(requireString(data, 'link', file), file, 'front matter "link"', false),
       byline: requireString(data, 'byline', file),
       desc: requireString(data, 'description', file),
+      ...(data.pick ? { pick: requireString(data, 'pick', file) } : {}),
     },
     body: content.trim(),
   };
@@ -58,9 +75,10 @@ function parsePost(file: string, text: string): PostSource {
  */
 export function readPostSources(root: string): PostSource[] {
   const dir = join(root, '_posts');
+  const aliases = readTagAliases(root);
   const sources = readdirSync(dir)
     .filter((f) => f.endsWith('.md'))
-    .map((f) => parsePost(f, readFileSync(join(dir, f), 'utf8')))
+    .map((f) => parsePost(f, readFileSync(join(dir, f), 'utf8'), aliases))
     .sort((a, b) => b.post.date.localeCompare(a.post.date) || a.post.slug.localeCompare(b.post.slug));
   const seen = new Set<string>();
   for (const s of sources) {

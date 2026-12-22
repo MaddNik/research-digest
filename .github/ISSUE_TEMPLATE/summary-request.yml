@@ -6,12 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        Request a deep summary. The poller picks this up during the next weekday run window and publishes it to the Deep Summaries section. You will get a comment with the link when it is done.
+        Request a deep summary of an arXiv or IACR ePrint paper. It starts at once for requests by the repository owner; a comment with the link closes this issue when it is done.
   - type: input
     id: source-url
     attributes:
       label: Source URL
-      description: arXiv abs URL, IACR ePrint URL, DOI, or other source link.
+      description: arXiv or IACR ePrint link.
       placeholder: https://arxiv.org/abs/2606.15093
     validations:
       required: true

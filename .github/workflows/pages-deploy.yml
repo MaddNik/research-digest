@@ -61,6 +61,9 @@ jobs:
         run: npm test
         working-directory: web
 
+      - name: Test the content jobs
+        run: python3 -m unittest discover -s automation/tests
+
       - name: Build site
         run: npm run build
         working-directory: web

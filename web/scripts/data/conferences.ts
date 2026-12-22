@@ -31,6 +31,7 @@ const MONTHS = [
 ];
 const RANGE = /^(\w+) (\d{1,2}) to (?:(\w+) )?(\d{1,2}), (\d{4})/;
 const SINGLE = /^(\w+) (\d{1,2}), (\d{4})/;
+const EVERY_DATE = new RegExp(`(${MONTHS.join('|')}) (\\d{1,2}), (\\d{4})`, 'g');
 const TBA = /to be announced|\bTBA\b|\bTBD\b/i;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -48,6 +49,12 @@ export function endOf(dates: string): string | undefined {
   const s = SINGLE.exec(dates);
   if (s) return iso(s[3], s[1], s[2]);
   return undefined;
+}
+
+/** Days named in a deadline text, earliest first; a date a deadline was extended from is not one. */
+export function deadlinesIn(text: string): string[] {
+  const days = [...text.replace(/extended from [^)]*/g, '').matchAll(EVERY_DATE)].map((m) => iso(m[3], m[1], m[2])!);
+  return [...new Set(days)].sort();
 }
 
 /** Country = last comma part of the location. */
@@ -128,7 +135,7 @@ export function mergeConferences(existing: RawConference[], additions: RawConfer
 }
 
 export const CONFERENCES_HEADER = `# Conferences to track (semiconductor, photonics and cryptography).
-# Refreshed monthly by automation/run-conferences.sh.
+# Refreshed monthly by automation/run.py (conferences).
 # Fields: name, domain (Semiconductor, Photonics or Cryptography), continent, location, dates,
 # start (YYYY-MM-DD for sorting), end (YYYY-MM-DD last day; omit when the dates are to be
 # announced), about, url.
@@ -190,6 +197,7 @@ export function toConference(c: RawConference, label: string): Conference {
     start: c.start,
     about: c.about ?? '',
     url: checkLink(c.url ?? '', who, 'url', true),
+    deadlines: deadlinesIn(c.submission ?? ''),
     tba: end === undefined,
   };
   if (end) conf.end = end;

@@ -32,7 +32,7 @@ describe('real repo posts and runs', () => {
     expect(p!.date).toBe('2026-12-11');
     expect(p!.url).toBe(`/research-digest/posts/${p!.slug}/`);
     expect(p!.field).toBe('PQC');
-    expect(p!.tags).toEqual(['oblivious-prf', 'ml-kem', 'garbled-circuits', 'oblivious-transfer']);
+    expect(p!.tags).toEqual(['oprf', 'ml-kem', 'garbled-circuits', 'oblivious-transfer']);
     expect(p!.link).toBe('https://eprint.iacr.org/2026/3223');
     expect(p!.desc.startsWith('AESOP is an actively secure')).toBe(true);
   });

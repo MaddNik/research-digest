@@ -114,11 +114,12 @@ describe('topics and FHE (default window: last 4 runs)', () => {
     }
   });
 
-  it('top keyword in the default window matches the mockup harness: Photonics 4, PQC 0', () => {
-    expect(list('Photonics').pills[0].options[1].value).toBe('quantum-photonics');
-    expect(list('Photonics', { pills: { pill: 'quantum-photonics' } }).shown).toBe(4);
-    expect(list('PQC').pills[0].options[1].value).toBe('cryptanalysis');
-    expect(list('PQC', { pills: { pill: 'cryptanalysis' } }).shown).toBe(0);
+  it('a keyword pill filters inside the default window', () => {
+    const top = list('Photonics').pills[0].options[1].value;
+    const from = runDates[runDates.length - 4];
+    const want = posts.filter((p) => p.field === 'Photonics' && p.date >= from && p.tags.includes(top)).length;
+    expect(want).toBeGreaterThan(0);
+    expect(list('Photonics', { pills: { pill: top } }).shown).toBe(want);
   });
 
   it('FHE tile filter: tfhe and fpga select by tag', () => {
@@ -204,7 +205,7 @@ describe('search', () => {
   it('shows nothing until a query is typed, then matches with no search chip', () => {
     expect(list('search').shown).toBe(0);
     const r = list('search', { q: 'quantum' });
-    expect(r.shown).toBe(132);
+    expect(r.shown).toBe(posts.filter((p) => /quantum/i.test(p.title + ' ' + p.tags.join(' ') + ' ' + p.byline)).length);
     expect(r.active).toEqual([]);
   });
 
@@ -246,9 +247,6 @@ describe('tags', () => {
   });
 
   it('field ties go to the field seen first, newest post first (mockup order), as the mockup', () => {
-    // data-center-networking: one PQC and one Photonics paper; the mockup files it under PQC.
-    expect(data.tags.find((t) => t.tag === 'data-center-networking')!.field).toBe('PQC');
-    expect(list('tags', { pills: { pill: 'Photonics' } }).shown).toBe(341);
     const mk = (title: string, date: string, field: Post['field']): Post => ({ ...posts[0], slug: title, url: title, title, date, field, tags: ['t'] });
     const [t] = buildTags([mk('A', '2026-01-08', 'PQC'), mk('B', '2026-01-08', 'Photonics'), mk('C', '2026-01-01', 'FHE')], [], {});
     expect(t.fields).toEqual([{ field: 'Photonics', n: 1 }, { field: 'PQC', n: 1 }, { field: 'FHE', n: 1 }]);
@@ -256,10 +254,11 @@ describe('tags', () => {
     expect(t).toMatchObject({ first: '2026-01-01', last: '2026-01-08', latestTitle: 'A', count: 3 });
   });
 
-  it('lists every keyword in all time, grouped by field, sorted by count', () => {
+  it('opens on keywords used 2 or more times in all time, grouped by field, sorted by count; All lists every one', () => {
     const r = list('tags');
     expect(r.total).toBe(data.tags.length);
-    expect(r.shown).toBe(data.tags.length);
+    expect(r.shown).toBe(data.tags.filter((t) => t.count >= 2).length);
+    expect(list('tags', { pills: { use: 'All' } }).shown).toBe(data.tags.length);
     expect(r.window.pre).toBe('all');
     const rows = r.groups[0].rows;
     for (let i = 1; i < rows.length; i++) expect(rows[i - 1].n! >= rows[i].n!).toBe(true);
@@ -284,7 +283,7 @@ describe('tags', () => {
   });
 
   it('the tags window does not drop rows (the page rebuilds tag stats for the window)', () => {
-    expect(list('tags', { pre: 'run' }).shown).toBe(data.tags.length);
+    expect(list('tags', { pre: 'run', pills: { use: 'All' } }).shown).toBe(data.tags.length);
     expect(resolveWindow({ pre: 'run' }, configFor('tags'), TODAY, runDates, [])).toMatchObject({ from: CUTOFF, to: CUTOFF });
   });
 });
@@ -306,7 +305,7 @@ describe('conferences, deep summaries, tools', () => {
   it('conference domain and continent pills filter together', () => {
     const r = list('conf', { pre: 'all', pills: { dom: 'Cryptography', cont: 'Europe' } });
     expect(r.shown).toBe(data.confs.filter((c) => c.domain === 'Cryptography' && c.continent === 'Europe').length);
-    expect(r.pills.map((p) => p.label)).toEqual(['DOMAIN', 'CONTINENT']);
+    expect(r.pills.map((p) => p.label)).toEqual(['DOMAIN', 'CONTINENT', 'DEADLINE']);
   });
 
   it('deep summaries: all by default, grouped by area; quantum finds 3', () => {

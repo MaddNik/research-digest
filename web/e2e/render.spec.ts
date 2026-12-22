@@ -70,9 +70,9 @@ for (const w of WIDTHS) {
           expect(broken).toEqual([]);
         }
         const o = await overflow(page);
-        // The current page's rail item is on screen (phones: the bottom bar scrolls sideways to it).
+        // The current page's rail item, or the menu holding it, is on screen.
         const item = await page.evaluate(() => {
-          const a = document.querySelector('.rt-rail [aria-current="page"]');
+          const a = document.querySelector('.rt-rail [aria-current]');
           if (!a) return null;
           const r = a.getBoundingClientRect();
           return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, vw: window.innerWidth, vh: window.innerHeight };
@@ -88,6 +88,41 @@ for (const w of WIDTHS) {
         expect(errors).toEqual([]);
       });
     }
+
+    if (w.name === 'phone')
+      for (const name of ['Topics', 'More'])
+        test(`the ${name} menu opens above the bar, on screen`, async ({ page }) => {
+          await page.goto(`${BASE}/`);
+          await settle(page);
+          const button = page.getByRole('button', { name });
+          await button.click();
+          const menu = (await page.getByRole('group', { name }).boundingBox())!;
+          const bar = (await button.boundingBox())!;
+          expect(menu.x).toBeGreaterThanOrEqual(0);
+          expect(menu.x + menu.width).toBeLessThanOrEqual(w.width);
+          expect(menu.y).toBeGreaterThan(0);
+          expect(menu.y + menu.height).toBeLessThanOrEqual(bar.y + 1);
+          await page.screenshot({ path: `${SCREENS}menu-${name.toLowerCase()}-${w.width}.png` });
+        });
+
+    test('a calendar entry opens its event on screen; back closes it', async ({ page }) => {
+      const errors = watchErrors(page);
+      await page.goto(`${BASE}/conferences/`);
+      await settle(page);
+      const bar = page.locator('[data-bar]').first();
+      const id = (await bar.getAttribute('data-bar'))!.slice(2);
+      await bar.click();
+      const dialog = page.getByRole('dialog', { name: 'Event' });
+      await expect(dialog.getByRole('heading', { name: id })).toBeInViewport();
+      await expect(dialog.getByRole('link', { name: 'Conference website' })).toBeInViewport();
+      const o = await overflow(page);
+      expect(o.scrollWidth).toBeLessThanOrEqual(o.innerWidth);
+      await page.screenshot({ path: `${SCREENS}conf-event-${w.width}.png` });
+      await page.goBack();
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
+      expect(errors).toEqual([]);
+    });
 
     test(`old /posts/<slug>/ stub redirects to the paper panel`, async ({ page }) => {
       const errors = watchErrors(page);

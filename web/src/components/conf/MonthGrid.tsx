@@ -3,7 +3,6 @@
  * `monthGrid` is the mockup's monthGrid (scratchpad/template_main.html) as a pure function, without the run
  * hook; `MonthGrid` draws it, with the bars placed by calc(left / width) as the mockup does.
  */
-import type { ComponentChildren } from 'preact';
 import { MONTHS, isoMs, shiftDays } from '../../lib/dates';
 import type { Entry } from '../../lib/entries';
 import { Icon } from '../Icon';
@@ -118,15 +117,13 @@ interface MonthGridProps {
   month: string;
   today: string;
   accent: string;
-  /** Id of the event whose details are open, else ''. */
+  /** Id of the event whose panel is open, else ''. */
   selected: string;
   onMonth: (month: string) => void;
   onSelect: (id: string) => void;
-  /** The details strip of the selected event. */
-  children?: ComponentChildren;
 }
 
-export function MonthGrid({ events, month, today, accent, selected, onMonth, onSelect, children }: MonthGridProps) {
+export function MonthGrid({ events, month, today, accent, selected, onMonth, onSelect }: MonthGridProps) {
   const g = monthGrid(events, month, today);
   return (
     <div role="region" aria-label="Calendar" style={{ marginTop: '14px', border: '1px solid #1E2024', borderRadius: '12px', overflow: 'hidden' }}>
@@ -192,9 +189,9 @@ export function MonthGrid({ events, month, today, accent, selected, onMonth, onS
                 key={b.entry.id}
                 type="button"
                 data-bar={b.entry.id}
-                aria-pressed={on}
+                aria-haspopup="dialog"
                 title={b.entry.title + ', ' + b.entry.meta}
-                onClick={() => onSelect(on ? '' : b.entry.id)}
+                onClick={() => onSelect(b.entry.id)}
                 style={{
                   position: 'absolute',
                   left: `calc(${b.col} * 100% / 7 + ${l}px)`,
@@ -225,7 +222,6 @@ export function MonthGrid({ events, month, today, accent, selected, onMonth, onS
           })}
         </div>
       ))}
-      {children}
     </div>
   );
 }

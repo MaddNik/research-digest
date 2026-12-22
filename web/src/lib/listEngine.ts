@@ -4,7 +4,7 @@
  * `today` and the run dates are passed in wherever a default depends on them.
  */
 import { fmtDay, monthLabel, shiftDays } from './dates';
-import { confEntry, paperEntry, resEntry, searchText, sumEntry, tagEntry, toolEntry, type Entry } from './entries';
+import { DUE_OPEN, confEntry, paperEntry, resEntry, searchText, sumEntry, tagEntry, toolEntry, type Entry } from './entries';
 import { FIELDS, FIELD_LABEL, FIELD_SHORT, type Field } from './tokens';
 import { SUMMARY_GROUPS, type SiteIndex } from './types';
 
@@ -140,6 +140,7 @@ export const SORTS: Record<string, [string, (a: Entry, b: Entry) => number]> = {
   field: ['Field', byField],
   date: ['Soonest first', byOld],
   datedesc: ['Latest first', byNew],
+  due: ['Deadline', (a, b) => cmp(a.due ?? '9', b.due ?? '9') || byOld(a, b)],
   count: ['Most papers', (a, b) => num(b.n) - num(a.n) || byTitle(a, b)],
   rise: ['Rising', (a, b) => num(b.rise) - num(a.rise) || num(b.n) - num(a.n)],
   recent: ['Recently used', byNew],
@@ -193,6 +194,9 @@ const distinct = (entryKey: string, sorted = false) => (items: Entry[]) => {
 
 const fieldPill: PillDef = { label: 'FIELD', key: 'pill', entryKey: 'field', values: () => ['All', ...FIELDS], fieldLabels: true };
 
+/** Papers not opened yet; resources count as unread. */
+const readPill: PillDef = { label: 'STATUS', key: 'read', values: () => ['All', 'Unread'], counts: false, test: (e) => !e.read };
+
 const topicKeywords = (items: Entry[]) => {
   const c = countBy(items, 'tags');
   const top = Object.keys(c)
@@ -204,6 +208,7 @@ const topicKeywords = (items: Entry[]) => {
 
 const SUM_AREAS = ['All', ...SUMMARY_GROUPS];
 const USE_ALL = 'All';
+const USE_TWO = 'Used 2 or more times';
 const USE_FIVE = 'Used 5 or more times';
 const USE_RECENT = 'Used in the last 4 runs';
 
@@ -215,31 +220,32 @@ export const PAGE_CONFIG: Record<ListPage, ListConfig> = {
     ...UNDATED,
     sorts: sorts('field', 'title'),
     groups: groups('field', 'none'),
-    pillDefs: [fieldPill],
+    pillDefs: [fieldPill, readPill],
     defaults: { sort: 'field', group: 'field', dens: 'comfy' },
   },
   topic: {
     ...DATED,
     sorts: sorts('new', 'old', 'title'),
     groups: groups('month', 'run', 'none'),
-    pillDefs: [{ label: 'KEYWORD', key: 'pill', entryKey: 'tags', values: topicKeywords }],
+    pillDefs: [{ label: 'KEYWORD', key: 'pill', entryKey: 'tags', values: topicKeywords }, readPill],
     defaults: { sort: 'new', group: 'month', pre: 'last4', dens: 'compact' },
   },
   FHE: {
     ...DATED,
     sorts: sorts('new', 'old', 'title'),
     groups: groups('type', 'month', 'none'),
-    pillDefs: [{ label: 'TYPE', key: 'pill', entryKey: 'type', values: () => ['All', 'Paper', 'Resource'] }],
+    pillDefs: [{ label: 'TYPE', key: 'pill', entryKey: 'type', values: () => ['All', 'Paper', 'Resource'] }, readPill],
     defaults: { sort: 'new', group: 'type', pre: 'last4', dens: 'compact' },
   },
   conf: {
     ...DATED,
     presets: 'conf',
-    sorts: sorts('date', 'datedesc', 'title'),
+    sorts: sorts('date', 'due', 'datedesc', 'title'),
     groups: groups('month', 'continent', 'country', 'domain', 'none'),
     pillDefs: [
       { label: 'DOMAIN', key: 'dom', entryKey: 'domain', values: distinct('domain', true) },
       { label: 'CONTINENT', key: 'cont', entryKey: 'continent', values: distinct('continent', true) },
+      { label: 'DEADLINE', key: 'due', entryKey: 'due', values: () => ['All', DUE_OPEN] },
     ],
     defaults: { sort: 'date', group: 'month', pre: 'upcoming', dens: 'comfy' },
   },
@@ -270,12 +276,12 @@ export const PAGE_CONFIG: Record<ListPage, ListConfig> = {
       {
         label: 'USE',
         key: 'use',
-        values: () => [USE_ALL, USE_FIVE, USE_RECENT],
+        values: () => [USE_ALL, USE_TWO, USE_FIVE, USE_RECENT],
         counts: false,
-        test: (e, v) => (v === USE_FIVE ? num(e.n) >= 5 : num(e.recent) > 0),
+        test: (e, v) => (v === USE_RECENT ? num(e.recent) > 0 : num(e.n) >= (v === USE_FIVE ? 5 : 2)),
       },
     ],
-    defaults: { sort: 'count', group: 'field', pre: 'all', dens: 'compact' },
+    defaults: { sort: 'count', group: 'field', pre: 'all', dens: 'compact', pills: { use: USE_TWO } },
   },
   archive: {
     ...DATED,
@@ -283,6 +289,7 @@ export const PAGE_CONFIG: Record<ListPage, ListConfig> = {
     groups: groups('month', 'run', 'field', 'none'),
     pillDefs: [
       fieldPill,
+      readPill,
       { label: 'KEYWORD', key: 'tag', entryKey: 'tags', hidden: true, chip: (v, labels) => 'Keyword: ' + (labels[v] ?? v.replace(/-/g, ' ')) },
     ],
     defaults: { sort: 'new', group: 'month', pre: 'last4', dens: 'compact' },
@@ -293,7 +300,7 @@ export const PAGE_CONFIG: Record<ListPage, ListConfig> = {
     needsQuery: true,
     sorts: sorts('new', 'old', 'title', 'field'),
     groups: groups('field', 'month', 'none'),
-    pillDefs: [fieldPill],
+    pillDefs: [fieldPill, readPill],
     defaults: { sort: 'new', group: 'field', pre: 'all', dens: 'compact' },
   },
   saved: {

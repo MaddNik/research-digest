@@ -25,6 +25,9 @@ export function shiftDays(iso: string, n: number): string {
   return new Date(isoMs(iso) + n * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** `iso` when it is a Friday, else the next one. */
+export const fridayFrom = (iso: string) => shiftDays(iso, (12 - new Date(isoMs(iso)).getUTCDay()) % 7);
+
 /** Whole days from `from` to `to` (negative when `to` is earlier). */
 export function daysBetween(from: string, to: string): number {
   return Math.round((isoMs(to) - isoMs(from)) / DAY_MS);

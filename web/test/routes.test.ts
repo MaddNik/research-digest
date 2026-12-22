@@ -79,7 +79,9 @@ describe('build-routes on a built dist', () => {
   it('maps every tag to the archive filtered to it, at the Chirpy tag path', () => {
     expect(chirpySlug('tls-1.3')).toBe('tls-1-3');
     for (const t of built.tags) expect(stubTarget(`tags/${chirpySlug(t.tag)}/index.html`)).toBe(archiveTagHref(t.tag));
-    expect(readdirSync(join(DIST, 'tags')).filter((d) => d !== 'index.html').length).toBe(built.tags.length);
+    for (const [variant, tag] of Object.entries(built.tagAliases)) expect(stubTarget(`tags/${chirpySlug(variant)}/index.html`)).toBe(archiveTagHref(tag));
+    const paths = new Set([...built.tags.map((t) => t.tag), ...Object.keys(built.tagAliases)].map(chirpySlug));
+    expect(readdirSync(join(DIST, 'tags')).filter((d) => d !== 'index.html').length).toBe(paths.size);
   });
 
   it('maps every category to its topic page and every old page<N> to the archive', () => {

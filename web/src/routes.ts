@@ -115,32 +115,34 @@ export interface NavItem {
   /** Full href; `external` items are full page loads, not router links. */
   href: string;
   external?: boolean;
+  /** Where phones show it: in the bottom bar, or in its Topics or More menu. */
+  phone: 'bar' | 'topics' | 'more';
 }
 export type NavEntry = { head: string } | NavItem;
 
-const item = (key: PageKey, short: string, label: string, icon: IconName, path: string): NavItem => ({
-  key, short, label, icon, color: PAGE_ACCENT[key], href: href(path),
+const item = (key: PageKey, short: string, label: string, icon: IconName, path: string, phone: NavItem['phone'] = 'more'): NavItem => ({
+  key, short, label, icon, phone, color: PAGE_ACCENT[key], href: href(path),
 });
 
 /** Rail entries, in the mockup's NAV order. */
 export const NAV: NavEntry[] = [
   { head: 'TOPICS' },
-  item('home', 'Home', 'Home', 'home', '/'),
-  item('Photonics', 'Photon', FIELD_LABEL.Photonics, 'waves', '/photonics/'),
-  item('PQC', 'PQC', FIELD_LABEL.PQC, 'shield_lock', '/pqc/'),
-  item('FHE', 'FHE', FIELD_LABEL.FHE, 'enhanced_encryption', '/fhe/'),
-  item('Cryptography', 'Crypto', FIELD_LABEL.Cryptography, 'key', '/cryptography/'),
-  item('Hardware Security', 'HW Sec', FIELD_LABEL['Hardware Security'], 'memory', '/hardware-security/'),
+  item('home', 'Home', 'Home', 'home', '/', 'bar'),
+  item('Photonics', 'Photon', FIELD_LABEL.Photonics, 'waves', '/photonics/', 'topics'),
+  item('PQC', 'PQC', FIELD_LABEL.PQC, 'shield_lock', '/pqc/', 'topics'),
+  item('FHE', 'FHE', FIELD_LABEL.FHE, 'enhanced_encryption', '/fhe/', 'topics'),
+  item('Cryptography', 'Crypto', FIELD_LABEL.Cryptography, 'key', '/cryptography/', 'topics'),
+  item('Hardware Security', 'HW Sec', FIELD_LABEL['Hardware Security'], 'memory', '/hardware-security/', 'topics'),
   { head: 'BROWSE' },
   item('stats', 'Charts', 'Analytics', 'monitoring', '/analytics/'),
-  item('conf', 'Events', 'Conferences', 'event', '/conferences/'),
+  item('conf', 'Events', 'Conferences', 'event', '/conferences/', 'bar'),
   item('sum', 'Deep', 'Deep summaries', 'description', '/summaries/'),
   item('tools', 'Tools', 'Open source tools', 'build', '/resources/'),
   item('tags', 'Tags', 'Tags', 'sell', '/tags/'),
   item('archive', 'Archive', 'Archive', 'inventory_2', '/archives/'),
   { head: 'YOU' },
-  item('saved', 'Mine', 'My research', 'bookmarks', '/my-research/'),
-  item('search', 'Search', 'Search', 'search', '/search/'),
+  item('saved', 'Saved', 'My research', 'bookmarks', '/my-research/', 'bar'),
+  item('search', 'Search', 'Search', 'search', '/search/', 'bar'),
   item('about', 'About', 'About', 'info', '/about/'),
   { ...item('vault', 'Vault', 'Vault', 'lock', '/vault/'), external: true },
 ];

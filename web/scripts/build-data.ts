@@ -1,20 +1,14 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
-import { parse as parseYaml } from 'yaml';
 import type { SiteIndex } from '../src/lib/types';
 import { readConferences } from './data/conferences';
-import { buildRuns, buildTags, readPostSources } from './data/posts';
+import { buildRuns, buildTags, readPostSources, readStringMap, readTagAliases } from './data/posts';
 import { readTfhe, readTools } from './data/resources';
 import { parseSummary, readSummaries, summaryHtml, type MathStats } from './data/summaries';
 
-export function readTagNames(root: string): Record<string, string> {
-  const file = join(root, '_data', 'tag_names.yml');
-  if (!existsSync(file)) return {};
-  const data = parseYaml(readFileSync(file, 'utf8')) ?? {};
-  return Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)]));
-}
+export const readTagNames = (root: string) => readStringMap(root, 'tag_names.yml');
 
 export interface BuildResult {
   index: SiteIndex;
@@ -33,6 +27,7 @@ export function buildData(root: string, out: string): BuildResult {
     posts,
     runs,
     tags: buildTags(posts, runs, readTagNames(root)),
+    tagAliases: readTagAliases(root),
     confs: readConferences(root),
     sums: readSummaries(root),
     tools: readTools(root),

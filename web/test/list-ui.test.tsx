@@ -67,7 +67,7 @@ const sums: Summary[] = [
   sum('repo-sum', 'https://github.com/zama-ai/concrete'),
 ];
 
-const index: SiteIndex = { posts, runs, tags: [], confs: [], sums, tools: [], tfhe: [], builtAt: '2026-12-21T00:00:00Z' };
+const index: SiteIndex = { posts, runs, tags: [], tagAliases: {}, confs: [], sums, tools: [], tfhe: [], builtAt: '2026-12-21T00:00:00Z' };
 
 const SENT1 = 'The authors build a lattice scheme that resists side channels in hardware and software alike. ';
 const LONG = Array.from({ length: 8 }, (_, i) => `Sentence ${i + 1}. ${SENT1}`).join('');

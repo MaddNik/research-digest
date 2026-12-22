@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { configFor, type ListPage, type ListQuery } from './listEngine';
 import type { Field } from './tokens';
 import { isRealDate } from './dates';
+import { isPhone } from './phone';
 import { NAV_EVENT } from '../routes';
 
 const PRESET = /^[A-Za-z0-9_-]*$/;
@@ -40,7 +41,7 @@ function decKey(k: string): string | null {
   }
 }
 
-/** The page default as a full ListQuery. */
+/** The page default as a full ListQuery; phones start with compact rows on every page. */
 export function defaultQuery(page: ListPage | Field): ListQuery {
   const d = configFor(page).defaults;
   return {
@@ -53,7 +54,7 @@ export function defaultQuery(page: ListPage | Field): ListQuery {
     to: d.to ?? '',
     pg: { ...d.pg },
     shut: { ...d.shut },
-    dens: d.dens ?? 'comfy',
+    dens: isPhone() ? 'compact' : (d.dens ?? 'comfy'),
   };
 }
 

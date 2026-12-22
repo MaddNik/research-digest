@@ -5,8 +5,8 @@ import { dayYear, firstRun, type PageProps } from './common';
 
 const PIPELINE = [
   { n: '01', t: 'Friday, 12:00', d: 'A scheduled run starts the weekly search across the five fields.' },
-  { n: '02', t: 'Collect', d: 'New papers are gathered from arXiv, IACR ePrint and journals.' },
-  { n: '03', t: 'Verify', d: 'Each summary is checked against the paper before it is written up.' },
+  { n: '02', t: 'Collect', d: 'New papers are gathered from arXiv and IACR ePrint.' },
+  { n: '03', t: 'Verify', d: 'Title, authors, link and date come from the archive itself; summaries use only the abstract.' },
   { n: '04', t: 'Write', d: 'One post per paper: a short card summary and a longer write-up, tagged by field and keyword.' },
   { n: '05', t: 'Publish', d: 'The site rebuilds and the run appears on the home page.' },
 ];

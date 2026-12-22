@@ -43,6 +43,10 @@ export interface Entry {
   docs?: string;
   /** Extra lines behind "Panel and speakers". */
   more: string[];
+  /** Papers only: opened before in this browser. */
+  read?: boolean;
+  /** Conferences only: the next paper deadline, YYYY-MM-DD, when one is still open. */
+  due?: string;
   /** Tags only: papers carrying the tag, recent uses, and recent minus the 4 runs before. */
   n?: number;
   recent?: number;
@@ -50,6 +54,8 @@ export interface Entry {
 }
 
 const GREY = COLOR.textSecondary;
+/** Value of the conference DEADLINE pill. */
+export const DUE_OPEN = 'Open';
 const TOOL_COLOR = PAGE_ACCENT.tools;
 const RESOURCE_COLOR = PAGE_ACCENT.tags;
 
@@ -91,6 +97,9 @@ export function paperEntry(p: Post): Entry {
   };
 }
 
+/** The first paper deadline not over by `today`. */
+export const nextDeadline = (c: Conference, today: string) => c.deadlines.find((d) => d >= today);
+
 /**
  * `today` (YYYY-MM-DD) drives "in N days", "on now" and "ended". An event whose dates are to be announced
  * shows its month ("Jul 2027", "dates TBA") and "<Month year>, exact dates to be announced" in its meta line.
@@ -98,6 +107,7 @@ export function paperEntry(p: Post): Entry {
 export function confEntry(c: Conference, today: string): Entry {
   const dd = daysBetween(today, c.start);
   const de = daysBetween(today, c.end || c.start);
+  const due = nextDeadline(c, today);
   const chips = (
     [
       ['Submission', c.submission],
@@ -116,7 +126,8 @@ export function confEntry(c: Conference, today: string): Entry {
     iso: c.start,
     isoEnd: c.end || c.start,
     color: DOMAIN_COLOR[c.domain] || GREY,
-    keys: { domain: c.domain, continent: c.continent, country: c.country, month: c.start.slice(0, 7) },
+    keys: { domain: c.domain, continent: c.continent, country: c.country, month: c.start.slice(0, 7), due: due ? DUE_OPEN : '' },
+    due,
     text: searchText(c.name + ' ' + c.location + ' ' + c.about + ' ' + c.domain + ' ' + c.continent),
     sortTitle: c.name.toLowerCase(),
     fi: 0,
