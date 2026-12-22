@@ -39,6 +39,9 @@ describe('summary rows from _data/summaries.yml', () => {
     expect(groupOf('Side-channel Attacks', [])).toBe('Hardware security');
     expect(groupOf('Symmetric', ['AES'])).toBe('Cryptography');
     expect(groupOf('Machine Learning', ['transformer'])).toBe('Other');
+    expect(groupOf('Pqc Torus Ntru Kem', ['NTRU', 'KEM'])).toBe('PQC');
+    expect(groupOf('Secret Sharing', ['homomorphic secret sharing', 'point function'])).toBe('Cryptography');
+    expect(groupOf('Concepts', ['homomorphic encryption'])).toBe('FHE');
   });
 });
 

@@ -23,8 +23,8 @@ interface RawSummary {
 /** Area of a summary, as the mockup's grpSum: first match over category plus tags. */
 export function groupOf(category: string, tags: string[]): SummaryGroup {
   const c = `${category} ${tags.join(' ')}`.toLowerCase();
-  if (/fhe|tfhe|gsw|ntru|bootstrap|homomorphic/.test(c)) return 'FHE';
-  if (/pqc|post-quantum|ml-kem|lattice/.test(c)) return 'PQC';
+  if (/fhe|tfhe|gsw|bootstrap|homomorphic encryption/.test(c)) return 'FHE';
+  if (/pqc|post-quantum|ml-kem|lattice|ntru/.test(c)) return 'PQC';
   if (/hardware|side-channel|fpga/.test(c)) return 'Hardware security';
   if (/crypt|aes|zk|point function/.test(c)) return 'Cryptography';
   return 'Other';

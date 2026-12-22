@@ -4,7 +4,7 @@ date: 2026-07-31 08:15:00 +0200
 categories: [FHE]
 tags: [ckks, transformer-inference, approximation-search]
 link: https://arxiv.org/abs/2607.23478
-byline: "Jianhang Xie et al. (arXiv:2607.23478, Jul 26 2026)"
+byline: "Jianhang Xie et al. (arXiv:2607.23478, Jul 26 2026; also IACR ePrint 2026/1817)"
 description: "ATLAS automates per-layer approximation configuration for transformer models under CKKS-based FHE inference by formulating it as a multi-objective optimization problem."
 ---
 
