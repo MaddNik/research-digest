@@ -46,7 +46,7 @@ describe('read marks', () => {
     fireEvent.click(row(title).querySelector('.rt-title')!);
     await waitFor(() => expect(row(title).textContent).toContain('/ READ'));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Unread' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Unread/ }));
     expect(countLine()).toBe(`${week.length - 1} OF ${week.length} PAPERS`);
     expect(rowTitles()).not.toContain(title);
   });
@@ -93,7 +93,7 @@ describe('conference deadlines', () => {
     expect(screen.getByText('NEXT DEADLINES')).toBeTruthy();
     expect(document.querySelector('.rt-side-sub')!.textContent).toBe('paper deadline 28 Dec 2026');
     expect(rowTitles()[0]).toMatch(/^OPIC 2027/);
-    fireEvent.click(screen.getByRole('button', { name: `Open ${due.length}` }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Open ?${due.length}$`) }));
     expect(countLine()).toBe(`${due.length} OF ${index.confs.length} EVENTS`);
   });
 });
@@ -104,6 +104,16 @@ describe('phone layout', () => {
   });
   afterEach(() => {
     Reflect.deleteProperty(window, 'matchMedia');
+  });
+
+  it('filters open from a button and close again', async () => {
+    await open('/conferences/');
+    expect(screen.queryByRole('group', { name: 'DOMAIN' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(screen.getByRole('group', { name: 'DOMAIN' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'When' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(screen.queryByRole('group', { name: 'DOMAIN' })).toBeNull();
   });
 
   it('the bar has six entries; Topics opens the five fields, closes on a choice and stays marked', async () => {

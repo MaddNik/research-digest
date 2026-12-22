@@ -42,6 +42,13 @@ export const ROUTES: Route[] = [
 /** Full href of a route path (without parameters) under the base. */
 export const href = (path: string) => BASE.replace(/\/$/, '') + path;
 
+/** The conference list scrolled to an event; `search` is the page's own query, kept so its view and sort stay. */
+export function eventHref(id: string, search = ''): string {
+  const p = new URLSearchParams(search);
+  p.set('show', id);
+  return href('/conferences/') + '?' + p;
+}
+
 /** Archive filtered to one keyword over all dates, so older keywords show their papers. */
 export const archiveTagHref = (tag: string) => href('/archives/') + '?pill.tag=' + encodeURIComponent(tag) + '&pre=all';
 

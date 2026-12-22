@@ -4,9 +4,9 @@ import { ConfMonths } from '../components/conf/ConfMonths';
 import { EventPanel } from '../components/conf/EventPanel';
 import { MonthGrid, monthEnd, monthKeys } from '../components/conf/MonthGrid';
 import { ActAction } from '../components/EntryRow';
-import { Icon, type IconName } from '../components/Icon';
 import { ListSection } from '../components/ListSection';
 import { PageHeader } from '../components/PageHeader';
+import { Segmented, type Segment } from '../components/Segmented';
 import type { Entry } from '../lib/entries';
 import { downloadIcs } from '../lib/ics';
 import { PAGE_CONFIG, pageItems, type ListResult } from '../lib/listEngine';
@@ -19,10 +19,10 @@ import { isUpcoming, nextDeadlineRows, type PageProps } from './common';
 type View = 'grid' | 'months' | 'matrix';
 const VIEW_KEYS: readonly View[] = ['grid', 'months', 'matrix'];
 /** Switcher order of the mockup: Months, Calendar, By continent. */
-const VIEWS: [View, string, IconName][] = [
-  ['months', 'Months', 'view_module'],
-  ['grid', 'Calendar', 'calendar_month'],
-  ['matrix', 'By continent', 'grid_on'],
+const VIEWS: Segment<View>[] = [
+  { key: 'months', label: 'Months', icon: 'view_module' },
+  { key: 'grid', label: 'Calendar', icon: 'calendar_month' },
+  { key: 'matrix', label: 'By continent', icon: 'grid_on' },
 ];
 
 const LEDE = 'Semiconductor, photonics and cryptography conferences, sorted by date, with deadlines where they are published. Updated monthly.';
@@ -50,6 +50,8 @@ export function Conferences({ data }: PageProps) {
   const ids = useMemo(() => [...byId.keys()], [byId]);
   // The open event, in ?event=, so back closes it and a link opens it.
   const [selected, setSelected] = useParam<string>('event', ids, '');
+  // An event the list scrolls to, in ?show= until it has.
+  const [show, setShow] = useParam<string>('show', ids, '');
   const openConf = byId.get(selected);
   const isTba = (e: Entry) => !!byId.get(e.id)?.tba;
 
@@ -80,37 +82,9 @@ export function Conferences({ data }: PageProps) {
       <>
         <div style={{ marginTop: '24px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
           <span style={{ fontSize: '13px', color: '#8A909A' }}>
-            {events.length + (events.length === 1 ? ' event' : ' events') + ' in ' + months + (months === 1 ? ' month' : ' months') + '. Click a month to list only that month.'}
+            {events.length + (events.length === 1 ? ' event' : ' events') + ' in ' + months + (months === 1 ? ' month' : ' months') + (view === 'grid' ? '' : '. Click a month to list only that month.')}
           </span>
-          <div role="group" aria-label="Calendar view" style={{ display: 'flex', border: '1px solid #2A2D33', borderRadius: '10px', overflow: 'hidden' }}>
-            {VIEWS.map(([key, label, icon]) => {
-              const on = view === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setView(key)}
-                  style={{
-                    minHeight: '36px',
-                    padding: '0 14px',
-                    background: on ? '#17181B' : 'transparent',
-                    border: 0,
-                    cursor: 'pointer',
-                    fontFamily: 'Sora, sans-serif',
-                    fontSize: '12px',
-                    color: on ? accent : '#8A909A',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <Icon name={icon} size={18} />
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          <Segmented label="Calendar view" options={VIEWS} value={view} accent={accent} onPick={setView} />
         </div>
         {view === 'months' && <ConfMonths events={events} isTba={isTba} picked={picked} accent={accent} onPick={(k) => pickMonth(k)} />}
         {view === 'matrix' && <ConfMatrix events={events} onPick={pickMonth} />}
@@ -137,7 +111,7 @@ export function Conferences({ data }: PageProps) {
         h1b=""
         lede={LEDE}
         sideLabel="NEXT DEADLINES"
-        side={nextDeadlineRows(data.confs, today, accent)}
+        side={nextDeadlineRows(data.confs, today, accent, window.location.search)}
         accent={accent}
       />
       <ListSection
@@ -153,6 +127,8 @@ export function Conferences({ data }: PageProps) {
         state={state}
         extra={calendar}
         rowActions={calendarAction}
+        show={show}
+        onShown={() => setShow('', true)}
       />
       {openConf && <EventPanel conf={openConf} today={today} onClose={() => setSelected('')} />}
     </>

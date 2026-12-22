@@ -97,7 +97,8 @@ export function parseQuery(search: string, page: ListPage | Field): ListQuery {
       if (pillKeys.has(key)) out.pills[key] = v;
     } else if (k.startsWith('pg.')) {
       const key = k.slice(3);
-      if (key && /^\d+$/.test(v)) {
+      // The key is empty for a list without groups.
+      if (/^\d+$/.test(v)) {
         const n = Number(v);
         if (n > 0 && Number.isSafeInteger(n)) out.pg[key] = n;
         else delete out.pg[key];
@@ -135,12 +136,15 @@ export function serializeQuery(query: ListQuery, page: ListPage | Field, base: s
   return s ? '?' + s : '';
 }
 
+/** Changes the list state and the URL; `replace` writes into the current history entry. */
+export type UpdateList = (patch: Partial<ListQuery>, replace?: boolean) => void;
+
 /**
  * The list state of `page`, read from and written to `location.search`.
  * A patch touching only `q` replaces the history entry (typing); any other patch pushes one,
  * so back undoes a filter but not every keystroke. Back, forward and in-app navigation re-read the URL.
  */
-export function useListState(page: ListPage | Field): [ListQuery, (patch: Partial<ListQuery>) => void] {
+export function useListState(page: ListPage | Field): [ListQuery, UpdateList] {
   const [query, setQuery] = useState<ListQuery>(() => parseQuery(location.search, page));
 
   useEffect(() => {
@@ -150,14 +154,14 @@ export function useListState(page: ListPage | Field): [ListQuery, (patch: Partia
   }, [page]);
 
   const update = useCallback(
-    (patch: Partial<ListQuery>) => {
+    (patch: Partial<ListQuery>, replace = false) => {
       const next = { ...parseQuery(location.search, page), ...patch };
       // Search, pill and date changes send every group back to its first page, as the mockup does.
       if (!('pg' in patch) && RESETS_PG.some((k) => k in patch)) next.pg = {};
       const search = serializeQuery(next, page, location.search);
       const url = location.pathname + search + location.hash;
       const typing = Object.keys(patch).every((k) => k === 'q');
-      if (typing) history.replaceState(history.state, '', url);
+      if (typing || replace) history.replaceState(history.state, '', url);
       else history.pushState(history.state, '', url);
       setQuery(parseQuery(search, page));
     },

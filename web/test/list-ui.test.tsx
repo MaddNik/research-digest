@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { facetRows } from '../src/components/Facets';
 import { ListSection } from '../src/components/ListSection';
 import { _resetBodyCache, PaperPanel, usePaperParam } from '../src/components/PaperPanel';
 import { PAGE_CONFIG, pageItems } from '../src/lib/listEngine';
@@ -104,29 +105,48 @@ function renderHome(withApp = false) {
 }
 
 const rowTitles = () => [...document.querySelectorAll('article.rt-row')].map((a) => a.querySelector('.rt-title')!.textContent);
-const pill = (label: string) => screen.getAllByRole('button').find((b) => b.classList.contains('rt-pill') && b.querySelector('.rt-pill-label')?.textContent === label)!;
+const pill = (label: string) => screen.getAllByRole('button').find((b) => b.querySelector('.rt-facet-label')?.textContent === label)!;
 
 describe('ListSection', () => {
-  it('shows the title, the count and every pill with its count', () => {
+  it('shows the title, the count and every filter with its count', () => {
     renderHome();
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Papers in this run');
     expect(screen.getByText('10 OF 10 PAPERS')).toBeTruthy();
     const pq = pill('PQC');
-    expect(pq.querySelector('.rt-pill-n')!.textContent).toBe('7');
-    expect(pill('All').querySelector('.rt-pill-n')!.textContent).toBe('10');
-    expect(pq.style.height).toBe('32px');
+    expect(pq.querySelector('.rt-facet-n')!.textContent).toBe('7');
+    expect(pill('All')).toBeUndefined();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
   });
 
-  it('a pill click filters the rows, marks the pill and writes the URL', () => {
+  it('a filter click filters the rows, marks the line and writes the URL; a second click removes it', () => {
     renderHome();
     fireEvent.click(pill('FHE'));
     expect(rowTitles()).toEqual(['Bootstrapping on FPGA', 'Unmatched FHE paper']);
     expect(pill('FHE').getAttribute('aria-pressed')).toBe('true');
-    expect(pill('All').getAttribute('aria-pressed')).toBe('false');
+    expect(pill('PQC').getAttribute('aria-pressed')).toBe('false');
     expect(new URLSearchParams(location.search).get('pill.pill')).toBe('FHE');
     expect(screen.getByText('2 OF 10 PAPERS')).toBeTruthy();
-    fireEvent.click(pill('All'));
+    fireEvent.click(pill('FHE'));
     expect(rowTitles()).toHaveLength(8);
+    expect(location.search).toBe('');
+  });
+
+  it('Clear filters removes search and filters, and keeps sort and density', () => {
+    renderHome();
+    fireEvent.click(screen.getByRole('button', { name: 'Compact rows' }));
+    fireEvent.click(pill('FHE'));
+    fireEvent.input(screen.getByLabelText('Search titles, keywords and authors'), { target: { value: 'bootstrapping' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByText('10 OF 10 PAPERS')).toBeTruthy();
+    expect(location.search).toBe('?dens=compact');
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
+  });
+
+  it('lays the filters out in at most four columns', () => {
+    expect(facetRows([3, 6, 1])).toBe(3);
+    expect(facetRows([5, 1])).toBe(2);
+    expect(facetRows([3])).toBe(1);
+    expect(facetRows([])).toBe(1);
   });
 
   it('a search shows an active chip that clears it', () => {
@@ -201,12 +221,12 @@ describe('ListSection', () => {
     expect(rowTitles()[0]).toBe('Bootstrapping on FPGA');
   });
 
-  it('the date bar offers WHEN presets, From and To, and a RUNS strip', () => {
+  it('the date bar offers date presets, From and To, and a RUNS strip', () => {
     window.history.replaceState(null, '', '/research-digest/archives/');
     render(
       <ListSection page="archive" items={pageItems('archive', index, TODAY)} config={PAGE_CONFIG.archive} title="All papers" unit="papers" today={TODAY} runs={runs} accent="#C4C8CE" />,
     );
-    expect(screen.getByText('WHEN')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'When' })).toBeTruthy();
     expect(screen.getByText('RUNS')).toBeTruthy();
     const latest = screen.getByRole('button', { name: 'Latest run' });
     fireEvent.click(latest);

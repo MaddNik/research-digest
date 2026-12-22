@@ -124,6 +124,17 @@ for (const w of WIDTHS) {
       expect(errors).toEqual([]);
     });
 
+    for (const path of ['/conferences/', '/'])
+      test(`an event name in the side panel of ${path} scrolls to the event`, async ({ page }) => {
+        await page.goto(`${BASE}${path}`);
+        await settle(page);
+        const link = page.locator('a.rt-side-main').last();
+        const name = (await link.textContent())!.trim();
+        await link.click();
+        await expect(page.locator('.rt-row .rt-title', { hasText: name })).toBeInViewport();
+        await expect(page).toHaveURL(new RegExp(`${BASE}/conferences/[^=]*$|pg\\.`));
+      });
+
     test(`old /posts/<slug>/ stub redirects to the paper panel`, async ({ page }) => {
       const errors = watchErrors(page);
       await page.goto(`${BASE}/posts/${STUB}/`);

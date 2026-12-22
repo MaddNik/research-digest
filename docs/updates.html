@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>How the site is updated</title>
+<!-- Drawn into docs/img/updates.png by `npm run readme-images` in web/. Colour is the kind of step. -->
+<style>
+  body { margin: 0; width: 1200px; padding: 36px 40px; box-sizing: border-box; background: #0e0f11; color: #e8eaed; font: 15px/1.45 'Segoe UI', sans-serif; }
+  .row { display: grid; grid-template-columns: 200px 44px 1fr 44px 200px 44px 200px; align-items: center; }
+  .row + .row { margin-top: 18px; }
+  .box { border-radius: 14px; padding: 14px 18px; border: 1.5px solid; }
+  .box b { display: block; font-weight: 600; }
+  .box span { color: #b6bcc5; font-size: 13.5px; }
+  .start { background: #2e3b4e; border-color: #7fa8d9; }
+  .claude { background: #352b45; border-color: #9a7cf0; }
+  .files { background: #24353a; border-color: #3fb6c9; }
+  .site { background: #24352b; border-color: #4bbf87; }
+  .to { height: 2px; margin: 0 6px; background: #7fa8d9; position: relative; }
+  .to::after { content: ''; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left-color: inherit; border-left: 8px solid #7fa8d9; border-right: 0; }
+  .to.c { background: #9a7cf0; } .to.c::after { border-left-color: #9a7cf0; }
+  .to.f { background: #3fb6c9; } .to.f::after { border-left-color: #3fb6c9; }
+  .key { display: flex; gap: 26px; margin-top: 26px; font-size: 13.5px; color: #b6bcc5; }
+  .key i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; border: 1.5px solid; }
+</style>
+<div class="row">
+  <div class="box start"><b>Every Friday</b><span>Saturday if Friday failed</span></div><div class="to"></div>
+  <div class="box claude"><b>Pick and summarise papers</b><span>From the new arXiv and ePrint abstracts</span></div><div class="to c"></div>
+  <div class="box files"><b>_posts/</b><span>One file per paper</span></div><div class="to f"></div>
+  <div class="box site"><b>Home, topics, archive</b><span>Site rebuilt</span></div>
+</div>
+<div class="row">
+  <div class="box start"><b>1st of the month</b><span>Conference refresh</span></div><div class="to"></div>
+  <div class="box claude"><b>Read the conference sites</b><span>New events, dates and deadlines</span></div><div class="to c"></div>
+  <div class="box files"><b>_data/conferences.yml</b><span>One list</span></div><div class="to f"></div>
+  <div class="box site"><b>Conferences</b><span>Site rebuilt</span></div>
+</div>
+<div class="row">
+  <div class="box start"><b>Summary request</b><span>A GitHub issue</span></div><div class="to"></div>
+  <div class="box claude"><b>Read the whole paper</b><span>Text and figures of the PDF</span></div><div class="to c"></div>
+  <div class="box files"><b>summaries/</b><span>One folder per paper</span></div><div class="to f"></div>
+  <div class="box site"><b>Deep summaries</b><span>Site rebuilt</span></div>
+</div>
+<div class="key">
+  <span><i class="start"></i>What starts it</span><span><i class="claude"></i>What Claude does</span><span><i class="files"></i>What is saved here</span><span><i class="site"></i>Where it shows up</span>
+</div>

@@ -39,8 +39,6 @@ export interface PillDef {
   values?: (items: Entry[]) => string[];
   /** Label values with the short field names. */
   fieldLabels?: boolean;
-  /** Show per-value counts (default true). */
-  counts?: boolean;
   /** Custom match; default: value in `entry.keys[entryKey]`. */
   test?: (e: Entry, v: string) => boolean;
   /** Filter set from elsewhere (the tags page), shown as an active chip, not as a pill row. */
@@ -83,11 +81,20 @@ export interface ListGroup {
   shut: boolean;
 }
 
+/** Group and page of an entry in a result, else null when the filters leave it out. */
+export function locate(r: ListResult, id: string): { key: string; page: number } | null {
+  const keyOf = GROUPS[r.group][1];
+  const e = r.entries.find((x) => x.id === id);
+  if (!e) return null;
+  const key = keyOf(e) || '';
+  return { key, page: Math.floor(r.entries.filter((x) => (keyOf(x) || '') === key).indexOf(e) / r.per) };
+}
+
 export interface PillRow {
   label: string;
   key: string;
   value: string;
-  options: { value: string; label: string; n: number | null }[];
+  options: { value: string; label: string; n: number }[];
 }
 
 export interface Preset {
@@ -114,6 +121,8 @@ export interface ListResult {
   groups: ListGroup[];
   /** Rows per group page (twice the page's rows when the list is not grouped). */
   per: number;
+  /** Something other than the page's defaults is picked, so there is something to clear. */
+  filtered: boolean;
   /** Chips for filters set outside the pill rows; `clearKey` is 'q' or a pill key. */
   active: { label: string; clearKey: string }[];
   pills: PillRow[];
@@ -195,7 +204,7 @@ const distinct = (entryKey: string, sorted = false) => (items: Entry[]) => {
 const fieldPill: PillDef = { label: 'FIELD', key: 'pill', entryKey: 'field', values: () => ['All', ...FIELDS], fieldLabels: true };
 
 /** Papers not opened yet; resources count as unread. */
-const readPill: PillDef = { label: 'STATUS', key: 'read', values: () => ['All', 'Unread'], counts: false, test: (e) => !e.read };
+const readPill: PillDef = { label: 'STATUS', key: 'read', values: () => ['All', 'Unread'], test: (e) => !e.read };
 
 const topicKeywords = (items: Entry[]) => {
   const c = countBy(items, 'tags');
@@ -277,7 +286,6 @@ export const PAGE_CONFIG: Record<ListPage, ListConfig> = {
         label: 'USE',
         key: 'use',
         values: () => [USE_ALL, USE_TWO, USE_FIVE, USE_RECENT],
-        counts: false,
         test: (e, v) => (v === USE_RECENT ? num(e.recent) > 0 : num(e.n) >= (v === USE_FIVE ? 5 : 2)),
       },
     ],
@@ -426,18 +434,20 @@ export function runList(items: Entry[], q: Partial<ListQuery>, cfg: ListConfig, 
   const pills: Record<string, string> = { ...cfg.defaults.pills, ...q.pills };
   const pillTest = (d: PillDef, e: Entry, v: string) => (d.test ? d.test(e, v) : has(e.keys[d.entryKey ?? ''], v));
 
-  // 1. pills
-  let shown = items.filter((e) => cfg.pillDefs.every((d) => isOff(pills[d.key]) || pillTest(d, e, pills[d.key])));
+  /** Passes every pill filter except that of `skip`. */
+  const passes = (e: Entry, skip?: PillDef) => cfg.pillDefs.every((d) => d === skip || isOff(pills[d.key]) || pillTest(d, e, pills[d.key]));
 
-  // 2. search: plain substring of the normalised query in the normalised text, never a RegExp
+  // 1. search: plain substring of the normalised query in the normalised text, never a RegExp
   const rawQ = q.q ?? cfg.defaults.q ?? '';
   const needle = searchText(rawQ);
-  if (needle) shown = shown.filter((e) => e.text.includes(needle));
-  if (cfg.needsQuery && !needle) shown = [];
+  let dated = needle ? items.filter((e) => e.text.includes(needle)) : items;
 
-  // 3. date window (resources are undated; tags rebuild their stats for the window instead)
+  // 2. date window (resources are undated; tags rebuild their stats for the window instead)
   const { presets, ...window } = resolveWindow(q, cfg, today, runs, items);
-  if (cfg.dated && cfg.windowRows !== false) shown = shown.filter((e) => e.kind === 'Resource' || inWindow(window, e.iso, e.isoEnd));
+  if (cfg.dated && cfg.windowRows !== false) dated = dated.filter((e) => e.kind === 'Resource' || inWindow(window, e.iso, e.isoEnd));
+
+  // 3. pills
+  let shown = cfg.needsQuery && !needle ? [] : dated.filter((e) => passes(e));
 
   // 4. sort
   const has1 = (list: { key: string }[], k: string | undefined) => !!k && list.some((x) => x.key === k);
@@ -485,7 +495,8 @@ export function runList(items: Entry[], q: Partial<ListQuery>, cfg: ListConfig, 
   const pillRows: PillRow[] = cfg.pillDefs
     .filter((d) => !d.hidden)
     .map((d) => {
-      const counts = d.counts === false ? null : countBy(items, d.entryKey ?? '');
+      // A count is what picking the value would list, with the other filters as they are.
+      const others = dated.filter((e) => passes(e, d));
       return {
         label: d.label,
         key: d.key,
@@ -493,10 +504,16 @@ export function runList(items: Entry[], q: Partial<ListQuery>, cfg: ListConfig, 
         options: (d.values ? d.values(items) : ['All']).map((v) => ({
           value: v,
           label: v === 'All' ? 'All' : d.fieldLabels ? FIELD_SHORT[v as Field] || v : v.replace(/-/g, ' '),
-          n: counts ? counts[v] || 0 : null,
+          n: v === 'All' ? others.length : others.filter((e) => pillTest(d, e, v)).length,
         })),
       };
     });
+
+  const pillOf = (from: Record<string, string> | undefined, key: string) => from?.[key] || 'All';
+  const filtered =
+    (!!needle && cfg.searchChip !== false) ||
+    (!!cfg.dated && window.pre !== (cfg.defaults.pre ?? 'all')) ||
+    cfg.pillDefs.some((d) => pillOf(pills, d.key) !== pillOf(cfg.defaults.pills, d.key));
 
   return {
     total: items.length,
@@ -504,6 +521,7 @@ export function runList(items: Entry[], q: Partial<ListQuery>, cfg: ListConfig, 
     entries: shown,
     groups: outGroups,
     per,
+    filtered,
     active,
     pills: pillRows,
     sort,

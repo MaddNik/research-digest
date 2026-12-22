@@ -31,8 +31,8 @@ describe('Deep summaries list', () => {
     const sizes = [...document.querySelectorAll('.rt-ghead')].map((g) => parseInt(g.lastElementChild!.textContent!, 10));
     expect(sizes.reduce((a, b) => a + b, 0)).toBe(Number(total));
     expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
-    const pills = [...document.querySelectorAll('button[aria-pressed] .rt-pill-label')].map((p) => p.textContent);
-    expect(pills).toEqual(expect.arrayContaining(['All', ...groups]));
+    const pills = [...document.querySelectorAll('.rt-facet-label')].map((p) => p.textContent);
+    expect(pills).toEqual(expect.arrayContaining(groups));
   });
 
   it('a row opens its reader in the app, with the summary title in the browser tab', async () => {

@@ -135,8 +135,10 @@ export function MonthGrid({ events, month, today, accent, selected, onMonth, onS
           <button type="button" class="rt-o" aria-label="Next month" onClick={() => onMonth(shiftMonth(month, 1))} style={NAV_BTN}>
             <Icon name="chevron_right" size={18} />
           </button>
-          <span style={{ marginLeft: '8px', fontSize: '16px', fontWeight: 500, whiteSpace: 'nowrap' }}>{g.label}</span>
-          <span style={{ marginLeft: '6px', fontFamily: MONO, fontSize: '11px', color: '#8A909A', whiteSpace: 'nowrap' }}>{g.count + (g.count === 1 ? ' EVENT' : ' EVENTS')}</span>
+          <span style={{ marginLeft: '8px', minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 12px' }}>
+            <span style={{ fontSize: '16px', fontWeight: 500, whiteSpace: 'nowrap' }}>{g.label}</span>
+            <span style={{ fontFamily: MONO, fontSize: '11px', color: '#8A909A', whiteSpace: 'nowrap' }}>{g.count + (g.count === 1 ? ' EVENT' : ' EVENTS')}</span>
+          </span>
         </div>
         <button
           type="button"

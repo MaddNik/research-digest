@@ -25,6 +25,47 @@ describe('next conferences side rows', () => {
   });
 });
 
+describe('event names lead to the event in the list', () => {
+  const next = () => document.querySelector<HTMLElement>('a.rt-side-main')!;
+  const listed = (title: string) => rowTitles().some((t) => t!.startsWith(title));
+
+  it('a deadline name opens the page, group and row, whatever is filtered; back returns', async () => {
+    await open('/conferences/?dens=compact&view=months&pill.cont=Africa&shut=2027-04');
+    const title = next().textContent!;
+    expect(listed(title)).toBe(false);
+    fireEvent.click(next());
+    expect(listed(title)).toBe(true);
+    expect(document.activeElement!.textContent).toContain(title);
+    const p = new URLSearchParams(location.search);
+    expect([p.has('show'), p.has('pill.cont'), p.get('dens'), p.get('view')]).toEqual([false, false, 'compact', 'months']);
+  });
+
+  it('works twice in a row and without groups', async () => {
+    await open('/conferences/?group=none&sort=datedesc');
+    const title = next().textContent!;
+    for (let i = 0; i < 2; i++) {
+      fireEvent.click(next());
+      expect(document.activeElement!.textContent).toContain(title);
+      (document.activeElement as HTMLElement).blur();
+    }
+  });
+
+  it('a past event is found too, and the names on Home and in the Months view are links', async () => {
+    const past = index.confs.find((c) => !isUpcoming(c, TODAY))!;
+    await open('/conferences/?show=' + encodeURIComponent('c:' + past.name));
+    expect(document.activeElement!.textContent).toBe(past.name);
+    cleanup();
+    await open('/');
+    fireEvent.click(next());
+    expect(location.pathname).toBe('/research-digest/conferences/');
+    expect(document.activeElement!.textContent).toContain('VLSID 2027');
+    cleanup();
+    await open('/conferences/?view=months');
+    fireEvent.click(screen.getByText('PKC 2027', { selector: '[data-month-event] span' }));
+    expect(document.activeElement!.textContent).toContain('PKC 2027');
+  });
+});
+
 describe('isUpcoming', () => {
   const base = conf('PKC 2027');
   it('is true from before the first day through the last day; to be announced counts by its start month', () => {

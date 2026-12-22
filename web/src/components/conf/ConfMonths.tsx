@@ -2,6 +2,7 @@
 import { monthLabel } from '../../lib/dates';
 import type { Entry } from '../../lib/entries';
 import { one } from '../../lib/listEngine';
+import { eventHref, onLinkClick } from '../../routes';
 import { monthKeys } from './MonthGrid';
 
 const CAP = 6;
@@ -46,18 +47,20 @@ export function ConfMonths({ events, isTba, picked, accent, onPick }: ConfMonths
             </button>
             {!list.length && <div style={{ paddingTop: '8px', fontSize: '12px', color: '#6F7681' }}>No events</div>}
             {list.slice(0, CAP).map((e) => (
-              <div
+              <a
                 key={e.id}
+                href={eventHref(e.id, window.location.search)}
+                onClick={onLinkClick}
                 data-month-event
                 title={e.title + ', ' + e.meta}
-                style={{ display: 'grid', gridTemplateColumns: '52px 8px minmax(0, 1fr)', columnGap: '8px', alignItems: 'center', padding: '6px 0', borderTop: '1px solid #17181B' }}
+                style={{ display: 'grid', gridTemplateColumns: '52px 8px minmax(0, 1fr)', columnGap: '8px', alignItems: 'center', padding: '6px 0', borderTop: '1px solid #17181B', textDecoration: 'none' }}
               >
                 <span style={{ fontFamily: "'DM Mono', monospace", fontSize: '11px', color: '#C4C8CE' }}>{dayText(e, isTba(e))}</span>
                 <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: e.color }} />
                 <span style={{ minWidth: 0, fontSize: '12px', lineHeight: 1.35, color: '#ECEDEF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {e.title.split(':')[0]} <span style={{ color: '#8A909A' }}>{one(e.keys.country)}</span>
                 </span>
-              </div>
+              </a>
             ))}
             {list.length > CAP && (
               <button

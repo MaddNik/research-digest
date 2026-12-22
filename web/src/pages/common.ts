@@ -2,6 +2,7 @@
 import type { SideRow } from '../components/SidePanel';
 import { daysBetween, fmtDay } from '../lib/dates';
 import { nextDeadline } from '../lib/entries';
+import { eventHref } from '../routes';
 import type { Conference, SiteIndex, TagStat } from '../lib/types';
 
 export interface PageProps {
@@ -31,14 +32,15 @@ export function nextConferenceRows(confs: Conference[], today: string, color: st
     .slice(0, 3)
     .map((c) => {
       const main = c.name.split(':')[0];
+      const href = eventHref('c:' + c.name);
       return c.start <= today
-        ? { big: 0, unit: 'NOW', color, main, sub: c.location + ' / until ' + dayYear(c.end || c.start) }
-        : { big: daysBetween(today, c.start), unit: 'DAYS', color, main, sub: c.location + ' / ' + dayYear(c.start) };
+        ? { big: 0, unit: 'NOW', color, main, href, sub: c.location + ' / until ' + dayYear(c.end || c.start) }
+        : { big: daysBetween(today, c.start), unit: 'DAYS', color, main, href, sub: c.location + ' / ' + dayYear(c.start) };
     });
 }
 
-/** Side panel rows of the next paper deadlines, soonest first. */
-export function nextDeadlineRows(confs: Conference[], today: string, color: string): SideRow[] {
+/** Side panel rows of the next paper deadlines, soonest first; `search` as in `eventHref`. */
+export function nextDeadlineRows(confs: Conference[], today: string, color: string, search: string): SideRow[] {
   return confs
     .flatMap((c) => {
       const due = nextDeadline(c, today);
@@ -46,7 +48,7 @@ export function nextDeadlineRows(confs: Conference[], today: string, color: stri
     })
     .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0))
     .slice(0, 3)
-    .map(({ c, due }) => ({ big: daysBetween(today, due), unit: 'DAYS', color, main: c.name.split(':')[0], sub: 'paper deadline ' + dayYear(due) }));
+    .map(({ c, due }) => ({ big: daysBetween(today, due), unit: 'DAYS', color, main: c.name.split(':')[0], href: eventHref('c:' + c.name, search), sub: 'paper deadline ' + dayYear(due) }));
 }
 
 /** First run date, or '' when there are no runs. */

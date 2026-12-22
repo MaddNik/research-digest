@@ -1,25 +1,29 @@
 import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Entry } from '../lib/entries';
 import { useLists } from '../lib/bookmarks';
 import { usePhone } from '../lib/phone';
 import { readMarks } from '../lib/readMarks';
-import { runList, type ListConfig, type ListPage, type ListQuery, type ListResult } from '../lib/listEngine';
-import { useListState } from '../lib/urlState';
+import { locate, runList, type ListConfig, type ListPage, type ListQuery, type ListResult } from '../lib/listEngine';
+import { useListState, type UpdateList } from '../lib/urlState';
 import type { Field } from '../lib/tokens';
 import type { Run } from '../lib/types';
 import { DateBar } from './DateBar';
 import { EntryRow } from './EntryRow';
+import { Facets } from './Facets';
 import { Group } from './Group';
 import { Icon } from './Icon';
 import { openPaper } from './PaperPanel';
-import { ActiveChips, PILL_STYLE, Pills } from './Pills';
+import { ActiveChips, PILL_STYLE } from './Pills';
 import { Toolbar } from './Toolbar';
 import '../styles/list.css';
 
 /** Rows per group page on phones, where a row is three to five lines high. */
 const PHONE_ROWS = 3;
 
-export type ListState = [ListQuery, (patch: Partial<ListQuery>) => void];
+const HEAD_BTN = { ...PILL_STYLE, gap: '6px', border: '1px solid #2A2D33', color: '#A9AEB6' } as const;
+
+export type ListState = [ListQuery, UpdateList];
 
 interface ListSectionProps {
   page: ListPage | Field;
@@ -44,6 +48,18 @@ interface ListSectionProps {
   rowActions?: (e: Entry) => ComponentChildren;
   /** Tag to tag_names.yml label, for the keyword chip (`tagNames`). */
   labels?: Record<string, string>;
+  /** Entry to bring into view: filters that hide it are cleared, its group and page opened. */
+  show?: string;
+  /** Called once `show` is on screen. */
+  onShown?: () => void;
+}
+
+/** Scrolls a row to the middle of the screen, puts the focus on its title and lights it up for a moment. */
+function present(row: HTMLElement) {
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  row.scrollIntoView?.({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+  row.querySelector<HTMLElement>('.rt-title')?.focus({ preventScroll: true });
+  row.animate?.([{ background: '#1E2024' }, { background: '#1E2024', offset: 0.6 }, { background: 'transparent' }], 3000);
 }
 
 const minMax = (vals: string[]) => {
@@ -51,18 +67,23 @@ const minMax = (vals: string[]) => {
   return [v[0] ?? '', v[v.length - 1] ?? ''];
 };
 
-/** The shared list: toolbar, date bar, pills, active chips, groups with pagers. Paper rows open the app's panel via ?paper=. */
+/** The shared list: toolbar, date bar, filters, active chips, groups with pagers. Paper rows open the app's panel via ?paper=. */
 export function ListSection(p: ListSectionProps) {
   const own = useListState(p.page);
   const [query, update] = p.state ?? own;
   const [lists, toggle] = useLists();
   const { papers } = readMarks.use();
   const { accent } = p;
-  const config = usePhone() ? { ...p.config, per: PHONE_ROWS } : p.config;
+  const phone = usePhone();
+  const config = phone ? { ...p.config, per: PHONE_ROWS } : p.config;
+  // Phones keep the dates and filters behind a button.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const showFilters = !phone || filtersOpen;
 
   const runDates = p.runs.map((r) => r.date);
   const items = p.items.map((e) => (papers[e.id] ? { ...e, read: true } : e));
-  const r = runList(items, query, config, p.today, runDates, p.labels);
+  const list = (q: Partial<ListQuery>) => runList(items, q, config, p.today, runDates, p.labels);
+  const r = list(query);
   const compact = r.dens === 'compact';
   const keys = r.groups.map((g) => g.key);
   const allShut = keys.length > 0 && r.groups.every((g) => g.shut);
@@ -71,20 +92,55 @@ export function ListSection(p: ListSectionProps) {
   const isConf = config.presets === 'conf';
   const [dMin, dMax] = isConf ? minMax(p.items.flatMap((e) => [e.iso, e.isoEnd ?? ''])) : [runDates[0] ?? '', runDates[runDates.length - 1] ?? ''];
 
+  /** Back to the page's defaults; the search page keeps its query, which is the page. */
+  const cleared: Partial<ListQuery> = { pills: {}, pre: config.defaults.pre ?? '', from: '', to: '', ...(config.searchChip === false ? {} : { q: '' }) };
+
+  const section = useRef<HTMLElement>(null);
+  const { show, onShown } = p;
+  // One step per render until the row is there: clear the filters, open its group and page, scroll.
+  useEffect(() => {
+    if (!show) return;
+    const at = locate(r, show);
+    if (!at) {
+      update(locate(list(cleared), show) ? cleared : { ...cleared, pre: 'all' }, true);
+      return;
+    }
+    const g = r.groups.find((x) => x.key === at.key)!;
+    if (g.shut || g.page !== at.page) {
+      update({ shut: { ...query.shut, [at.key]: false }, pg: { ...query.pg, [at.key]: at.page } }, true);
+      return;
+    }
+    const row = [...section.current!.querySelectorAll<HTMLElement>('[data-id]')].find((x) => x.dataset.id === show);
+    if (row) present(row);
+    onShown?.();
+  });
+
   return (
-    <section style={{ marginTop: '56px' }}>
+    <section ref={section} style={{ marginTop: '56px' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px' }}>
         <h2 style={{ margin: 0, fontSize: '26px', fontWeight: 400, letterSpacing: '-0.02em' }}>{p.title}</h2>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: phone ? '8px' : '8px 14px' }}>
           <span style={{ fontFamily: "'DM Mono', monospace", fontSize: '12px', letterSpacing: '0.1em', color: '#8A909A' }}>
             {r.shown + ' OF ' + r.total + ' ' + p.unit.toUpperCase()}
           </span>
+          {phone && (config.dated || r.pills.length > 0) && (
+            <button type="button" class="rt-o" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)} style={HEAD_BTN}>
+              <Icon name={filtersOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} size={17} />
+              Filters
+            </button>
+          )}
+          {r.filtered && (
+            <button type="button" class="rt-o" onClick={() => update(cleared)} style={HEAD_BTN}>
+              <Icon name="close" size={16} />
+              Clear filters
+            </button>
+          )}
           {canFold && (
             <button
               type="button"
               class="rt-o"
               onClick={() => update({ shut: Object.fromEntries(keys.map((k) => [k, !allShut])) })}
-              style={{ ...PILL_STYLE, display: 'flex', gap: '6px', border: '1px solid #2A2D33', color: '#A9AEB6' }}
+              style={HEAD_BTN}
             >
               <Icon name={allShut ? 'unfold_more' : 'unfold_less'} size={17} />
               {allShut ? 'Expand all' : 'Collapse all'}
@@ -106,7 +162,7 @@ export function ListSection(p: ListSectionProps) {
         onGroup={(group) => update({ group })}
         onDens={(dens) => update({ dens })}
       />
-      {config.dated && (
+      {showFilters && config.dated && (
         <DateBar
           presets={r.presets}
           window={r.window}
@@ -118,7 +174,7 @@ export function ListSection(p: ListSectionProps) {
           onRange={(from, to) => update({ pre: '', from, to })}
         />
       )}
-      <Pills rows={r.pills} entryKeys={entryKeys} accent={accent} onPick={(key, v) => update({ pills: { ...query.pills, [key]: v } })} />
+      {showFilters && <Facets rows={r.pills} entryKeys={entryKeys} accent={accent} onPick={(key, v) => update({ pills: { ...query.pills, [key]: v } })} />}
       <ActiveChips active={r.active} onClear={(k) => (k === 'q' ? update({ q: '' }) : update({ pills: { ...query.pills, [k]: '' } }))} />
       {p.extra?.(r)}
       {r.groups.map((g) => (

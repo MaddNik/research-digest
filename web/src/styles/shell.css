@@ -195,6 +195,13 @@ a:hover {
   line-height: 1.35;
   color: var(--text);
 }
+a.rt-side-main {
+  display: block;
+  text-decoration: none;
+}
+a.rt-side-main:hover {
+  text-decoration: underline;
+}
 .rt-side-sub {
   margin-top: 4px;
   font-size: 12px;

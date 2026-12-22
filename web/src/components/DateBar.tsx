@@ -2,7 +2,8 @@ import { fmtDay } from '../lib/dates';
 import type { ListWindow, Preset } from '../lib/listEngine';
 import type { Run } from '../lib/types';
 import { FIELDS } from '../lib/tokens';
-import { PILL_STYLE, ROW_LABEL } from './Pills';
+import { ROW_LABEL } from './Pills';
+import { Segmented } from './Segmented';
 
 interface DateBarProps {
   presets: Preset[];
@@ -19,11 +20,12 @@ interface DateBarProps {
 }
 
 const DATE_INPUT = {
-  height: '32px',
-  padding: '0 8px',
+  height: '44px',
+  boxSizing: 'border-box',
+  padding: '0 10px',
   background: '#121316',
   border: '1px solid #2A2D33',
-  borderRadius: '8px',
+  borderRadius: '10px',
   color: '#ECEDEF',
   fontFamily: "'DM Mono', monospace",
   fontSize: '12px',
@@ -40,30 +42,15 @@ export function windowLabel(w: ListWindow): string {
   return (w.from ? dayYear(w.from) : 'start') + ' to ' + (w.to ? dayYear(w.to) : 'latest');
 }
 
-/** WHEN presets, From and To inputs, and the RUNS strip. */
+/** Date presets, From and To inputs, and the RUNS strip. */
 export function DateBar({ presets, window: w, min, max, runs, accent, onPreset, onRange }: DateBarProps) {
   const rmax = Math.max(1, ...runs.map(runTotal));
   const inWin = (iso: string) => (!w.from || iso >= w.from) && (!w.to || iso <= w.to);
   return (
     <>
-      <div style={{ marginTop: '14px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-        <span style={ROW_LABEL}>WHEN</span>
-        {presets.map((p) => {
-          const on = p.key === w.pre;
-          return (
-            <button
-              key={p.key}
-              type="button"
-              class="rt-o"
-              aria-pressed={on}
-              onClick={() => onPreset(p.key)}
-              style={{ ...PILL_STYLE, border: `1px solid ${on ? accent : '#2A2D33'}`, color: on ? accent : '#A9AEB6' }}
-            >
-              {p.label}
-            </button>
-          );
-        })}
-        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: '6px', fontSize: '12px', color: '#8A909A' }}>
+      <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+        <Segmented label="When" options={presets} value={w.pre} accent={accent} onPick={onPreset} />
+        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: 'auto', fontSize: '12px', color: '#8A909A' }}>
           From
           <input type="date" value={w.from} min={min} max={max} onChange={(e) => onRange((e.currentTarget as HTMLInputElement).value, w.to)} style={DATE_INPUT} />
         </label>

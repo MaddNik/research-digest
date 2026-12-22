@@ -61,7 +61,7 @@ describe('home', () => {
     expect(q.active).toEqual([{ label: 'Search: quantum', clearKey: 'q' }]);
   });
 
-  it('offers the field pill with counts from all items', () => {
+  it('offers the field pill, each count as if only that value were picked', () => {
     const r = list('home', { pills: { pill: 'PQC' } });
     expect(r.pills[0].label).toBe('FIELD');
     expect(r.pills[0].value).toBe('PQC');
@@ -101,9 +101,9 @@ describe('topics and FHE (default window: last 4 runs)', () => {
     expect(r.groups.find((g) => g.key === 'Resource')!.count).toBe(data.tfhe.length);
   });
 
-  it('topic KEYWORD pill: All then up to 8 keywords by count, counted over all the topic papers', () => {
+  it('topic KEYWORD pill: All then up to 8 keywords by count, counted over the window', () => {
     for (const page of ['Photonics', 'PQC', 'Cryptography', 'Hardware Security'] as const) {
-      const r = list(page);
+      const r = list(page, { pre: 'all' });
       const opts = r.pills[0].options;
       expect(r.pills[0].label).toBe('KEYWORD');
       expect(opts[0]).toEqual({ value: 'All', label: 'All', n: r.total });
@@ -306,6 +306,25 @@ describe('conferences, deep summaries, tools', () => {
     const r = list('conf', { pre: 'all', pills: { dom: 'Cryptography', cont: 'Europe' } });
     expect(r.shown).toBe(data.confs.filter((c) => c.domain === 'Cryptography' && c.continent === 'Europe').length);
     expect(r.pills.map((p) => p.label)).toEqual(['DOMAIN', 'CONTINENT', 'DEADLINE']);
+  });
+
+  it('a count is what picking the value lists, with the date window, search and other filters as they are', () => {
+    const q = { q: 'crypto', pills: { cont: 'Europe' } };
+    const r = list('conf', q);
+    for (const row of r.pills) {
+      for (const o of row.options) expect(o.n).toBe(list('conf', { ...q, pills: { ...q.pills, [row.key]: o.value } }).shown);
+    }
+  });
+
+  it('filtered says whether anything differs from the page defaults', () => {
+    expect(list('conf').filtered).toBe(false);
+    expect(list('conf', { pre: '30' }).filtered).toBe(true);
+    expect(list('conf', { pre: '', from: '2027-01-01' }).filtered).toBe(true);
+    expect(list('conf', { pills: { dom: 'Photonics' } }).filtered).toBe(true);
+    expect(list('tags').filtered).toBe(false);
+    expect(list('tags', { pills: { use: 'All' } }).filtered).toBe(true);
+    expect(list('home', { q: 'x' }).filtered).toBe(true);
+    expect(list('search', { q: 'x' }).filtered).toBe(false);
   });
 
   it('deep summaries: all by default, grouped by area; quantum finds 3', () => {

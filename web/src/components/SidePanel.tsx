@@ -1,9 +1,13 @@
+import { onLinkClick } from '../routes';
+
 export interface SideRow {
   big: string | number;
   unit: string;
   color: string;
   main: string;
   sub: string;
+  /** Where the name leads, within the site. */
+  href?: string;
 }
 
 interface SidePanelProps {
@@ -25,7 +29,13 @@ export function SidePanel({ label, rows }: SidePanelProps) {
             <div class="rt-side-unit">{s.unit}</div>
           </div>
           <div>
-            <div class="rt-side-main">{s.main}</div>
+            {s.href ? (
+              <a class="rt-side-main" href={s.href} onClick={onLinkClick}>
+                {s.main}
+              </a>
+            ) : (
+              <div class="rt-side-main">{s.main}</div>
+            )}
             <div class="rt-side-sub">{s.sub}</div>
           </div>
         </div>

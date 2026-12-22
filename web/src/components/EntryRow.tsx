@@ -177,6 +177,7 @@ export function EntryRow({ entry: e, compact, fullDesc, accent, lists, onToggle,
   return (
     <article
       class="rt-row"
+      data-id={e.id}
       style={{ display: 'flex', gap: '24px', margin: '0 -16px', borderBottom: '1px solid #1E2024', borderRadius: '6px', padding: compact ? '12px 16px' : '20px 16px' }}
     >
       <div class="rt-date" style={{ flex: '0 0 72px', paddingTop: '2px' }}>
