@@ -1,0 +1,107 @@
+{
+  "result": "An FFT engine that computes with light bootstraps TFHE up to 1.80 times faster than the leading ASIC, for 8.1 times the area and 10 times the power.",
+  "figures": [
+    { "value": "1.41 to 1.80×", "label": "the bootstrapping throughput of Morphling, over four parameter sets", "quote": "1.41×–1.80× higher throughput across four standard bootstrapping parameter sets" },
+    { "value": "2.14 to 5.10×", "label": "the speed of Morphling on four machine learning workloads", "quote": "2.14×–5.10× speedup on four real-world TFHE-based machine-learning (ML) inference workloads" },
+    { "value": "8.1×", "label": "the chip area of Morphling", "quote": "8.1× more area" },
+    { "value": "10×", "label": "the power of Morphling", "quote": "10× higher power than Morphling" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Bootstraps per second",
+    "section": 13,
+    "series": ["PHAT", "Morphling, the leading ASIC"],
+    "rows": [
+      { "label": "Set I", "note": "80-bit security", "shown": ["249,004", "147,615"] },
+      { "label": "Set II", "note": "110-bit security", "shown": ["141,217", "78,692"] },
+      { "label": "Set III", "note": "128-bit security", "shown": ["75,206", "41,850"] },
+      { "label": "Set IV", "note": "128-bit security", "shown": ["140,052", "98,933"] }
+    ]
+  },
+  "care": [
+    { "text": "The speeds come from the authors' in-house simulator. They call PHAT a proof of concept.", "quote": "these drive an in-house performance simulator" },
+    { "text": "The paper gives two ranges for the bootstrapping gain: 1.41 to 1.80×, and 1.39 to 1.77× in its conclusion.", "quote": "the conclusion text states $1.39\\times$–$1.77\\times$" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "One operation takes nearly all the time",
+      "text": "TFHE computes on encrypted data, and it is slow: a 32-bit multiplication that takes a few nanoseconds can take over 200 ms when encrypted. Almost all of that is bootstrapping, the step that removes noise, and most of bootstrapping is Fourier transforms. PHAT goes after those.",
+      "sections": [1, 2, 4, 17],
+      "picture": {
+        "type": "share",
+        "caption": "Share of run time on a CPU, as the paper reports it.",
+        "section": 2,
+        "rows": [
+          { "label": "of an encrypted gate is bootstrapping", "shown": "99%" },
+          { "label": "of bootstrapping is Fourier transforms", "shown": "90%" }
+        ]
+      }
+    },
+    {
+      "label": "The device",
+      "heading": "A memory cell that multiplies with light",
+      "text": "A waveguide carries light past a patch of phase-change material. How crystalline the patch is sets how much light gets through. Store one number in the patch, send the other in as the brightness of a pulse, and the light that comes out is their product. One cell holds up to 6 bits.",
+      "sections": [3, 7, 11],
+      "picture": { "type": "figure", "caption": "The stored number is the transmittance T. Light out is light in times T.", "file": "figure_000.jpeg" }
+    },
+    {
+      "label": "The idea",
+      "heading": "Leave the constants where they are",
+      "text": "Writing a cell takes about 400 ns and up to 860.71 nJ, too much to do for every step. So PHAT writes each FFT constant into its own butterfly unit once and brings the data to it. Units set up for the largest FFT also serve the smaller ones, with no rewrite.",
+      "sections": [5, 6, 8],
+      "picture": { "type": "drawing", "caption": "One butterfly of the FFT. The constant ω stays, only the data a and b move.", "file": "idea.svg" }
+    },
+    {
+      "label": "The fix",
+      "heading": "Give the busy constants more units",
+      "text": "Some constants are needed far more often than others. In the first stage every butterfly wants the same one, and use of the units can fall to 0.8%. PHAT adds units for the busy constants, for 37.5% more area, and runs many FFTs out of order so fewer units wait.",
+      "sections": [9, 12],
+      "picture": {
+        "type": "bars",
+        "caption": "FFT throughput against the same hardware without either.",
+        "section": 9,
+        "series": ["FFT throughput"],
+        "rows": [
+          { "label": "Out of order only", "shown": ["about 20% more"] },
+          { "label": "Extra units only", "shown": ["13.38×"] },
+          { "label": "Both", "shown": ["over 70×"] }
+        ]
+      }
+    },
+    {
+      "label": "The result",
+      "heading": "Whole workloads gain even more",
+      "text": "On four machine learning workloads PHAT runs 2.14 to 5.10 times faster than Morphling. That is more than bootstrapping alone gains, because other units keep working while light does the FFTs. The largest network gains the most.",
+      "sections": [10, 13, 14],
+      "picture": {
+        "type": "bars",
+        "caption": "Speed against Morphling, where 1× is the same speed.",
+        "section": 14,
+        "series": ["PHAT"],
+        "rows": [
+          { "label": "XGBoost", "shown": ["2.14×"] },
+          { "label": "20-layer network", "shown": ["4.10×"] },
+          { "label": "50-layer network", "shown": ["4.72×"] },
+          { "label": "100-layer network", "shown": ["5.10×"] }
+        ]
+      }
+    },
+    {
+      "label": "The price",
+      "heading": "8.1 times the area, 10 times the power",
+      "text": "The authors put the cost down to young photonics, not to the architecture, and present PHAT as a proof of concept. They expect better modulators, detectors and waveguides to bring the power down.",
+      "sections": [15, 16],
+      "picture": {
+        "type": "scale",
+        "caption": "The area of each square is to scale.",
+        "section": 14,
+        "series": ["PHAT", "Morphling"],
+        "rows": [
+          { "label": "chip area", "shown": "8.1×" },
+          { "label": "power", "shown": "10×" }
+        ]
+      }
+    }
+  ]
+}

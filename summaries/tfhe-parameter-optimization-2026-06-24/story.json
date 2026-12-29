@@ -1,0 +1,102 @@
+{
+  "result": "Automatically tuned TFHE gets a new bootstrap for table lookups up to about 24 bits, and on one Xeon processor a 16-bit lookup takes from 0.76 s (native remainder form, 5 threads) to 1.80 s (digit form).",
+  "figures": [
+    { "value": "24 bits", "label": "reach of the new bootstrap for general table lookups", "quote": "up to about 24 bits" },
+    { "value": "5 bits", "label": "message size where the classical bootstrap stops being practical", "quote": "only scales to about 5 bits of message precision" },
+    { "value": "0.926 GB", "label": "public key of the new bootstrap at 18 bits, against 1.65 GB for Tree-PBS", "quote": "1.65 GB versus 0.926 GB for the new WoP-PBS" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Largest message size reached, in bits",
+    "section": 1,
+    "series": ["Bits"],
+    "rows": [
+      { "label": "New bootstrap (this paper)", "note": "general table lookups", "shown": ["24"] },
+      { "label": "Classical TFHE bootstrap", "note": "no parameters exist beyond this", "shown": ["11"] }
+    ]
+  },
+  "care": [
+    { "text": "The optimizer's cost is an operation count that stands in for run time on one thread.", "quote": "single-thread running time approximated by operation counts" },
+    { "text": "The noise model includes a correction for rounding in the Fourier transform that was fitted from experiments.", "quote": "the authors add an empirical FFT-noise correction" },
+    { "text": "A general table lookup on 32-bit integers is still impractical.", "quote": "Generic LUT on 32-bit integers is impractical" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Parameters must be safe, correct and fast",
+      "text": "TFHE computes on encrypted data, but someone must choose its many settings. They must keep the data secure, keep noise low enough to decrypt correctly, and run fast. This paper turns that choice into an automatic search. It also adds ways to compute on larger integers, such as 16-bit and 32-bit ones.",
+      "sections": [1, 2],
+      "picture": null
+    },
+    {
+      "label": "The model",
+      "heading": "Correctness becomes a limit on noise",
+      "text": "Every encrypted value carries noise, and too much noise gives a wrong answer. The authors turn an allowed failure chance into a maximum noise level. Each operation gets a formula for its noise and its cost. A separate security estimator fixes the smallest safe noise. The search then picks the cheapest settings that stay within the limit.",
+      "sections": [3, 4, 5],
+      "picture": {
+        "type": "formula",
+        "tex": "t_{\\alpha}(\\pi,p) = \\frac{\\Delta}{2\\cdot z^{*}(p_{\\mathrm{fail}})}, \\qquad p_{\\mathrm{fail}} = 1-\\sqrt[N]{1-\\alpha}",
+        "caption": "The largest noise allowed for correct decryption, set by the spacing between encoded values and the accepted failure chance.",
+        "section": 4
+      }
+    },
+    {
+      "label": "The search",
+      "heading": "Only the hardest parts need checking",
+      "text": "The computation is cut at each bootstrap, the step that resets noise. If one piece is harder than another, settings that work for it also work for the easier one. So only the hardest pieces are kept. The full framework can also add bootstraps, set the failure chance for the whole program, and use several keys.",
+      "sections": [6, 13],
+      "picture": {
+        "type": "formula",
+        "tex": "\\arg\\min_{x\\in\\mathcal{P}}\\ \\mathrm{Cost}(\\cdot,x) \\quad \\text{s.t.}\\quad x\\in\\mathcal{S}(\\mathcal{G}_{\\mathrm{pareto}})",
+        "caption": "The cheapest parameters only have to satisfy the hardest pieces of the computation.",
+        "section": 6
+      }
+    },
+    {
+      "label": "The size wall",
+      "heading": "One large ciphertext gets too costly",
+      "text": "A classical bootstrap works well for small messages. Above 4 to 5 bits, each extra bit roughly doubles its cost, and beyond about 11 bits no working settings exist. Splitting the message into blocks and using a tree of bootstraps, called Tree-PBS, reaches further. Its cost still grows fast with more blocks.",
+      "sections": [7],
+      "picture": {
+        "type": "figure",
+        "file": "figure_000.png",
+        "caption": "Cost on a log scale against message size: one ciphertext (blue) and Tree-PBS with split messages (red, green)."
+      }
+    },
+    {
+      "label": "Big integers",
+      "heading": "Split each number into small pieces",
+      "text": "A large integer is stored in several small ciphertexts. One method keeps its digits, with spare room for carries. Another keeps its remainders by numbers that share no factor, which can be processed in parallel. The new hybrid uses remainders on top and digits below. Two new algorithms let the digit method work with any modulus.",
+      "sections": [8, 9, 15],
+      "picture": null
+    },
+    {
+      "label": "New bootstrap",
+      "heading": "Bit by bit, large lookups become affordable",
+      "text": "The new bootstrap needs no spare padding bit. It pulls out each message bit, converts it into a form that can steer choices, and uses the bits to select the table entry. From 10 bits upward it beats the classical bootstrap. Its cost grows far more gently than that of Tree-PBS.",
+      "sections": [10, 11],
+      "picture": {
+        "type": "figure",
+        "file": "figure_001.png",
+        "caption": "Cost on a log scale against message size for the classical bootstrap, Tree-PBS and the new bootstrap."
+      }
+    },
+    {
+      "label": "Timings and use",
+      "heading": "The hybrid form multiplies 32-bit numbers fastest",
+      "text": "The tests ran in the TFHE-rs library on one Intel Xeon processor at 128-bit security. For 32-bit multiplication, the hybrid form was faster than the digit and native remainder forms, and more threads cut its time further. The authors advise several small ciphertexts over one big one for large values.",
+      "sections": [12, 14],
+      "picture": {
+        "type": "bars",
+        "caption": "Time for a 32-bit encrypted multiplication, in seconds.",
+        "section": 12,
+        "series": ["Seconds"],
+        "rows": [
+          { "label": "Hybrid, sequential", "shown": ["5.17"] },
+          { "label": "Digits (radix), best block count", "shown": ["9.60"] },
+          { "label": "Native remainders (CRT), sequential", "shown": ["36.8"] }
+        ]
+      }
+    }
+  ]
+}

@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import conferences  # noqa: E402
 import feeds  # noqa: E402
 import repo  # noqa: E402
+import stories  # noqa: E402
 import summaries  # noqa: E402
 import weekly  # noqa: E402
 
@@ -125,6 +126,65 @@ class Summaries(unittest.TestCase):
                 content["sections"][0]["figures"] = ["../secret"]
                 with self.assertRaises(RuntimeError):
                     summaries.save(content, root, "l", "PQC", date(2026, 12, 26))
+
+
+class Stories(unittest.TestCase):
+    """The model and the checker are faked: `answers` are the files each run writes, `verdicts` the checker's replies."""
+
+    def run_write(self, answers, verdicts, finished=True):
+        self.prompts = []
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "s" / "assets").mkdir(parents=True)
+            (root / "s" / "index.html").write_text("x", encoding="utf-8")
+            (root / "s" / "assets" / "f.png").write_bytes(b"png")
+
+            def ask(prompt, cwd, writable, minutes):
+                self.prompts.append(prompt)
+                self.assertEqual((cwd / "source.md").read_text(encoding="utf-8"), "# T\n[figure f.png]\n")
+                self.assertTrue((cwd / "figures" / "f.png").is_file())
+                answer = answers.pop(0)
+                if answer:
+                    (cwd / writable).write_text(answer, encoding="utf-8")
+                return finished
+
+            with mock.patch.object(repo, "SUMMARIES", root), mock.patch.object(repo, "WORK", root / "work"), \
+                    mock.patch.object(repo, "run", return_value="# T\n[figure f.png]\n"), mock.patch("agent.ask", side_effect=ask), \
+                    mock.patch.object(stories, "faults", side_effect=lambda *_: verdicts.pop(0)):
+                self.assertEqual(stories.missing(), ["s"])
+                done = stories.write("s")
+                file = stories.story_file("s")
+                return done, file.read_text(encoding="utf-8") if file.is_file() else None
+
+    def test_writer_then_second_reader(self):
+        self.assertEqual(self.run_write(["one", "two"], ["", ""]), (True, "two"))
+        self.assertEqual(len(self.prompts), 2)
+        self.assertIn("second reader", self.prompts[1])
+
+    def test_complaints_go_back_to_the_model(self):
+        self.assertEqual(self.run_write(["bad", "good", "read"], ["result: is missing", "", ""]), (True, "read"))
+        self.assertIn("result: is missing", self.prompts[1])
+        self.assertTrue(self.prompts[1].startswith(self.prompts[0]))
+
+    def test_no_version_passes(self):
+        self.assertEqual(self.run_write(["a", "b", "c"], ["x", "x", "x"]), (False, None))
+
+    def test_a_run_cut_short_stops_instead_of_trying_again(self):
+        with self.assertRaises(RuntimeError):
+            self.run_write([None], [], finished=False)
+        self.assertEqual(len(self.prompts), 1)
+
+    def test_the_summary_is_published_without_a_story(self):
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d)
+            (work / "content.json").write_text("{}", encoding="utf-8")
+            with mock.patch.object(repo, "fresh_work_dir", return_value=work), mock.patch.object(repo, "SUMMARIES", work), \
+                    mock.patch.object(summaries, "download_pdf", return_value=b""), mock.patch.object(summaries, "extract"), \
+                    mock.patch("agent.ask", return_value=True), mock.patch.object(summaries, "save", return_value="s"), \
+                    mock.patch.object(stories, "write", side_effect=RuntimeError("no")) as write, mock.patch.object(repo, "publish") as publish:
+                self.assertEqual(summaries.summarise("l", "deep", "PQC", date(2026, 12, 26), True), "s")
+            write.assert_called_once_with("s")
+            publish.assert_called_once()
 
 
 if __name__ == "__main__":

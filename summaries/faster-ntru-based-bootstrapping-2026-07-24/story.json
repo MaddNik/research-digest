@@ -1,0 +1,89 @@
+{
+  "result": "NTRU-based bootstrapping on smaller polynomials, with sorted steps, runs 1.82× faster than FINAL with much smaller keys, but needs a circular-security assumption.",
+  "figures": [
+    { "value": "1.82×", "label": "faster than FINAL, single-key, with the sorting-based method", "quote": "1.82× faster than FINAL" },
+    { "value": "1.24×", "label": "faster than the LLWW method, single-key, with the sorting-based method", "quote": "1.24× faster than LLWW" },
+    { "value": "1.70×", "label": "faster than XZW, the earlier multi-key method, with the sorting-based method", "quote": "1.70× faster than the prior art XZW" },
+    { "value": "21.72 MB", "label": "key size of the single-key method, against 373.56 MB for FINAL", "quote": "Our SBS (Alg. 2) | 21.72" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Bootstrapping time in seconds",
+    "section": 6,
+    "series": ["Sorting-based method, this paper", "Earlier method"],
+    "rows": [
+      { "label": "Against FINAL", "note": "single-key", "shown": ["0.33", "0.60"] },
+      { "label": "Against LLWW", "note": "single-key", "shown": ["0.33", "0.41"] },
+      { "label": "Against XZW", "note": "multi-key", "shown": ["0.57", "0.97"] }
+    ]
+  },
+  "care": [
+    { "text": "Both new methods need an extra assumption, circular security, because they publish the inverse of the secret key encrypted under that key.", "quote": "both schemes require a circular-security assumption" },
+    { "text": "Security limits on the NTRU parameters cap how far the ring can be shrunk, and so how much the sorting gains.", "quote": "SBS's practical gains are bounded by the security constraints on the NTRU parameters" },
+    { "text": "The multi-key version also relies on a further hardness assumption, called Hint-NTRU.", "quote": "The multi-key construction additionally relies on the decisional Hint-NTRU assumption" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "A large modulus forces a large, slow ring",
+      "text": "NTRU-based bootstrapping is simpler and faster than its RLWE kind, but still costs much time and memory. Its costliest step, blind rotation, works on long polynomials. The usual rule says the ciphertext modulus q must divide 2N, where N is the polynomial length. So when an application needs a large q, N must be large too, and everything slows down.",
+      "sections": [1, 2],
+      "picture": null
+    },
+    {
+      "label": "The idea",
+      "heading": "Split one large polynomial into small ones",
+      "text": "The paper removes that rule. A known mapping splits one long polynomial into η short ones, where η is the splitting factor. Rotating the long polynomial becomes swapping and rotating the short ones. All ring operations now run at the short length, and the keys shrink by the factor η. The price is more operations, each cheaper.",
+      "sections": [3, 8],
+      "picture": {
+        "type": "formula",
+        "tex": "\\tau: R_{q,N} \\to R_{q,N/\\eta}^{\\eta},\\qquad m(X) = \\sum_{i=0}^{N-1} m_i X^i \\ \\mapsto\\ (m_0(X),\\dots,m_{\\eta-1}(X)),",
+        "caption": "One polynomial of length N becomes η polynomials, each of length N divided by η.",
+        "section": 3
+      }
+    },
+    {
+      "label": "Sorting",
+      "heading": "Order the steps so less work is wasted",
+      "text": "The end result depends on only a few of the running results, so many updates are wasted. The rotation steps can be done in any order. The paper groups them by how often their rotation amount can be halved, and runs the least divisible first. Later groups then update fewer running results. The noise bound stays the same.",
+      "sections": [4],
+      "picture": {
+        "type": "formula",
+        "tex": "\\frac{2\\eta^2 + 1}{3\\eta}\\,n + \\eta \\quad\\text{external products of dimension } N, \\tag{5}",
+        "caption": "Average number of costly multiplications after sorting. Here n is the length of the input secret key and η the splitting factor. N is here the short polynomial length.",
+        "section": 4
+      }
+    },
+    {
+      "label": "Several users",
+      "heading": "The same tricks work with several keys",
+      "text": "Multi-key encryption computes on data from users who each hold their own secret key. Here the costly operation is a different multiplication, called the hybrid product. The paper applies both the splitting and the sorting to it, giving a multi-key version of each method.",
+      "sections": [5],
+      "picture": null
+    },
+    {
+      "label": "The result",
+      "heading": "Faster with sorting, and much smaller keys",
+      "text": "All timings are single-thread runs at 128-bit security. With sorting, the new method beats every earlier method it is compared with. Splitting alone, with a single key, takes 0.48 s, which is slower than LLWW at 0.41 s. The split factor η is 16 for a single key and 4 for multiple keys, and keys shrink by roughly that factor.",
+      "sections": [6],
+      "picture": {
+        "type": "bars",
+        "caption": "Key size in MB.",
+        "section": 6,
+        "series": ["This paper", "Earlier method"],
+        "rows": [
+          { "label": "Against FINAL, single-key", "shown": ["21.72", "373.56"] },
+          { "label": "Against LLWW, single-key", "shown": ["21.72", "546.38"] },
+          { "label": "Against XZW, multi-key", "shown": ["82.84", "336.20"] }
+        ]
+      }
+    },
+    {
+      "label": "The limits",
+      "heading": "Security caps how far the ring can shrink",
+      "text": "The splitting factor cannot grow freely, because the short NTRU problem must stay hard. The authors suggest running the work in parallel, or finding hard problems whose structure is easier to compute with, as next steps.",
+      "sections": [7],
+      "picture": null
+    }
+  ]
+}

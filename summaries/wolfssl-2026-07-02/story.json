@@ -1,0 +1,56 @@
+{
+  "result": "wolfSSL is a small TLS library in C for embedded devices, with TLS 1.3, post-quantum algorithms and FIPS 140-3 validation; closed firmware typically needs a paid license.",
+  "figures": [
+    { "value": "20 to 100", "label": "kilobytes of build footprint, depending on the enabled algorithms and features", "quote": "roughly 20 to 100 kilobytes" },
+    { "value": "up to twenty times", "label": "smaller than OpenSSL, as the library is frequently described", "quote": "up to twenty times smaller than OpenSSL" }
+  ],
+  "chart": null,
+  "care": [
+    { "text": "FIPS validation covers specific versions and build settings of the crypto engine, not every release.", "quote": "FIPS validation applies to specific validated versions and build configurations of wolfCrypt rather than to every release" },
+    { "text": "Size and speed depend on build options and hardware. Read published sizes as typical, not exact.", "quote": "published size figures should be treated as representative rather than exact" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "A full OpenSSL build does not fit on some small devices",
+      "text": "TLS secures network connections, but a full OpenSSL build would not fit on some microcontrollers. wolfSSL is written in C for such devices and also scales to servers. It stays small because unused features can be left out at build time and memory is managed carefully.",
+      "sections": [1, 7],
+      "picture": null
+    },
+    {
+      "label": "How it is built",
+      "heading": "A separate crypto engine sits under the protocol",
+      "text": "The engine, wolfCrypt, does the encryption, hashing and signing. The TLS layer runs on top, and other software can also call the engine directly. The engine can hand work to hardware accelerators. Much existing OpenSSL-based code can be relinked against wolfSSL with limited changes.",
+      "sections": [2, 4],
+      "picture": null
+    },
+    {
+      "label": "Protocols",
+      "heading": "Current protocols also run over unreliable networks",
+      "text": "TLS 1.3 sets up a connection in a single round trip and requires forward secrecy. DTLS 1.3 brings these properties to datagram transports such as UDP, which many embedded devices rely on.",
+      "sections": [3],
+      "picture": null
+    },
+    {
+      "label": "Post-quantum and FIPS",
+      "heading": "Quantum-resistant keys and certified crypto are included",
+      "text": "The library has its own implementations of the NIST post-quantum standards for agreeing on keys and signing. A hybrid handshake mixes classical and post-quantum key exchange, so a session stays safe if either is broken. The engine also holds FIPS 140-3 validation, often required for government and medical purchases.",
+      "sections": [5, 6],
+      "picture": null
+    },
+    {
+      "label": "Family and uses",
+      "heading": "The same engine serves a family of embedded tools",
+      "text": "Related libraries cover SSH, MQTT messaging, secure boot and intrusion prevention. wolfSSL is well suited to IoT devices, automotive and industrial controllers, and firmware update systems. Post-quantum support matters for long-lived hardware whose cryptography is hard to change after deployment.",
+      "sections": [8, 10],
+      "picture": null
+    },
+    {
+      "label": "Choice and price",
+      "heading": "Licensing is the main practical consideration",
+      "text": "wolfSSL is offered under GPLv3 or a commercial license. Vendors shipping closed firmware typically pay for the latter. Mbed TLS is the closest embedded rival, with a permissive license. BearSSL is smaller but lacks TLS 1.3 and FIPS. As a C library, wolfSSL lacks the memory safety guarantees of Rust.",
+      "sections": [9, 11, 12],
+      "picture": null
+    }
+  ]
+}

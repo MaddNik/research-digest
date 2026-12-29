@@ -1,0 +1,80 @@
+{
+  "result": "TFHE can now bootstrap without a spare padding bit, the first of two methods costing two bootstraps and one multiplication, and large messages can be split to keep parameters small.",
+  "figures": [
+    { "value": "6 bits", "label": "rough message size above which TFHE could not bootstrap efficiently before", "quote": "more than about 6 bits" },
+    { "value": "1 to 24 bits", "label": "message precisions covered by the parameter table for the new multiplication", "quote": "precision (1 to 24 bits)" },
+    { "value": "2×", "label": "roughly lower bootstrap cost in circuit bootstrapping, typical case of two bootstraps", "quote": "factor 2 for the typical" }
+  ],
+  "chart": null,
+  "care": [
+    { "text": "The fast transform used for bootstrapping adds noise of its own. The authors call this convolution step the main bottleneck.", "quote": "the most efficient FFT-over-64-bit-floats method inherently injects noise into ciphertexts" },
+    { "text": "Getting several results from one bootstrap needs spare low bits, so the ring size N must be large enough.", "quote": "at the cost of needing" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "TFHE's bootstrap wastes a bit and only fits small messages",
+      "text": "Bootstrapping cleans the noise in a ciphertext and applies a lookup table to the message. In TFHE it usually needs the top bit of the message to be zero, which wastes that bit. It also becomes slow for large messages, because they need larger polynomials. TFHE also lacks a direct way to multiply two encrypted values.",
+      "sections": [1, 2],
+      "picture": { "type": "figure", "file": "fig1.png", "caption": "The message sits in the top bits of a ciphertext and the noise in the bottom bits." }
+    },
+    {
+      "label": "Multiplication",
+      "heading": "Two ciphertexts can be multiplied without bootstrapping",
+      "text": "The authors bring a multiplication from the BFV scheme into TFHE, without switching schemes. It first turns each small ciphertext into a polynomial one, multiplies them, and extracts the answer. Several products or a sum of products can share one polynomial multiplication. Noise limits how many multiplications can follow each other.",
+      "sections": [3, 4],
+      "picture": {
+        "type": "bars",
+        "caption": "Maximum number of chained multiplications at three example message precisions.",
+        "section": 3,
+        "series": ["Maximum depth"],
+        "rows": [
+          { "label": "precision 1", "shown": ["32"] },
+          { "label": "precision 6", "shown": ["8"] },
+          { "label": "precision 24", "shown": ["2"] }
+        ]
+      }
+    },
+    {
+      "label": "A wider bootstrap",
+      "heading": "One bootstrap can pick its bits and apply several tables",
+      "text": "The generalized bootstrap can ignore some top bits, so it works on any chosen chunk of the message. It can also clear some low bits to make room for several lookup tables. One run then returns all their results, for essentially the price of one bootstrap and with no extra noise.",
+      "sections": [5, 8],
+      "picture": null
+    },
+    {
+      "label": "No padding bit",
+      "heading": "A multiplication cancels the unwanted sign",
+      "text": "Without a padding bit, the bootstrap may return the answer with its sign flipped. The first version runs two bootstraps: one gives the possibly flipped answer, the other gives only the sign. Multiplying them cancels the flip. A second version uses three bootstraps and two multiplications to choose between two halves of the table. It targets the link between precision and polynomial size.",
+      "sections": [6, 7, 14],
+      "picture": null
+    },
+    {
+      "label": "Circuits",
+      "heading": "Bootstrap only when the noise requires it",
+      "text": "Logic gates and small integer arithmetic can now run as direct additions and multiplications. A bootstrap is needed only to reset the noise, not after every gate. For large integers split across several ciphertexts, the new bootstrap also extracts the carry of an addition or a multiplication, so the arithmetic stays exact.",
+      "sections": [9, 10],
+      "picture": null
+    },
+    {
+      "label": "Faster and larger",
+      "heading": "Circuit bootstrapping speeds up and large messages split",
+      "text": "Circuit bootstrapping turns a small ciphertext into the larger ciphertext type that bootstrapping keys are made of. Its repeated bootstraps merge into one, with no noise penalty. A large message can also be split into chunks, lowest bits first. Each bootstrap then only has to be big enough for one chunk, so parameters stay much smaller.",
+      "sections": [11, 12],
+      "picture": {
+        "type": "scale",
+        "caption": "Roughly how much more the bootstraps in circuit bootstrapping cost when they are not merged, in the typical case where two become one.",
+        "section": 11,
+        "series": ["separate bootstraps", "one merged bootstrap"],
+        "rows": [{ "label": "the bootstrap cost", "shown": "2×" }]
+      }
+    },
+    {
+      "label": "What is left",
+      "heading": "The polynomial transform is still the bottleneck",
+      "text": "All of this stays inside TFHE. The main cost left is multiplying polynomials. The fastest method uses floating-point numbers, which adds noise, and wider number formats are far too slow. The authors name other multiplication methods as the main direction for further work.",
+      "sections": [13],
+      "picture": null
+    }
+  ]
+}

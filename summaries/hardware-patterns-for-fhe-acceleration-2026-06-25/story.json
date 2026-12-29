@@ -1,0 +1,57 @@
+{
+  "result": "FHE accelerators rest on three patterns: systolic arrays, NTT/FFT butterflies and careful memory use, where moving keys usually limits speed more than arithmetic does.",
+  "figures": [
+    { "value": "15MB", "label": "about the size of FPT's full bootstrapping key in fixed point, kept on chip", "quote": "15MB fixed-point BK" },
+    { "value": "43MB", "label": "on-chip memory that FAB's ciphertext parts are chosen to fit in", "quote": "limbs fit 43MB on-chip" },
+    { "value": "460 GB/s", "label": "peak off-chip memory bandwidth feeding FAB, an FPGA design for CKKS", "quote": "460 GB/s HBM2, 32 AXI ports" }
+  ],
+  "chart": null,
+  "care": [
+    { "text": "The algorithm listings are standard textbook forms, not taken from one particular paper.", "quote": "not tied to any single source PDF" },
+    { "text": "Too much parallelism inside one core can backfire: in Strix it forces frequent key reloads and throughput collapses.", "quote": "collapses throughput" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Encrypted computing means huge polynomials",
+      "text": "Fully Homomorphic Encryption (FHE) lets a server compute on data it cannot read. Each number becomes a very long polynomial with large coefficients. Multiplying them the schoolbook way is slow, so chips use transforms instead. To keep the arithmetic small and parallel, they also split the large modulus into small primes. This note explains three design patterns for such chips.",
+      "sections": [1, 2],
+      "picture": { "type": "formula", "tex": "a(X)\\cdot b(X) \\bmod (X^N+1) \\;=\\; \\sum_{k=0}^{N-1}\\Big(\\sum_{i+j=k} a_i b_j \\;-\\!\\!\\sum_{i+j=k+N} a_i b_j\\Big) X^k.", "caption": "Multiplying two polynomials in this ring: terms that run past the end wrap around with a minus sign.", "section": 2 }
+    },
+    {
+      "label": "Systolic arrays",
+      "heading": "Data flows between neighbors, not through memory",
+      "text": "A systolic array is a grid of small identical units. Each one multiplies, adds and passes its inputs to a neighbor. This suits the large matrix-style products in FHE, because little data has to be fetched. Each multiplication is taken modulo a number. Hardware replaces the costly division with precomputed multiplications and shifts.",
+      "sections": [3, 4],
+      "picture": { "type": "formula", "tex": "C_{ij} \\;\\leftarrow\\; C_{ij} + a_{ik}\\,b_{kj}, \\qquad k = 0,1,\\ldots,n-1.", "caption": "Each unit keeps a running sum and adds one product to it at every step.", "section": 3 }
+    },
+    {
+      "label": "Transforms",
+      "heading": "Butterfly units make multiplication cheap",
+      "text": "A transform, the NTT or FFT, turns polynomial multiplication into simple coefficient-by-coefficient products. It is built from many copies of one small unit, the butterfly. Each butterfly needs a precomputed constant, called a twiddle factor. Chips store these on chip and focus on delivering the right one at the right moment. Some store them with fewer bits.",
+      "sections": [5, 6],
+      "picture": { "type": "formula", "tex": "\\begin{aligned} u' &= u + \\omega^r\\, v,\\\\ v' &= u - \\omega^r\\, v. \\end{aligned}", "caption": "One butterfly: multiply one input by a twiddle factor, then add it to and subtract it from the other.", "section": 5 }
+    },
+    {
+      "label": "Bootstrapping",
+      "heading": "One loop takes essentially all the time",
+      "text": "Bootstrapping refreshes a ciphertext. In TFHE, one FHE family, it is a loop that repeats an encrypted choice between two values. Each step splits numbers into small digits, transforms them, multiplies them with key data and transforms back. Every step must also read a new piece of the bootstrapping key.",
+      "sections": [7],
+      "picture": { "type": "formula", "tex": "\\mathrm{CMux}(b,\\, c_0,\\, c_1) \\;=\\; c_0 + b\\boxdot(c_1 - c_0).", "caption": "The encrypted choice: an encrypted bit b selects one of two ciphertexts.", "section": 7 }
+    },
+    {
+      "label": "Memory limit",
+      "heading": "Keys arrive too slowly from off-chip memory",
+      "text": "On-chip memory is fast but tiny, and the keys are large. Designs keep what they can on chip and shrink keys by storing fewer bits. Some reorder the work to move less data. Others fetch a key once and reuse it for a whole batch of ciphertexts. With batching, FPT and Strix are limited by computing instead of memory.",
+      "sections": [8],
+      "picture": { "type": "bars", "caption": "Approximate sizes: FAB's live key-switching data is larger than the on-chip memory of an FPGA such as the Alveo U280.", "section": 8, "series": ["Size"], "rows": [{ "label": "Live key-switching data", "shown": ["112 MB"] }, { "label": "On-chip memory, upper figure", "shown": ["43 MB"] }] }
+    },
+    {
+      "label": "Putting it together",
+      "heading": "Real designs combine all three patterns",
+      "text": "A full accelerator streams data from off-chip memory through transform units and multiply-add arrays, then transforms it back. The note compares five designs: HEAX and FAB for CKKS, another FHE family, and FPT, MATCHA and Strix for TFHE. Across them, arithmetic is cheap, while moving keys and ciphertexts sets the limit unless each key is reused across a batch.",
+      "sections": [9, 10],
+      "picture": null
+    }
+  ]
+}

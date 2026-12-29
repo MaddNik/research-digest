@@ -1,0 +1,86 @@
+{
+  "result": "A new blind rotation for FHEW bootstrapping works with any secret key, cuts the key from 20.91 MB with binary GINX to 12.67 MB and runs a NAND gate in 80.1 ms on a Xeon CPU.",
+  "figures": [
+    { "value": "12.67 MB", "label": "blind-rotation key, against 20.91 MB for binary GINX", "quote": "20.91 MB (binary GINX) to 12.67 MB" },
+    { "value": "80.1 ms", "label": "per NAND gate, against 84.1 ms for binary GINX", "quote": "80.1 ms versus 84.1 ms (GINX)" },
+    { "value": "776 MB", "label": "key of the older AP method, cut to 12.67 MB at the same parameter set", "quote": "776 MB to 12.67 MB key" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Blind-rotation key size in MB",
+    "section": 10,
+    "series": ["Key size"],
+    "rows": [
+      { "label": "This paper", "note": "Gaussian secret", "shown": ["12.67"] },
+      { "label": "GINX", "note": "binary secret", "shown": ["20.91"] },
+      { "label": "GINX*", "note": "ternary secret", "shown": ["40.45"] },
+      { "label": "AP", "note": "Gaussian secret", "shown": ["776.45"] }
+    ]
+  },
+  "care": [
+    { "text": "The method should carry over to the torus setting of TFHE, but the authors did not benchmark that.", "quote": "they do not benchmark that" },
+    { "text": "The expected operation count assumes that the ciphertext values being processed are uniformly random.", "quote": "The analysis assumes uniformly random" },
+    { "text": "In threshold use, noise grows with the number of parties, so very large groups need larger parameters.", "quote": "very large party counts still demand larger ring parameters" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Small keys or any secret key, but not both",
+      "text": "In FHEW, every logic gate is followed by a bootstrap that resets the noise. Its costly core is the blind rotation, which rotates a polynomial by an encrypted amount. The AP method accepts any secret key but needs huge keys. GINX has small keys but directly handles only binary secrets; larger values increase key size, run time and noise.",
+      "sections": [1, 2, 3, 4],
+      "picture": { "type": "figure", "file": "fig1.png", "caption": "The original steps of a FHEW NAND gate. Blind rotation comes first, then the steps that return to the starting key and modulus." }
+    },
+    {
+      "label": "The idea",
+      "heading": "Repeating one automorphism works for any secret key",
+      "text": "An automorphism reshuffles the coefficients of a polynomial without adding error to the message. The method repeats one fixed reshuffle and multiplies in each secret value's key when its turn comes. So each secret value needs only one main key, and the cost does not depend on how large that value is.",
+      "sections": [5],
+      "picture": null
+    },
+    {
+      "label": "How it works",
+      "heading": "Stored jumps and odd rounding save work",
+      "text": "A few extra keys let several reshuffles be done in one jump. Reshuffles only work for odd input values. The paper gives fixes for even ones. The cheapest, called round-to-odd, rounds every value to an odd number or zero while the modulus is being reduced. This removes an extra key and an extra multiplication.",
+      "sections": [6, 7, 8, 13],
+      "picture": { "type": "figure", "file": "fig2.png", "caption": "The reordered NAND gate. The modulus is reduced just before blind rotation, which is where round-to-odd is applied." }
+    },
+    {
+      "label": "Less noise",
+      "heading": "Each step adds less noise than in GINX",
+      "text": "GINX prepares every multiplication with an extra step that amplifies noise. The new method skips it. Its automorphisms add some noise too, but less than a main multiplication does. Less noise gives the lowest failure probability at matched parameters, and it permits smaller, faster parameters.",
+      "sections": [9],
+      "picture": {
+        "type": "bars",
+        "caption": "Noise variance added by each main multiplication, which is two basic products, in units of one basic product. Automorphisms add their own smaller share.",
+        "section": 9,
+        "series": ["Added noise"],
+        "rows": [
+          { "label": "This paper", "shown": ["2"] },
+          { "label": "GINX", "shown": ["4"] },
+          { "label": "GINX*", "shown": ["8"] }
+        ]
+      }
+    },
+    {
+      "label": "The result",
+      "heading": "Smaller keys and slightly faster gates",
+      "text": "The authors built the method in PALISADE/OpenFHE and compared it with AP and both GINX variants on the same CPU, at 128-bit security. With 10 stored jump keys, a NAND gate takes 80.1 ms, against 84.1 ms with binary GINX. The key is about 39% smaller than with binary GINX, the best earlier small-key option.",
+      "sections": [10],
+      "picture": { "type": "figure", "file": "fig3.png", "caption": "Run time against window size, the number of stored jump keys. It falls from about 133 ms and flattens near 80 ms from 10 keys on." }
+    },
+    {
+      "label": "Shared secret keys",
+      "heading": "More parties do not make the key bigger",
+      "text": "In threshold encryption, the secret key is a sum of shares held by separate parties, so its values can grow large. The paper gives a protocol to build the evaluation keys without revealing any share. Key size and rotation cost stay as for a single user. Only the noise grows.",
+      "sections": [11],
+      "picture": null
+    },
+    {
+      "label": "Limits and use",
+      "heading": "Tested with NTTs, now the OpenFHE default",
+      "text": "The experiments use number-theoretic transforms (NTTs) so that the comparison with OpenFHE methods is fair. The authors say the method also carries over to TFHE, but they did not measure it. It has since become the default FHEW bootstrapping method in OpenFHE.",
+      "sections": [12],
+      "picture": null
+    }
+  ]
+}

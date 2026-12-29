@@ -8,6 +8,7 @@
     "build-data": "tsx scripts/build-data.ts",
     "build-routes": "tsx scripts/build-routes.ts",
     "check-links": "tsx scripts/check-links.ts",
+    "story": "tsx scripts/story.ts",
     "build": "npm run build-data && vite build && npm run build-routes",
     "test": "vitest run",
     "e2e": "playwright test",

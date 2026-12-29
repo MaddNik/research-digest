@@ -1,0 +1,105 @@
+{
+  "result": "An AI assistant drove the build of a post-quantum crypto accelerator that fills 98.5% of its FPGA's slices; 71.6% of logged tasks succeeded.",
+  "figures": [
+    { "value": "71.6%", "label": "of logged AI-assisted design experiments succeeded", "quote": "task success was 71.6%" },
+    { "value": "50 to 53%", "label": "success for synthesis and live-hardware bring-up, the weakest areas", "quote": "bring-up (50-53%)" },
+    { "value": "779,945", "label": "checks in the randomized stress test, with zero failures", "quote": "779,945 total soak checks with zero escapes" },
+    { "value": "98.5%", "label": "of the FPGA's slices used by the accelerator and its key protection", "quote": "98.5% slice occupancy" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Success rate by task type",
+    "section": 5,
+    "series": ["AI-assisted experiments"],
+    "rows": [
+      { "label": "Documentation", "shown": ["85%"] },
+      { "label": "Host software, tooling", "shown": ["80%"] },
+      { "label": "Research, architecture", "shown": ["77%"] },
+      { "label": "Bug fixing", "shown": ["74%"] },
+      { "label": "Hardware code (RTL)", "shown": ["71%"] },
+      { "label": "Verification", "shown": ["70%"] },
+      { "label": "Synthesis, optimization", "shown": ["53%"] },
+      { "label": "Integration, bring-up", "shown": ["50%"] }
+    ]
+  },
+  "care": [
+    { "text": "This is a single case with self-recorded logs. No team without AI was run for comparison.", "quote": "No human-only baseline was run" },
+    { "text": "No resistance to side-channel attacks, which read secrets from physical signals, is claimed. The math, hashing and sampling units are not masked against them.", "quote": "No masking is applied to the NTT, Keccak, or sampling" },
+    { "text": "Speeds are for the fastest path. The default, correctness-first path adds about 1 ms of reset and cleanup between operations.", "quote": "1 ms of inter-operation reset and drain" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Fixed test vectors can miss real bugs",
+      "text": "An AI assistant helped build hardware for post-quantum key exchange and signatures. The usual acceptance test compares outputs on fixed inputs, called known-answer tests. Signing retries until a candidate passes, and the number of retries depends on the message. The design passed every fixed test while still carrying a real bug.",
+      "sections": [1, 3],
+      "picture": null
+    },
+    {
+      "label": "The method",
+      "heading": "Judge the output, not who wrote it",
+      "text": "The assistant wrote code, ran simulations and builds, and kept notes that each new session reread. A developer gated every result. Each design had to match a reference program byte for byte, in simulation and on hardware. Then a long randomized stress test, called a soak, tried inputs that fixed tests never reach.",
+      "sections": [4, 11],
+      "picture": {
+        "type": "formula",
+        "tex": "\\text{Sim byte-exact} \\rightarrow \\text{KAT pass (RTL)} \\rightarrow \\text{HW byte-exact (PCIe)} \\rightarrow \\text{adversarial soak}",
+        "caption": "Every design climbs these steps in order: simulation, known-answer tests, real hardware, then the randomized stress test.",
+        "section": 4
+      }
+    },
+    {
+      "label": "The AI's record",
+      "heading": "Success drops where the AI cannot see",
+      "text": "The logs hold 232 experiments, and 71.6% succeeded. Work whose errors show up in code or logs went well. Work whose errors show up only on the physical chip went much worse. The authors say monthly swings mostly reflect the mix of tasks, not learning. May, with heavy live-hardware work, was lowest.",
+      "sections": [5],
+      "picture": {
+        "type": "bars",
+        "caption": "Success rate by month of the campaign.",
+        "section": 5,
+        "series": ["Success rate"],
+        "rows": [
+          { "label": "January", "shown": ["100%"] },
+          { "label": "February", "shown": ["92%"] },
+          { "label": "March", "shown": ["82%"] },
+          { "label": "April", "shown": ["88%"] },
+          { "label": "May", "shown": ["41%"] },
+          { "label": "June", "shown": ["65%"] }
+        ]
+      }
+    },
+    {
+      "label": "The chip",
+      "heading": "Both schemes and the keys fit on one FPGA",
+      "text": "The key exchange (ML-KEM-768) and the signature scheme (ML-DSA-65) share their main math and hashing units. In the protected mode, private keys never leave the chip. An earlier stress test caught a check that decided before the last values arrived. Per operation, it is roughly an order of magnitude slower than the fastest comparable designs. The authors give three reasons: unlike theirs, its timings include PCIe transfer, its clock is slower, and it shares one math unit.",
+      "sections": [2, 6, 8],
+      "picture": {
+        "type": "bars",
+        "caption": "Operations per second, measured from the host computer at the fastest setting.",
+        "section": 6,
+        "series": ["Operations per second"],
+        "rows": [
+          { "label": "ML-KEM key generation", "shown": ["2667"] },
+          { "label": "ML-KEM encapsulation", "shown": ["1857"] },
+          { "label": "ML-KEM decapsulation", "shown": ["1377"] },
+          { "label": "ML-DSA key generation", "shown": ["768"] },
+          { "label": "ML-DSA signing", "shown": ["480"] },
+          { "label": "ML-DSA verification", "shown": ["786"] }
+        ]
+      }
+    },
+    {
+      "label": "On real hardware",
+      "heading": "Bring-up exposed what simulation missed",
+      "text": "The accelerator sits on a plug-in card that talks to the computer over PCIe. Some data handshake races passed simulation but failed on the chip. Faults in host software, drivers and hardware could look the same from outside. Five operating rules, such as resetting before each signature check, each came from a failure logged on real hardware.",
+      "sections": [7],
+      "picture": { "type": "figure", "file": "figure_000.jpeg", "caption": "The PCIe card that carries the FPGA." }
+    },
+    {
+      "label": "The limits",
+      "heading": "One case, and not a certified product",
+      "text": "The results come from one developer using one family of AI models, so they may not carry over to other teams or tools. The module has no FIPS 140-3 validation. The embedded secret used to wrap keys cannot be assumed safe against someone with physical access. The authors propose a controlled study with several operators and models.",
+      "sections": [9, 10],
+      "picture": null
+    }
+  ]
+}

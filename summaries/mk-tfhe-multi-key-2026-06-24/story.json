@@ -1,0 +1,89 @@
+{
+  "result": "TFHE gates now run on data under different parties' keys: a NAND takes 0.27 s to 7.16 s for 2 to 8 parties, and cost grows quadratically.",
+  "figures": [
+    { "value": "0.27 s", "label": "one bootstrapped NAND gate across 2 parties, on a single thread", "quote": "0.27 s / 1.45 s / 7.16 s" },
+    { "value": "7.16 s", "label": "the same gate across 8 parties", "quote": "0.27 s / 1.45 s / 7.16 s" },
+    { "value": "13 ms", "label": "roughly, for a single-key TFHE gate on the same machine, for comparison", "quote": "bootstraps a single-key TFHE gate in about 13 ms" },
+    { "value": "17.32 KB", "label": "merged ciphertext for 8 parties, against 2.19 KB for one party's own", "quote": "up to 17.32 KB" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Time for one bootstrapped NAND",
+    "section": 12,
+    "series": ["This scheme"],
+    "rows": [
+      { "label": "2 parties", "note": "Set I", "shown": ["0.27 s"] },
+      { "label": "4 parties", "note": "Set II", "shown": ["1.45 s"] },
+      { "label": "8 parties", "note": "Set III", "shown": ["7.16 s"] }
+    ]
+  },
+  "care": [
+    { "text": "Cost grows with the square of the number of parties, and the experiments stop at 8.", "quote": "the experiments stop at 8" },
+    { "text": "The security proof relies on a public vector shared by all parties (the CRS model).", "quote": "it depends on the CRS model" },
+    { "text": "It also relies on TFHE's circular-security assumption, because keys encrypt secret key bits.", "quote": "It inherits TFHE's circular-security assumption" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Parties want to compute without sharing one key",
+      "text": "Ordinary homomorphic encryption needs all data under one public key, so someone must own the secret key. Multi-key encryption lets each party use its own key. Decryption needs only the parties involved. Earlier schemes were never implemented. This paper builds one that runs, based on TFHE.",
+      "sections": [1, 2],
+      "picture": null
+    },
+    {
+      "label": "The obstacle",
+      "heading": "One party's key must act on everyone's data",
+      "text": "In TFHE, bootstrapping a gate is driven by encryptions of the secret key bits. Here each party makes those alone, under its own key. They must multiply into a working value locked under all keys together. The paper calls this the hybrid product. A compact new format, called uni-encryption, supports it.",
+      "sections": [3, 4, 5],
+      "picture": {
+        "type": "formula",
+        "tex": "\\langle c', z \\rangle \\approx \\mu_i \\cdot \\langle c, z \\rangle \\pmod 1,",
+        "caption": "The goal: the output c' holds the old content of c times party i's hidden value, still under the combined key z.",
+        "section": 3
+      }
+    },
+    {
+      "label": "Two solutions",
+      "heading": "Working directly on the ciphertext adds less noise",
+      "text": "Method 1 first expands a party's key material to cover all keys, then multiplies. The expanded form can be reused, but its storage grows quadratically with the parties. Method 2 skips the expansion and works straight on the input ciphertext. It has lower complexity, although with heavy reuse Method 1 can win on time per gate. Method 2's smaller noise allows smaller parameters, so the authors judge it more practical and implement it.",
+      "sections": [6, 7],
+      "picture": {
+        "type": "formula",
+        "tex": "V_2 \\approx \\tfrac{1}{2}(kd + k + 1) \\cdot N^2 \\cdot V_B \\cdot \\beta^2,",
+        "caption": "Noise variance added by Method 2 for k parties. It is smaller than Method 1's by roughly a factor that grows with the decomposition degree and base.",
+        "section": 7
+      }
+    },
+    {
+      "label": "The gate",
+      "heading": "A NAND gate runs in three phases",
+      "text": "First, the two inputs are lined up under all keys and combined linearly. Then a loop over every party's key bits rotates an encrypted test polynomial, using the hybrid product. This dominates the cost. Last, the result is extracted and switched back to the original keys. Other gates change only the first phase.",
+      "sections": [8, 9, 14],
+      "picture": null
+    },
+    {
+      "label": "The result",
+      "heading": "Ciphertexts grow linearly, gate time quadratically",
+      "text": "The code builds on the TFHE library, with at least 110-bit security. A larger parameter set allows more parties but runs slower. The merged ciphertext grows linearly with the number of parties. Gate time grows roughly quadratically. Among the compared schemes, only one earlier design also bootstraps with linear-size ciphertexts, and its concrete cost was never analyzed.",
+      "sections": [10, 12],
+      "picture": {
+        "type": "bars",
+        "caption": "Size of the merged ciphertext.",
+        "section": 12,
+        "series": ["This scheme"],
+        "rows": [
+          { "label": "2 parties", "shown": ["4.38 KB"] },
+          { "label": "4 parties", "shown": ["8.77 KB"] },
+          { "label": "8 parties", "shown": ["17.32 KB"] }
+        ]
+      }
+    },
+    {
+      "label": "Limits",
+      "heading": "Practical only for a modest number of parties",
+      "text": "The noise analysis finds that parameters need to grow only very slowly with the maximum number of parties. The cost still grows quadratically. A bootstrapping key must be precomputed for the fixed set of parties in a computation. Each ciphertext holds a single bit without packing extensions. Removing the shared public vector remains an open problem.",
+      "sections": [11, 13],
+      "picture": null
+    }
+  ]
+}

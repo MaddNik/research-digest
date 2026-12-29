@@ -7,6 +7,7 @@ from urllib.error import HTTPError
 import agent
 import feeds
 import repo
+import stories
 import weekly
 
 MANIFEST = repo.DATA / "summaries.yml"
@@ -129,6 +130,11 @@ def summarise(link, level, category, today, push):
     if not finished or not result.exists():
         raise RuntimeError("the run did not finish the summary")
     slug = save(json.loads(result.read_text(encoding="utf-8")), work / "figures", link, category, today)
+    # Without a story the page shows the full text alone, so its failure does not hold the summary back.
+    try:
+        stories.write(slug)
+    except Exception as e:
+        print(f"no story for {slug}: {e}")
     repo.publish([repo.SUMMARIES / slug, MANIFEST], f"Publish summary, {slug}", push)
     return slug
 

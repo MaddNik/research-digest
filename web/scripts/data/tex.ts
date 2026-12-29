@@ -5,7 +5,7 @@ import { TeX } from 'mathjax-full/js/input/tex.js';
 import { mathjax } from 'mathjax-full/js/mathjax.js';
 import { SVG } from 'mathjax-full/js/output/svg.js';
 
-export type TexResult = { ok: true; svg: string; valign?: string } | { ok: false; error: string };
+export type TexResult = { ok: true; svg: string; valign?: string; minWidth?: string } | { ok: false; error: string };
 
 const adaptor = liteAdaptor();
 RegisterHTMLHandler(adaptor);
@@ -29,7 +29,7 @@ const glyphs = new Map<string, string>();
 const doc = mathjax.document('', { InputJax: tex, OutputJax: svgJax });
 const cache = new Map<string, TexResult>();
 
-/** TeX to a standalone SVG string; the svg's vertical-align is returned as `valign` instead of a style attribute. */
+/** TeX to a standalone SVG string; the svg's vertical-align and min-width (numbered equations) are returned apart, not as a style attribute. */
 export function renderTex(source: string, display: boolean): TexResult {
   const key = `${display ? 'D' : 'I'}${source}`;
   let r = cache.get(key);
@@ -37,12 +37,15 @@ export function renderTex(source: string, display: boolean): TexResult {
   try {
     const node = doc.convert(source, { display });
     const svg = adaptor.innerHTML(node);
-    const valign = /^<svg style="[^"]*vertical-align:\s*([-\d.]+ex)/.exec(svg)?.[1];
+    const style = /^<svg style="([^"]*)"/.exec(svg)?.[1] ?? '';
+    const valign = /vertical-align:\s*([-\d.]+ex)/.exec(style)?.[1];
+    const minWidth = /min-width:\s*([\d.]+ex)/.exec(style)?.[1];
     for (const id of glyphRefs(svg)) glyphs.set(id, fontCache.cache.get(id)!);
     r = {
       ok: true,
       svg: svg.replace(/ style="[^"]*"/g, '').replace(/ data-(?:mml-node|c|mjx-texclass)="[^"]*"/g, ''),
       valign,
+      minWidth,
     };
   } catch (e) {
     r = { ok: false, error: String((e as { message?: unknown })?.message ?? e) };

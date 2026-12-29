@@ -1,0 +1,115 @@
+{
+  "result": "A survey of 14 FHE accelerators finds a move to custom chips that support bootstrapping, which are fast but cost millions of US dollars to make.",
+  "figures": [
+    { "value": "over 90%", "label": "of a whole encrypted task can be bootstrapping, the step that refreshes a ciphertext", "quote": "over 90% of an end-to-end FHE task" },
+    { "value": "20546.9×", "label": "best speedup of the F1 chip on the core transform (NTT), over SEAL with no accelerator", "quote": "F1's up to 20546.9×" },
+    { "value": "6.5×", "label": "speedup of the ARK chip over the BTS chip on ResNet20, a deep neural network", "quote": "6.5x faster than BTS" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Time per logistic regression iteration (lower is better)",
+    "section": 12,
+    "series": ["Reported time"],
+    "rows": [
+      { "label": "F1", "note": "ASIC, bootstrapping far from practical", "shown": ["1024 ms"] },
+      { "label": "100×", "note": "GPU", "shown": ["775 ms"] },
+      { "label": "TensorFHE", "note": "GPU", "shown": ["222 ms"] },
+      { "label": "FAB", "note": "FPGA", "shown": ["103 ms"] },
+      { "label": "Poseidon", "note": "FPGA", "shown": ["73 ms"] }
+    ]
+  },
+  "care": [
+    { "text": "Some speeds were not measured by the survey's authors. HEAX, F1 and TensorFHE numbers come from their own papers.", "quote": "HEAX, F1 and TensorFHE numbers are taken from their papers" },
+    { "text": "The times for deep applications are the ones each accelerator's paper reported.", "quote": "using paper-reported numbers" },
+    { "text": "In the transform test F1 uses 32-bit numbers, not 52-bit, so it would be slightly slower on equal terms.", "quote": "F1 uses 32-bit, its largest word size, so F1 would be slightly slower at 52-bit" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Computing on encrypted data is very slow",
+      "text": "Fully homomorphic encryption (FHE) computes on data while it stays encrypted. The data are large polynomials, which are costly to multiply. Each computation also adds noise. Extra upkeep steps must control it. The heaviest is bootstrapping, which refreshes a worn ciphertext. This survey studies hardware built to speed all this up.",
+      "sections": [1, 2, 3, 4],
+      "picture": {
+        "type": "share",
+        "caption": "Share of an end-to-end FHE task that bootstrapping can take.",
+        "section": 4,
+        "rows": [{ "label": "or more can be bootstrapping", "shown": "90%" }]
+      }
+    },
+    {
+      "label": "The core transform",
+      "heading": "Moving data can cost more than computing",
+      "text": "Every accelerator relies on a transform (FFT or NTT) that makes polynomial multiplication cheaper. Its steps depend on each other, so running them side by side is hard. It also needs many precomputed constants. In the survey's example, a chip spends far longer loading data than computing. Splitting the transform into 4 steps helps run it in parallel.",
+      "sections": [5, 6, 14],
+      "picture": {
+        "type": "scale",
+        "caption": "Data loading time as a multiple of compute time, in the survey's example chip, for one step of bootstrapping.",
+        "section": 5,
+        "series": ["loading the data", "computing"],
+        "rows": [{ "label": "for the CoeffToSlot multiplications", "shown": "11.7×" }]
+      }
+    },
+    {
+      "label": "The hard operations",
+      "heading": "No single hardware split suits all settings",
+      "text": "Key-switching changes which secret key opens a ciphertext, and it runs very often. A setting called dnum shifts its work between the transform and basis conversion, which moves numbers between sets of small moduli. So one fixed design cannot be best everywhere. Bootstrapping is harder still. It uses up much of the allowed multiplications itself and needs many large keys in memory.",
+      "sections": [7],
+      "picture": null
+    },
+    {
+      "label": "The hardware",
+      "heading": "Designs moved from general processors to custom chips",
+      "text": "Early work used CPUs and graphics processors (GPUs). Next came reprogrammable chips (FPGAs), then custom chips (ASICs). Later designs can be programmed, keep more memory on the chip and support bootstrapping. Custom chips are fastest, but cost millions of US dollars and are usually closed-source. Most accelerators handle only FFT or only NTT, so they support only some schemes.",
+      "sections": [8, 9, 10],
+      "picture": {
+        "type": "share",
+        "caption": "Bootstrapping work on the ARK chip. Basis conversion moves numbers between sets of small moduli.",
+        "section": 9,
+        "rows": [
+          { "label": "NTT", "shown": "54.8%" },
+          { "label": "basis conversion", "shown": "34.2%" }
+        ]
+      }
+    },
+    {
+      "label": "Basic operations",
+      "heading": "Custom chips lead, but special is not always faster",
+      "text": "The authors ran the open-source designs on their own test machine and took other numbers from papers. On the transform, speedups over the SEAL library with no accelerator reach up to 3.0× for HEXL, a CPU method, and up to 20546.9× for the F1 chip. Two FPGA designs, HEXL-FPGA and HEAX, did not beat the GPU designs 100× and TensorFHE, because their FPGA has limited resources and a low clock speed. Key-switching showed the same trends.",
+      "sections": [11],
+      "picture": null
+    },
+    {
+      "label": "Whole tasks",
+      "heading": "Deep tasks need fast bootstrapping",
+      "text": "Deep tasks chain many multiplications. There, chips with efficient bootstrapping win, and F1 is slow despite its fast transform. Shallow tasks need no bootstrapping, and F1 does very well on them. Most recent designs ignore such tasks. On two custom chips, CraterLake and BTS, more on-chip memory speeds up bootstrapping, until no more data has to be swapped in and out.",
+      "sections": [12],
+      "picture": {
+        "type": "scale",
+        "caption": "How much faster the BTS chip, which has efficient bootstrapping, runs logistic regression.",
+        "section": 12,
+        "series": ["BTS", "the other design"],
+        "rows": [
+          { "label": "against FAB, an FPGA design", "shown": "2.6×" },
+          { "label": "against TensorFHE, a GPU design", "shown": "7.8×" }
+        ]
+      }
+    },
+    {
+      "label": "What is left",
+      "heading": "Five directions remain open",
+      "text": "The authors propose designing around the application, serving both word-wise schemes (on whole messages) and bit-wise schemes (on single bits) on one accelerator, and linking hardware to general FHE compilers. They also suggest joining many accelerators over a network. The last direction is NTRU-based schemes, a lighter family that few accelerators cover.",
+      "sections": [13],
+      "picture": {
+        "type": "bars",
+        "caption": "Seconds to evaluate AES on encrypted data with an NTRU-based scheme. The CPU is the baseline.",
+        "section": 13,
+        "series": ["AES time"],
+        "rows": [
+          { "label": "CPU", "shown": ["55 s"] },
+          { "label": "GPU", "shown": ["7.3 s"] },
+          { "label": "ASIC", "shown": ["0.44 s"] }
+        ]
+      }
+    }
+  ]
+}

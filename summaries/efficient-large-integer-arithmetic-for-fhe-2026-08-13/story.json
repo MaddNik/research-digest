@@ -1,0 +1,78 @@
+{
+  "result": "A survey of how FHE libraries handle very large integers: splitting them into small residues is fast, but steps that need a number's size take extra work.",
+  "figures": [
+    { "value": "1.1 to 1.3×", "label": "speed of the HPS variant over the BEHZ variant for BFV on GPUs", "quote": "outperforming BEHZ by 1.1 to 1.3 times on GPUs" },
+    { "value": "51 ms", "label": "BFV multiplication with HPS on a GPU, at depth 98 and 128-bit security", "quote": "homomorphic multiplication in 51 ms at multiplicative depth" },
+    { "value": "about 22 ms", "label": "CKKS bootstrapping with the Cheddar library on an NVIDIA RTX 5090", "quote": "achieving bootstrapping in about 22 ms" },
+    { "value": "about 2 bits", "label": "most noise that the HPS procedures add over the textbook scheme", "quote": "add at most about 2 bits of noise" }
+  ],
+  "chart": null,
+  "care": [
+    { "text": "This is a survey. It does not propose a new construction.", "quote": "This is a survey, not a new construction." },
+    { "text": "Positional arithmetic, the alternative it revisits, has only early, experimental support for approximate arithmetic.", "quote": "approximate-arithmetic support still early and experimental" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "The numbers are far wider than a machine word",
+      "text": "FHE computes on encrypted data. Its ciphertexts are polynomials whose coefficients are very large integers. Processors natively handle 64-bit words. With polynomials of 16,384 coefficients, one encrypted multiplication already takes millions of operations on integers far wider than that. This survey traces how libraries deal with that mismatch.",
+      "sections": [1, 2],
+      "picture": {
+        "type": "bars",
+        "caption": "Largest modulus size in bits for each ring dimension N, at 128-bit security.",
+        "section": 2,
+        "series": ["Max. modulus bits"],
+        "rows": [
+          { "label": "N = 4096", "shown": ["106"] },
+          { "label": "N = 8192", "shown": ["214"] },
+          { "label": "N = 16384", "shown": ["430"] },
+          { "label": "N = 32768", "shown": ["868"] },
+          { "label": "N = 65536", "shown": ["1747"] },
+          { "label": "N = 131072", "shown": ["3523"] }
+        ]
+      }
+    },
+    {
+      "label": "The history",
+      "heading": "Libraries moved from big integers to small residues",
+      "text": "Early libraries stored each coefficient as one big integer, which was simple but slow. The Residue Number System (RNS) instead keeps only the remainders modulo several small primes. Each remainder is processed on its own. At first only some steps worked this way. Today SEAL, OpenFHE and Lattigo stay in this form for nearly everything.",
+      "sections": [3, 4],
+      "picture": { "type": "figure", "file": "figure-1-timeline.png", "caption": "From multiprecision integers to RNS, and the later work that regains flexibility." }
+    },
+    {
+      "label": "The obstacle",
+      "heading": "Only steps that need a number's size are hard",
+      "text": "Adding and multiplying work remainder by remainder. Some steps need the size of the whole number, which no single remainder shows: moving to a larger modulus, dividing with rounding, and splitting into small digits. Two primitives handle the first two on the remainders directly. For the third, the remainders themselves serve as the digits.",
+      "sections": [5],
+      "picture": { "type": "figure", "file": "figure-2-magnitude-obstacle.png", "caption": "Operations that stay on the remainders, and those that need the number's size." }
+    },
+    {
+      "label": "Two methods",
+      "heading": "BEHZ uses only integers, HPS estimates in floating point",
+      "text": "Moving a number to new moduli can leave it off by a small multiple of the old modulus. BEHZ does not compute that multiple, then tolerates the error or removes it using extra moduli. HPS estimates it in floating point, needing no extra moduli. Early tests showed faster noise growth for BEHZ. The cause was an implementation slip. Once fixed, both reach the same multiplicative depth in practice.",
+      "sections": [6, 7, 8, 15],
+      "picture": { "type": "figure", "file": "figure-3-behz-vs-hps.png", "caption": "The two ways to extend a number to new moduli, and their trade-offs." }
+    },
+    {
+      "label": "Building operations",
+      "heading": "Larger operations are built from the two primitives",
+      "text": "Rescaling drops one prime from the modulus, which is cheap but ties precision to the primes available. Later methods track exact scales, combine smaller primes or rescale by any number of bits. Key switching, which changes the key a ciphertext is under, extends digits upward and scales back down. BFV multiplication reuses the same blocks.",
+      "sections": [9, 10, 11],
+      "picture": { "type": "figure", "file": "figure-4-hybrid-key-switching.png", "caption": "Hybrid key switching: split into digits, extend, multiply with keys, scale down." }
+    },
+    {
+      "label": "On GPUs",
+      "heading": "The independent pieces suit graphics processors",
+      "text": "Coefficients and remainders can be processed independently, which fits the many parallel units of a GPU. GPUs also move data fast, and memory bandwidth often limits FHE. Cheddar runs encrypted ResNet-20 inference in about 720 ms on one GPU. Cerium runs a CKKS bootstrap in under 8 ms across 8 GPUs.",
+      "sections": [12],
+      "picture": null
+    },
+    {
+      "label": "An open alternative",
+      "heading": "Writing numbers as digits is being tried again",
+      "text": "The remainder form forces special primes and costly conversions. Recent work instead writes each coefficient as a string of digits, kept apart from the polynomial arithmetic. Rescaling becomes a bit shift. Whether this can serve approximate arithmetic (CKKS) as well is still open. The authors advise against treating any approach as replacing the others.",
+      "sections": [13, 14],
+      "picture": null
+    }
+  ]
+}

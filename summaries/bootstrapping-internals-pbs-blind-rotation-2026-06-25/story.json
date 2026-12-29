@@ -1,0 +1,90 @@
+{
+  "result": "TFHE's programmable bootstrap resets ciphertext noise and applies a lookup table in the same pass, using a chain of encrypted selections.",
+  "figures": [],
+  "chart": null,
+  "care": [
+    {
+      "text": "The message precision is limited by the size N of the polynomials.",
+      "quote": "the precision is tied to"
+    },
+    {
+      "text": "The formula for the output noise holds to first order only.",
+      "quote": "The output noise variance is, to first order"
+    },
+    {
+      "text": "Rounding the ciphertext to whole rotation steps, before the rotation, adds a small error.",
+      "quote": "This introduces a small rounding error"
+    }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Noise piles up until decryption fails",
+      "text": "Every ciphertext hides its message with a little noise, and each operation on encrypted data adds to it. Too much noise, and decryption returns garbage. Bootstrapping resets the noise to a fixed low level, so circuits can be of any depth. In TFHE it can also apply a function to the message.",
+      "sections": [1],
+      "picture": null
+    },
+    {
+      "label": "The ciphertexts",
+      "heading": "Messages sit on numbers that wrap around",
+      "text": "The torus is the numbers from 0 up to 1 that wrap around, stored as machine integers. A basic ciphertext (TLWE) holds one message. Its ring version (TGLWE) packs many into a polynomial. To decrypt, subtract the secret key part to get the phase, which is message plus noise, then round.",
+      "sections": [2, 3, 4],
+      "picture": {
+        "type": "formula",
+        "tex": "c = (a_1, \\dots, a_n, b) \\in \\mathbb{T}^{n+1}, \\qquad b = \\sum_{i=1}^{n} a_i\\, s_i + \\mu + e,",
+        "caption": "A basic ciphertext is a random mask and a body. The body is the mask combined with the secret key, plus the message and a small noise.",
+        "section": 3
+      }
+    },
+    {
+      "label": "The selector",
+      "heading": "An encrypted bit can pick between ciphertexts",
+      "text": "Another ciphertext type (TGGSW) holds a small value and can multiply an encrypted polynomial by it. The input is first split into small digits, and low-order noise bits are dropped. So the new noise adds a little instead of multiplying. With an encrypted bit, this gives the CMux gate: it picks one of two ciphertexts without revealing which.",
+      "sections": [5, 6],
+      "picture": {
+        "type": "formula",
+        "tex": "\\mathrm{CMux}(\\mathrm{TGGSW}(b), C_0, C_1) \\;=\\; C_0 + \\mathrm{TGGSW}(b) \\boxdot (C_1 - C_0) \\;=\\; \\begin{cases} C_0 & b = 0 \\\\ C_1 & b = 1 \\end{cases}.",
+        "caption": "The gate adds the difference of the choices, multiplied by the encrypted bit, to the first choice. Bit 0 gives the first choice, bit 1 the other.",
+        "section": 6
+      }
+    },
+    {
+      "label": "Blind rotation",
+      "heading": "The hidden phase turns a known polynomial",
+      "text": "The ciphertext is rounded to whole rotation steps. A known test polynomial is then rotated by the phase, without decrypting. The public parts of the ciphertext set the step sizes. For each secret key bit, a CMux keeps the polynomial or rotates it. The encrypted key bits used for this form the bootstrapping key.",
+      "sections": [7],
+      "picture": {
+        "type": "formula",
+        "tex": "X^{-\\tilde{\\mu}} \\;=\\; X^{-\\tilde{b}} \\cdot \\prod_{i=1}^{n} X^{\\tilde{a}_i s_i}.",
+        "caption": "The full rotation splits into a known first turn and one turn for each key bit, taken only when that secret bit is set.",
+        "section": 7
+      }
+    },
+    {
+      "label": "The lookup table",
+      "heading": "Any small table comes with the noise refresh",
+      "text": "The test polynomial's coefficients list the outputs of the chosen function. After rotation, the constant term holds the output for the hidden message. Changing the function only means refilling the polynomial. The catch: rotating past the end flips the sign, so a padding bit keeps the lookup consistent.",
+      "sections": [8],
+      "picture": null
+    },
+    {
+      "label": "Getting the answer out",
+      "heading": "Extraction adds no noise and needs no key",
+      "text": "The answer sits in one coefficient of a polynomial ciphertext. Sample extraction rearranges the existing numbers, with some signs flipped, into a basic ciphertext. A key switch then returns it to the original key. The final noise depends on the bootstrapping parameters, not on how noisy the input was.",
+      "sections": [9, 10],
+      "picture": {
+        "type": "formula",
+        "tex": "a'_0 = a_0, \\quad a'_i = -a_{N-i}\\ (1 \\le i \\le N-1), \\quad b' = b_0.",
+        "caption": "To extract the constant term, keep the first mask value, reverse and negate the others, and keep the constant part of the body.",
+        "section": 9
+      }
+    },
+    {
+      "label": "The algorithms",
+      "heading": "The CMux chain can run as a hardware pipeline",
+      "text": "Pseudocode covers each step, from digit splitting to the full bootstrap, including the fast transform used to multiply polynomials. A hardware view lines up processing elements, each holding the encrypted form of one key bit. The running result streams through them, and each stage performs one CMux.",
+      "sections": [11],
+      "picture": null
+    }
+  ]
+}

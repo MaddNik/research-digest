@@ -100,7 +100,8 @@ export function checkLinks(dist: string): string[] {
       const doc = JSON.parse(readFileSync(join(dist, rel), 'utf8')) as SummaryDoc;
       const html = doc.sections.map((s) => s.heading + s.html).join('\n');
       // Relative links in a document resolve against the reader page.
-      check(rel, `${BASE}summaries/${doc.slug}/`, htmlRefs(html));
+      const pictures = doc.story?.chapters.flatMap((c) => (c.picture?.type === 'figure' ? [c.picture.src] : [])) ?? [];
+      check(rel, `${BASE}summaries/${doc.slug}/`, [...htmlRefs(html), ...pictures]);
     }
   }
 

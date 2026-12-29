@@ -1,0 +1,70 @@
+{
+  "result": "Encryption that computes on hidden data and resists a form of chosen-ciphertext attack, from circular-secure LWE alone; computed results cannot be computed on again.",
+  "figures": [],
+  "chart": null,
+  "care": [
+    {
+      "text": "An output of a computation cannot be fed into another computation.",
+      "quote": "the scheme is single-hop only"
+    },
+    {
+      "text": "Computed ciphertexts carry a proof, so they grow with a power of the logarithm of the computation's size.",
+      "quote": "strictly less compact than CPA-secure FHE schemes"
+    },
+    {
+      "text": "The security notion is deliberately weaker than vCCA, the stronger notion from earlier work.",
+      "quote": "IV-CCA security is intentionally weaker than vCCA security"
+    }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Computing on ciphertexts helps attackers too",
+      "text": "Fully homomorphic encryption (FHE) lets anyone compute on encrypted data. So an attacker who can request decryptions after seeing a target ciphertext can alter it, have the altered one decrypted and work back to the message, so full chosen-ciphertext (CCA) security is impossible. Earlier schemes for weaker forms need random oracles or knowledge assumptions, are not fully compact, or were shown insecure or gapped in their proofs.",
+      "sections": [2],
+      "picture": null
+    },
+    {
+      "label": "The result",
+      "heading": "The basic FHE assumption is enough",
+      "text": "The scheme rests only on circular-secure learning with errors (LWE), which basic FHE already needs. Earlier schemes built on general succinct proofs also needed a random oracle or special knowledge assumptions. This one needs neither. In its new security notion, IV-CCA, the attacker may request decryptions even after seeing the target, but must then show which inputs produced the queried ciphertext, and gets no answer if the target is among them.",
+      "sections": [1, 3],
+      "picture": null
+    },
+    {
+      "label": "The idea",
+      "heading": "Prove every gate, then send a short proof",
+      "text": "Each message is encrypted under two public keys, with a proof that both copies match. After a computation, a short batch proof checks every gate. A new kind of commitment, a short fingerprint of all wire values, lets the security proof trace a bad output back to a bad input.",
+      "sections": [4],
+      "picture": null
+    },
+    {
+      "label": "The new tool",
+      "heading": "A commitment that can secretly flag entries",
+      "text": "A predicate extractable commitment (PEC) fixes a list of values in a short string. It also hides a test. Whoever holds a secret trapdoor can learn from the string the position of a value that passes. The authors build it from a hash tree computed under encryption. A batch argument, which proves many statements at once, is the other tool.",
+      "sections": [5, 6, 7],
+      "picture": null
+    },
+    {
+      "label": "The scheme",
+      "heading": "A public check ties each result to its inputs",
+      "text": "A computed ciphertext holds the output pair, commitments to the wires and inputs, and the batch proof. Decryption checks the proof before it decrypts. A public check recomputes the commitment to the claimed inputs. A match shows they are the true ones, so requests built on the target are refused.",
+      "sections": [8, 9, 12],
+      "picture": null
+    },
+    {
+      "label": "The security proof",
+      "heading": "A bad wire is chased down to the inputs",
+      "text": "The proof changes the attack game in small steps until the target no longer depends on the secret choice. The hard step shows that an invalid computed ciphertext is rejected. The hidden tests move down the circuit layer by layer until they reach an invalid input, whose proof would have to be forged.",
+      "sections": [10],
+      "picture": null
+    },
+    {
+      "label": "The limits",
+      "heading": "Results cannot be computed on again",
+      "text": "Extending this scheme to chain computations would make proofs or ciphertexts grow with the number of rounds, or weaken the security proof badly. The authors note that later work by others builds such a multi-hop scheme by a different technique. Security notions between IV-CCA and the stronger vCCA notion of earlier work, from standard LWE, remain an open direction.",
+      "sections": [11],
+      "picture": null
+    }
+  ]
+}

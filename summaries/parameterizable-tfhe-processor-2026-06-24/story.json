@@ -1,0 +1,74 @@
+{
+  "result": "A TFHE accelerator that bootstraps entirely on an FPGA reaches 10156 bootstraps per second at 119 W, but its key-switch module, instruction module and compiler are not yet built.",
+  "figures": [
+    { "value": "over 3.4×", "label": "the bootstrap rate of FPT, the next fastest FPGA design", "quote": "over 3.4× the throughput of the next fastest FPGA design" },
+    { "value": "10156 per second", "label": "bootstraps on the standard parameter set, with 64-bit arithmetic", "quote": "reaches 10156 PBS per second at 64-bit" },
+    { "value": "about 3 Mbit/s", "label": "external bandwidth needed, where earlier offloading designs need several GB/s", "quote": "only about 3 megabits per second of external bandwidth" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Bootstraps per second, normalized",
+    "section": 14,
+    "series": ["Bootstraps per second"],
+    "rows": [
+      { "label": "This design", "note": "normalized from 10156 at 64-bit", "shown": ["20312"] },
+      { "label": "FPT", "note": "next fastest FPGA design", "shown": ["5860"] }
+    ]
+  },
+  "care": [
+    { "text": "Only the bootstrapping module is fully built. The key-switch module, the instruction module and a compiler are future work.", "quote": "the key-switch module itself, the instruction module, and a compiler are left as future work" },
+    { "text": "The comparison with FPT uses adjusted rates: 20312 stands for the 10156 measured with 64-bit arithmetic.", "quote": "10156 PBS per second at 64-bit (20312 normalized 32-bit equivalent)" },
+    { "text": "A single bootstrap takes longer than on the ALT and FPT accelerators.", "quote": "latency trails ALT and FPT" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Moving data to the chip limits earlier designs",
+      "text": "TFHE computes on data while it stays encrypted, but slowly. Its costly step is bootstrapping, which refreshes the noise in a ciphertext and can apply a lookup table. Earlier FPGA designs mostly speed up only part of the work. Large keys and ciphertexts then travel to and from the chip, and that traffic limits speed.",
+      "sections": [1, 2],
+      "picture": null
+    },
+    {
+      "label": "What must be computed",
+      "heading": "Bootstrapping is a long loop of rotations",
+      "text": "A ciphertext hides a message together with a little noise. Bootstrapping rotates an encrypted lookup table by an amount that stays secret, one step for each part of the input. Each step uses one piece of a large bootstrapping key. The wanted entry is then read out, and key switching returns it to the original key.",
+      "sections": [3, 4, 5],
+      "picture": null
+    },
+    {
+      "label": "Fast arithmetic",
+      "heading": "A special modulus makes reducing results cheaper",
+      "text": "Most of the work is multiplying long polynomials. A number theoretic transform, an exact relative of the Fourier transform, makes this fast. The chosen 64-bit prime lets results be reduced with only shifts and additions. The transform runs as a pipeline of stages, and careful scheduling shrinks the memory between them.",
+      "sections": [6, 7, 8],
+      "picture": { "type": "formula", "tex": "q = 2^{64} - 2^{32} + 1", "caption": "The modulus: a prime built from powers of two, so reducing a product needs only shifts and additions.", "section": 6 }
+    },
+    {
+      "label": "The pipeline",
+      "heading": "The whole bootstrap runs on the FPGA",
+      "text": "One module prepares the lookup table, runs the rotation loop and reads out the result. Inside the loop, the data is split into small digits, transformed, multiplied with the key, summed and transformed back. It is pipelined, so several ciphertexts are processed at once. The key and which coefficient is read out can be chosen for each operation.",
+      "sections": [9, 10, 17],
+      "picture": { "type": "figure", "file": "fig5.png", "caption": "The bootstrapping module: setup, the rotation loop that feeds back into itself, then read-out. Addresses travel alongside in buffers." }
+    },
+    {
+      "label": "Toward a processor",
+      "heading": "Keys stay on chip and modules fetch their own data",
+      "text": "Each module gets memory addresses and fetches its own inputs, so that the chip could follow instructions. A second module is designed to do key switching, or multiply and add in its spare cycles. Because the keys never leave the chip, outside traffic falls to about 3 megabits per second. Fast on-chip memory feeds the key to the pipeline.",
+      "sections": [11, 12],
+      "picture": { "type": "figure", "file": "fig6.png", "caption": "The shared design for key switching and multiply-add. A flag selects which of the two it does." }
+    },
+    {
+      "label": "The results",
+      "heading": "More bootstraps per second than other FPGAs, CPU and GPU",
+      "text": "On the standard set, the fastest configuration beats a 16-core CPU and an Nvidia L40 GPU running tfhe-rs, with much lower latency than both. It has over 3.4× the throughput of FPT, the next fastest FPGA design. Another configuration handles a much larger parameter set, at 122 bootstraps per second. The FPGA is made on an older 20 nm process than either processor.",
+      "sections": [13, 14, 15],
+      "picture": { "type": "bars", "caption": "Bootstraps per second on the standard parameter set.", "section": 15, "series": ["Bootstraps per second"], "rows": [{ "label": "This FPGA design", "shown": ["10156"] }, { "label": "Nvidia L40 GPU", "shown": ["8689"] }, { "label": "16-core CPU", "shown": ["3513"] }] }
+    },
+    {
+      "label": "What is missing",
+      "heading": "It is not yet a complete processor",
+      "text": "The bootstrapping module is fully implemented. The key-switch and instruction modules still have to be completed, an instruction set defined and a compiler built. The authors expect further gains from tuning for each parameter set, from key unrolling and from composite transforms. They see the design as a base for later custom chips.",
+      "sections": [16],
+      "picture": null
+    }
+  ]
+}

@@ -94,6 +94,32 @@ export interface Summary {
   url: string;
 }
 
+/** Bars of a chart: one to three a row, `size` is the share of the longest bar. */
+export interface Bars {
+  series: string[];
+  rows: { label: string; note: string; bars: { shown: string; size: number }[] }[];
+}
+
+/** The picture beside a chapter; `scale` draws squares, `side` is the square root of the factor shown. */
+export type StoryPicture = { caption: string } & (
+  | ({ type: 'bars' } & Bars)
+  | { type: 'share'; rows: { label: string; shown: string; size: number }[] }
+  | { type: 'scale'; series: string[]; rows: { label: string; shown: string; side: number }[] }
+  | { type: 'figure'; src: string }
+  | { type: 'formula'; html: string }
+  | { type: 'drawing'; svg: string }
+);
+
+/** Briefing and chapters of a deep summary, from summaries/<slug>/story.json (scripts/data/story.ts). All plain text. */
+export interface Story {
+  result: string;
+  figures: { value: string; label: string }[];
+  chart: ({ title: string } & Bars) | null;
+  care: string[];
+  /** `sections` are indexes into SummaryDoc.sections; each section is under exactly one chapter. */
+  chapters: { label: string; heading: string; text: string; sections: number[]; picture: StoryPicture | null }[];
+}
+
 /** One deep summary document, written to data/summaries/<slug>.json. */
 export interface SummaryDoc {
   slug: string;
@@ -101,15 +127,17 @@ export interface SummaryDoc {
   meta: string;
   /**
    * Split at h2. `heading` is sanitised inline HTML (maths as SVG, like `html`); `id` is a plain-text slug of it;
-   * `html` is the sanitised body without the h2.
+   * `html` is the sanitised body without the h2, in the reading layout; `words` counts a formula as one word.
    */
-  sections: { id: string; heading: string; html: string }[];
+  sections: { id: string; heading: string; html: string; words: number }[];
   /**
    * Hidden `<svg class="math-defs">` with the glyph paths the formulas in `sections` refer to by id;
    * put it in the page once, before or beside the sections. Empty when the document has no maths.
    */
   mathDefs: string;
   counts: { tables: number; figures: number; sections: number };
+  /** Null when the summary has no story; the page then shows the full text alone. */
+  story: Story | null;
 }
 
 /** One open source tool from _data/resources.yml (the fields the mockup kept). */

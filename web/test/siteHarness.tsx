@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vitest';
 import { readTagNames } from '../scripts/build-data';
 import { buildRuns, readPosts } from '../scripts/data/posts';
 import { readTfhe, readTools } from '../scripts/data/resources';
+import { readStory } from '../scripts/data/story';
 import { parseSummary, readSummaries, summaryHtml } from '../scripts/data/summaries';
 import { App } from '../src/App';
 import { _resetListsMemory } from '../src/lib/bookmarks';
@@ -45,7 +46,11 @@ export const index: SiteIndex = buildIndex();
 const docs = new Map<string, SummaryDoc>();
 /** data/summaries/<slug>.json as build-data writes it, parsed from the repository on first use. */
 export function summaryDoc(slug: string): SummaryDoc {
-  if (!docs.has(slug)) docs.set(slug, parseSummary(summaryHtml(ROOT, slug), slug, { root: ROOT }));
+  if (!docs.has(slug)) {
+    const doc = parseSummary(summaryHtml(ROOT, slug), slug, { root: ROOT });
+    doc.story = readStory(ROOT, doc, `/research-digest/summaries/${slug}/`);
+    docs.set(slug, doc);
+  }
   return docs.get(slug)!;
 }
 

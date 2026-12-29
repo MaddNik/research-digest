@@ -1,0 +1,85 @@
+{
+  "result": "FPT, an FPGA design for TFHE bootstrapping that uses short fixed-point numbers, runs 28.4 bootstraps per millisecond (Set I) at an estimated 99 W.",
+  "figures": [
+    { "value": "28.4 PBS/ms", "label": "bootstraps per millisecond for parameter Set I on one FPGA card", "quote": "28.4 PBS/ms for Set I" },
+    { "value": "258×", "label": "faster than the optimized TFHE-rs library on a CPU", "quote": "about 258×" },
+    { "value": "7.1×", "label": "faster than YKP, another FPGA design (Set II)", "quote": "7.1× faster than the concurrent FPGA design YKP" },
+    { "value": "up to 80%", "label": "smaller FFT circuits, compared with prior float or integer designs", "quote": "up to 80% smaller FFT kernels" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Bootstraps per millisecond",
+    "section": 10,
+    "series": ["Throughput"],
+    "rows": [
+      { "label": "FPT", "note": "FPGA, Set II", "shown": ["25.0"] },
+      { "label": "MATCHA", "note": "ASIC emulation", "shown": ["10.0"] },
+      { "label": "YKP", "note": "FPGA", "shown": ["3.5"] }
+    ]
+  },
+  "care": [
+    { "text": "Key-switching, a step that programs also need, is not built into the accelerator.", "quote": "Key-switching is not implemented in the accelerator" },
+    { "text": "The application demo uses a reduced parameter set, so that the software baseline finishes in acceptable time.", "quote": "the demo itself uses a reduced parameter set" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "One step takes nearly all the time",
+      "text": "TFHE lets a server compute on data it cannot read. Each operation adds noise, so a cleanup step called bootstrapping follows almost every one. It can also apply a lookup function. Inside, a long loop repeats one selection step, called CMUX, which multiplies large polynomials by parts of an encrypted key.",
+      "sections": [1, 2, 3, 12],
+      "picture": { "type": "share", "caption": "Share of an encrypted circuit's run time, at its highest.", "section": 1, "rows": [{ "label": "spent in bootstrapping, up to", "shown": "99.9%" }] }
+    },
+    {
+      "label": "The idea",
+      "heading": "One wide pipeline that feeds itself",
+      "text": "Earlier accelerators work like processors that move data between memory registers and many small units. FPT builds a single wide unit for the CMUX step. Its output is wired straight back to its input. Data flows through fixed stages at a matched rate, so the arithmetic units are busy 100% of the time.",
+      "sections": [5],
+      "picture": { "type": "figure", "file": "figure_001.png", "caption": "The card, the single CMUX unit that loops on itself, and two ways to lay out its multiplication." }
+    },
+    {
+      "label": "Fewer bits",
+      "heading": "Numbers only as precise as the noise allows",
+      "text": "Encrypted data already contains noise. FPT uses fixed-point numbers with just enough bits that its rounding errors stay below that noise. Each variable gets its own width. Overflow is allowed with a tiny, chosen probability. Security is unaffected, because the server only ever handles public data.",
+      "sections": [8],
+      "picture": { "type": "share", "caption": "Circuit resources of a size-256 FFT below 24 bits, compared with 53 bits.", "section": 8, "rows": [{ "label": "of the LUTs and DSPs, about", "shown": "20%" }] }
+    },
+    {
+      "label": "The transforms",
+      "heading": "Smaller and wider FFTs do the multiplying",
+      "text": "Polynomials are multiplied with FFTs, a fast transform. Folding and twisting the input quarters each transform against the simple version. The team extended an open-source FFT generator to save multiplier blocks (DSPs). They also chose fewer, wider forward transforms, because wider pipelines give more speed for the same hardware.",
+      "sections": [4, 7],
+      "picture": { "type": "share", "caption": "Multiplier blocks saved against the unchanged generator, for a size-256 FFT.", "section": 7, "rows": [{ "label": "fewer DSPs, over", "shown": "60%" }] }
+    },
+    {
+      "label": "The memory",
+      "heading": "A batch shares each piece of the key",
+      "text": "Each loop step needs a new piece of the large key, which could demand more speed than memory offers. FPT fills its pipeline with a batch of ciphertexts that are all at the same step. They share that piece. Meanwhile the next piece loads slowly into a small buffer. Computing, not memory, sets the speed.",
+      "sections": [6],
+      "picture": null
+    },
+    {
+      "label": "The result",
+      "heading": "The full application gains less than bootstrapping",
+      "text": "FPT runs on an AMD Alveo U280 card, where multiplier blocks are the limit. The authors ran encrypted Game of Life with it. Plugging it in directly left key-switching, done in software, as the slow part. Changing the method to remove key-switching let the board update much faster.",
+      "sections": [9, 10],
+      "picture": {
+        "type": "bars",
+        "caption": "Time for one update of an encrypted 8×8 Game of Life board.",
+        "section": 10,
+        "series": ["Time per update"],
+        "rows": [
+          { "label": "Software only", "shown": ["29.1 s"] },
+          { "label": "With FPT", "shown": ["2.5 s"] },
+          { "label": "With FPT, no key-switching", "shown": ["0.3 s"] }
+        ]
+      }
+    },
+    {
+      "label": "The limits",
+      "heading": "Built for throughput, one parameter set at a time",
+      "text": "The design favours many results per second over a short wait for each one. Each parameter set needs its own prebuilt FPGA configuration. Key-switching is left outside. A known trick that shortens the loop, called key unrolling, was not used. The number widths were not fully optimised together.",
+      "sections": [11],
+      "picture": null
+    }
+  ]
+}

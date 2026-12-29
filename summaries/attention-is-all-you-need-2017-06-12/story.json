@@ -1,0 +1,57 @@
+{
+  "result": "The Transformer, a model built on attention alone, beats all previously reported English-German systems by over 2 BLEU. Its big version trained in 3.5 days on eight GPUs.",
+  "figures": [
+    { "value": "28.4 BLEU", "label": "translation score, English to German, on WMT 2014", "quote": "new state-of-the-art score of 28.4 BLEU" },
+    { "value": "over 2 BLEU", "label": "above the previous best English-German result, ensembles included", "quote": "over 2 BLEU above the previous best including ensembles" },
+    { "value": "3.5 days", "label": "to train the big model on 8 P100 GPUs", "quote": "trained in 3.5 days on 8 P100 GPUs" }
+  ],
+  "chart": null,
+  "care": [
+    { "text": "The English-French score is given as 41.0 in the results text and 41.8 in the table. This page uses the table value.", "quote": "the big model achieves 41.0 BLEU per the results text (Table 2 lists 41.8 in its summary line for the big-model configuration)" },
+    { "text": "Training costs are estimates, based on an assumed computing speed for each GPU.", "quote": "Training cost (FLOPs) was estimated by multiplying training time, GPU count, and an estimated sustained single-precision FLOP capacity per GPU" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Reading in order blocks parallel work",
+      "text": "Translation models turn one sequence of words into another. Recurrent networks do this one position at a time, because each step needs the one before. That work cannot run in parallel. Convolutional networks work in parallel, but linking distant words takes more operations. The Transformer is built to avoid both problems.",
+      "sections": [1, 2],
+      "picture": null
+    },
+    {
+      "label": "The idea",
+      "heading": "Let every word look directly at the others",
+      "text": "Attention lets each position take information straight from other positions, near or far. The Transformer uses it in place of recurrence and convolution. An encoder reads the input. A decoder writes the output one symbol at a time. A layer of self-attention, where a sequence attends to itself, links all positions in a constant number of sequential steps.",
+      "sections": [3, 7],
+      "picture": { "type": "figure", "file": "figure_000.png", "caption": "The encoder is on the left, the decoder on the right. Both are stacks of repeated layers." }
+    },
+    {
+      "label": "How it works",
+      "heading": "Several attention heads work side by side",
+      "text": "A query from one position is compared with keys from others. The match scores decide how much of each value to take. The base model runs 8 of these comparisons in parallel, called heads, so each can follow different information. A simple network then processes each position separately. Because the model has no recurrence or convolution, a position signal is added to tell it where each word is.",
+      "sections": [4, 5, 6, 14],
+      "picture": { "type": "formula", "tex": "\\mathrm{Attention}(Q, K, V) = \\mathrm{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V", "section": 4, "caption": "Compare queries Q with keys K, divide by the square root of the key size, turn the scores into weights, and take a weighted sum of the values V." }
+    },
+    {
+      "label": "The result",
+      "heading": "Higher translation scores at lower cost",
+      "text": "Training used one machine with 8 GPUs: 12 hours for the base model, 3.5 days for the big one. BLEU scores translations, and higher is better. On English to German, the big model reached 28.4, against 26.36 for the best earlier ensemble, which combines several models. On English to French, it reached 41.8, beating all earlier single models at under one quarter of the previous best's training cost.",
+      "sections": [8, 9],
+      "picture": null
+    },
+    {
+      "label": "What matters inside",
+      "heading": "One head is too few, and 32 are too many",
+      "text": "The authors varied the base model in several ways and scored each version on development data. With 8 attention heads it scored 25.8 BLEU, with one head 24.9, and with 32 heads 25.4. Smaller keys also hurt, and bigger models did better. Removing dropout, which randomly switches off values in training, lowered the score. Learned position signals gave nearly the same result as the fixed ones.",
+      "sections": [10],
+      "picture": null
+    },
+    {
+      "label": "Beyond translation",
+      "heading": "It also works for sentence parsing",
+      "text": "The authors also tested parsing, which means writing out the grammar tree of a sentence. Trained only on WSJ text, a 4-layer Transformer scored 91.3 F1, an accuracy score. The best comparable parser scored 91.7 and the BerkeleyParser 90.4. The authors also show attention heads following links between distant words. They plan to try images, audio and video, and to make generation less sequential.",
+      "sections": [11, 12, 13],
+      "picture": null
+    }
+  ]
+}

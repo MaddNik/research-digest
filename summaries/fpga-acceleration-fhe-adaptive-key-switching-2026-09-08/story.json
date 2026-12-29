@@ -1,0 +1,94 @@
+{
+  "result": "An FPGA accelerator that switches between two key-switching methods bootstraps 1.84 to 3.31 times faster than earlier FPGA designs, and fills 96% of the board's DSP blocks.",
+  "figures": [
+    { "value": "1.84 to 3.31×", "label": "faster bootstrapping than earlier FPGA accelerators", "quote": "1.84 to 3.31 times speedup in bootstrapping latency" },
+    { "value": "1.66 to 2.52×", "label": "faster encrypted image classification than earlier FPGA accelerators", "quote": "1.66 to 2.52 times speedup in secure image classification" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Bootstrapping time in ms, lower is better",
+    "section": 8,
+    "series": ["Time in ms"],
+    "rows": [
+      { "label": "This work, adaptive", "note": "FPGA U280", "shown": ["50.1"] },
+      { "label": "FAB", "note": "FPGA U280", "shown": ["92.4"] },
+      { "label": "OLA", "note": "FPGA U280", "shown": ["166"] },
+      { "label": "100x", "note": "GPU V100", "shown": ["328"] }
+    ]
+  },
+  "care": [
+    { "text": "In bootstrapping the gain comes from KLSS. Switching adds almost nothing there.", "quote": "Adaptive performs almost identically to KLSS-only" },
+    { "text": "The reported times leave out the transfer between the host computer and the FPGA.", "quote": "reported latencies exclude PCIe transfer time" },
+    { "text": "On the small image benchmark, switching gains nothing over using the older method alone.", "quote": "HKS-only and Adaptive achieve identical performance" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Key-switching takes most of the time",
+      "text": "Fully homomorphic encryption computes on data while it stays encrypted. After each multiplication or rotation, a step called key-switching must run. It can take roughly 80% of the total run time. This paper speeds it up for CKKS, an encryption scheme for approximate numbers, on FPGAs, which are reprogrammable chips.",
+      "sections": [1, 2],
+      "picture": { "type": "share", "caption": "Share of total run time, roughly.", "section": 1, "rows": [{ "label": "can go to key-switching", "shown": "80%" }] }
+    },
+    {
+      "label": "Two methods",
+      "heading": "Neither key-switching method always wins",
+      "text": "HKS is the traditional method. KLSS is a newer one that needs far fewer number-theoretic transforms, the costly step used to multiply polynomials. In return, KLSS needs larger keys and wider arithmetic. Its other steps can cost more than in HKS, so the better choice depends on the settings and the hardware.",
+      "sections": [3, 11],
+      "picture": null
+    },
+    {
+      "label": "Fitting the memory",
+      "heading": "KLSS is reorganised to stay on the chip",
+      "text": "The KLSS keys take roughly 35 MB, too much to hold beside the working data. The design streams them in pieces. It also merges the last two steps, so rebuilt data is used as soon as it is made. Intermediate encrypted data never has to travel to off-chip memory and back.",
+      "sections": [4],
+      "picture": {
+        "type": "bars",
+        "caption": "On-chip memory in MB needed for the last two KLSS steps.",
+        "section": 4,
+        "series": ["MB"],
+        "rows": [
+          { "label": "All data rebuilt at once", "shown": ["38"] },
+          { "label": "Merged, rebuilt piece by piece", "shown": ["19"] }
+        ]
+      }
+    },
+    {
+      "label": "Choosing a method",
+      "heading": "A cost model finds where to switch",
+      "text": "Each encrypted value has a level: how many more multiplications it can take. A model estimates the time of both methods at each level, counting computation and memory traffic. KLSS wins at high levels. HKS wins at low levels, partly because its narrower numbers let the chip process more of them at once.",
+      "sections": [5],
+      "picture": { "type": "formula", "tex": "dp_{\\text{HKS}} = \\delta \\cdot dp_{\\text{KLSS}}.", "caption": "HKS handles δ times as many numbers per clock cycle as KLSS. On this board δ is 2.", "section": 5 }
+    },
+    {
+      "label": "The hardware",
+      "heading": "One chip design runs both methods",
+      "text": "A scheduler checks the level while the program runs and picks the method. HKS uses 512 lanes of 32-bit arithmetic. KLSS uses 256 lanes of 62-bit arithmetic. The design fills most of an AMD Alveo U280 board, including 8,704 (96%) of the DSP blocks, the chip's built-in multipliers.",
+      "sections": [6, 7],
+      "picture": { "type": "figure", "file": "figure_000.png", "caption": "Time of one key-switch by step. HKS is faster with the small settings (top), KLSS with the large ones (bottom)." }
+    },
+    {
+      "label": "The result",
+      "heading": "Switching pays off when levels vary",
+      "text": "In the ResNet-20 image benchmark, the level runs through its full range several times, and switching beats either method alone. In bootstrapping, the step that restores used-up levels, it performs almost the same as KLSS alone, since most of the work happens at high levels. A shallow image benchmark with small settings picks HKS at every level.",
+      "sections": [8, 10],
+      "picture": {
+        "type": "bars",
+        "caption": "Time in seconds for encrypted ResNet-20 image classification on this design.",
+        "section": 8,
+        "series": ["Seconds"],
+        "rows": [
+          { "label": "Switching", "shown": ["1.31"] },
+          { "label": "KLSS only", "shown": ["1.67"] },
+          { "label": "HKS only", "shown": ["2.72"] }
+        ]
+      }
+    },
+    {
+      "label": "Earlier work",
+      "heading": "Switching had relied on large on-chip memory",
+      "text": "Two earlier custom chips, FAST and HAWK, already switched between the methods, but they depend on large on-chip memory that FPGAs lack. Most earlier FPGA designs use only HKS. The authors state that theirs is the first FPGA accelerator to support KLSS as part of a full encrypted-computing pipeline.",
+      "sections": [9],
+      "picture": null
+    }
+  ]
+}

@@ -20,7 +20,7 @@ A personal site that follows new research in photonics, post-quantum cryptograph
 
 - **Papers:** every Friday, new papers from arXiv and IACR ePrint are chosen, summarised and sorted into the five fields. The papers worth reading first are listed under Start here.
 - **Conferences:** a calendar of semiconductor, photonics and cryptography events with their paper deadlines, refreshed every month.
-- **Deep summaries:** a long, structured write-up of a single paper, made on request.
+- **Deep summaries:** a long, structured write-up of a single paper, made on request. It opens with a one-minute briefing and a short story in pictures.
 - **Analytics:** which keywords are rising, what each run covered and where the papers come from.
 - **Your lists:** bookmarks, a reading list and read marks, kept in your browser.
 
@@ -59,7 +59,9 @@ Click an event name under **Next deadlines** to jump to it in the list, or an en
 
 Open a paper and choose **Generate deep summary**. This opens a filled-in GitHub issue; submit it, and the issue closes with a link when the summary is ready. Requests run only when the repository owner opens the issue, and only for arXiv and ePrint papers.
 
-![A deep summary with its contents list](docs/img/summary.png)
+A deep summary starts with the result in one sentence, the key numbers and what to read with care. The story follows in a few chapters with a picture each. Click **Full text** under a chapter to read its part of the summary right there, or **Open all full text** at the top to read everything.
+
+![A deep summary: result, briefing and story](docs/img/summary.png)
 
 ### Analytics
 
@@ -115,7 +117,7 @@ The updates need one repository secret, `CLAUDE_CODE_OAUTH_TOKEN`. It lasts one 
 
     _posts/        one file per paper
     _data/         conferences, tools, deep summary list, topics, tag names and tag merges
-    summaries/     one folder per deep summary
+    summaries/     one folder per deep summary: the text, its story and its figures
     vault/         encrypted documents, copied into the site as they are
     automation/    the updates: run.py starts them, prompts/ holds the instructions for the model
     web/           the site: Vite, Preact and TypeScript
@@ -147,7 +149,7 @@ python -m unittest discover -s automation/tests
 python automation/run.py weekly --no-push    # a trial run that commits nothing; uses your Claude plan
 ```
 
-**Build.** `build-data.ts` turns the posts, data files and deep summaries into JSON and stops at a post with a missing field or an unknown category, naming the file. `build-routes.ts` writes a page per route and deep summary, redirects for the old addresses, the feed and the sitemap.
+**Build.** `build-data.ts` turns the posts, data files and deep summaries into JSON and stops at a post with a missing field or an unknown category, naming the file. A deep summary's `story.json` holds its briefing and chapters; the build checks it against the summary (every number must be in the text, every section under one chapter) and stops when it fails. Check one by hand with `npm run story -- check <slug>`, or have the missing ones written with `python automation/run.py stories`. `build-routes.ts` writes a page per route and deep summary, redirects for the old addresses, the feed and the sitemap.
 
 **Post options.** `pick: "<why it matters>"` in a post lists it under Start here. `_data/tag_aliases.yml` merges spellings of the same keyword.
 

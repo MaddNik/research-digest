@@ -1,0 +1,97 @@
+{
+  "result": "A chip design for encrypted logic gates runs 2.3× more NAND gates per second than a GPU, at 39.98 W on 36.96 mm², in modeling only.",
+  "figures": [
+    { "value": "2.3×", "label": "NAND gate throughput against a Tesla V100 GPU, with 3 key bits per loop step", "quote": "MATCHA improves NAND throughput by 2.3" },
+    { "value": "6.3×", "label": "NAND throughput per Watt against the ASIC baseline, a synthesized copy of an FPGA design", "quote": "improves NAND throughput per Watt by 6.3" },
+    { "value": "39.98 W", "label": "power of the whole chip", "quote": "consumes 39.98" },
+    { "value": "36.96 mm²", "label": "area of the whole chip in a 16 nm predictive process model", "quote": "MATCHA occupies 36.96 mm²" }
+  ],
+  "chart": null,
+  "care": [
+    { "text": "No chip was built. The results come from synthesis and cycle-level modeling.", "quote": "rather than a fabricated chip" },
+    { "text": "Only the NAND gate and a single parameter set are reported.", "quote": "results are reported only for the NAND gate and for a single fixed parameter set" },
+    { "text": "The ASIC baseline is a converted FPGA design. A purpose-built ASIC might do better.", "quote": "which may understate what a from-scratch ASIC baseline could achieve" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Every encrypted gate pays for a costly cleanup",
+      "text": "TFHE is a way to compute on encrypted bits. Each logic gate adds noise to the data. A step called bootstrapping removes it after every gate. That step takes almost all of the gate's time. About 80% of bootstrapping goes into FFTs, the transforms used to multiply large polynomials.",
+      "sections": [1, 2, 3],
+      "picture": {
+        "type": "share",
+        "caption": "Where the time goes.",
+        "section": 1,
+        "rows": [
+          { "label": "of gate latency is bootstrapping", "shown": "99%" }
+        ]
+      }
+    },
+    {
+      "label": "Cheaper transforms",
+      "heading": "Shifts and adds replace floating-point multiplication",
+      "text": "MATCHA, the proposed chip design, computes the FFT approximately, on integers. Each constant multiplier is rounded to a fraction whose denominator is a power of two. Multiplying by it then needs only bit shifts and additions. The small errors do no harm, because the bootstrapping after every gate rounds them off along with the noise.",
+      "sections": [4],
+      "picture": {
+        "type": "formula",
+        "tex": "\\frac{9}{128} = \\frac{2^3 + 2^0}{2^7} = \\frac{1}{2^4} + \\frac{1}{2^7},",
+        "caption": "Multiplying by this fraction becomes two bit shifts and an addition.",
+        "section": 4
+      }
+    },
+    {
+      "label": "Fewer loop steps",
+      "heading": "Handle several secret key bits in each step",
+      "text": "Bootstrapping loops over the secret key, one costly product per bit. Key unrolling takes several bits per product, so the loop gets shorter. The number of bits per product is the unroll factor. The price is that the key material grows exponentially. On a CPU, going beyond two bits makes it slower: too few cores, cache conflicts and no overlap between stages.",
+      "sections": [5],
+      "picture": {
+        "type": "formula",
+        "tex": "X^{\\sum_{i=1}^{n/m}\\big(-a_{m\\,i}s_{m\\,i} - a_{m\\,i+1}s_{m\\,i+1} - \\cdots - a_{m\\,i+m-1}s_{m\\,i+m-1}\\big)},",
+        "caption": "Each step covers m of the n key bits, so the loop runs n/m times instead of n.",
+        "section": 5
+      }
+    },
+    {
+      "label": "The chip",
+      "heading": "Two pipeline stages work at the same time",
+      "text": "One unit, the TGSW cluster, combines the key material for a loop step. A second, the EP core, applies the previous step's result to the encrypted data. The two overlap, each with its own registers. The chip has eight such pairs. Each EP core has one FFT unit and four inverse FFT units, matching how often each runs.",
+      "sections": [6, 10],
+      "picture": null
+    },
+    {
+      "label": "The result",
+      "heading": "More gates per second and per Watt",
+      "text": "The team compared NAND gates on a CPU, a GPU, an FPGA, an ASIC version of the FPGA design and MATCHA. At unroll factor 3, MATCHA's latency is 13% lower than the GPU's. The larger gains are in throughput and energy. The GPU draws more than 200 W.",
+      "sections": [8],
+      "picture": {
+        "type": "scale",
+        "caption": "MATCHA's gains in NAND throughput and in throughput per Watt.",
+        "section": 8,
+        "series": ["MATCHA", "the baseline"],
+        "rows": [
+          { "label": "Gates per second, against the GPU", "shown": "2.3×" },
+          { "label": "Throughput per Watt, against the ASIC", "shown": "6.3×" }
+        ]
+      }
+    },
+    {
+      "label": "Price and limits",
+      "heading": "Key noise demands precision, unit count caps unrolling",
+      "text": "The integer FFT is less accurate than double precision. Larger unroll factors also add more key noise. So the chip uses 64-bit constants, although 38 bits suffice for small factors. With eight TGSW clusters, it cannot run factor 4 efficiently. The approximation trick does not carry over to schemes that do not bootstrap after each operation. Most of the chip area goes to the computing units and the memory interface.",
+      "sections": [7, 9],
+      "picture": {
+        "type": "bars",
+        "caption": "Chip area by block, in mm².",
+        "section": 7,
+        "series": ["Area"],
+        "rows": [
+          { "label": "EP cores and TGSW clusters", "shown": ["18.06"] },
+          { "label": "Memory controller and HBM2 interface", "shown": ["14.9"] },
+          { "label": "On-chip scratchpad memory", "shown": ["3.25"] },
+          { "label": "Crossbars", "shown": ["0.44"] },
+          { "label": "Polynomial unit", "shown": ["0.32"] }
+        ]
+      }
+    }
+  ]
+}

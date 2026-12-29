@@ -1,0 +1,81 @@
+{
+  "result": "The conjugate-pair FFT keeps split-radix's low operation count with one twiddle table, at the cost of a slightly more intricate index schedule.",
+  "figures": [
+    { "value": "4 N log₂ N", "label": "real operations (approximate), the same count as split-radix", "quote": "performs about $4N\\log_2 N$ real operations" },
+    { "value": "1 table", "label": "of twiddle factors, where the conjugate comes free", "quote": "1 table (conj is free)" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Approximate real operations, as a multiple of N log₂ N",
+    "section": 5,
+    "series": ["Operations"],
+    "rows": [
+      { "label": "Conjugate-pair", "shown": ["4"] },
+      { "label": "Split-radix", "shown": ["4"] },
+      { "label": "Radix-2 Cooley-Tukey", "shown": ["5"] }
+    ]
+  },
+  "care": [
+    { "text": "It does not save additions or multiplications compared with ordinary split-radix.", "quote": "the conjugate-pair form is not cheaper in adds and multiplies" },
+    { "text": "The order in which data is indexed is slightly more complicated.", "quote": "slightly more intricate index schedule" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Fast FHE depends on fast polynomial multiplication",
+      "text": "Almost every fast (T)FHE kernel comes down to multiplying polynomials. Done directly, the cost grows with N². A Fast Fourier Transform (FFT) cuts this to N log N: transform both inputs, multiply them point by point, then transform back. The classic radix-2 Cooley-Tukey FFT is compared here with the conjugate-pair FFT, which is attractive for FPGA and ASIC accelerators.",
+      "sections": [1],
+      "picture": null
+    },
+    {
+      "label": "The baseline",
+      "heading": "Radix-2 is regular but does the most arithmetic",
+      "text": "Radix-2 Cooley-Tukey splits the input into even and odd samples, transforms each half, and combines them with a simple step called a butterfly. A factor called the twiddle multiplies one side, and it changes between butterflies. The layout is very regular in hardware. Creating and loading twiddles, more than the additions, often limits a hardware FFT.",
+      "sections": [2],
+      "picture": {
+        "type": "formula",
+        "tex": "X[k]=E[k]+\\omega_N^{k}\\,O[k],\\qquad X[k+N/2]=E[k]-\\omega_N^{k}\\,O[k],",
+        "caption": "Each pair of outputs comes from the even part E and the odd part O, using one twiddle factor.",
+        "section": 2
+      }
+    },
+    {
+      "label": "Split-radix",
+      "heading": "Fewer operations, but two twiddles per butterfly",
+      "text": "Split-radix splits unevenly: one half-length transform for the even samples and two quarter-length transforms for the odd ones. This needs less arithmetic than radix-2. The price is a slightly less uniform, L-shaped butterfly and two different twiddle factors, which is awkward for hardware.",
+      "sections": [3],
+      "picture": {
+        "type": "formula",
+        "tex": "X[k]=U[k]+\\big(\\omega_N^{k}\\,Z_1[k]+\\omega_N^{3k}\\,Z_2[k]\\big),",
+        "caption": "The even part U is combined with two odd parts, each with its own twiddle factor.",
+        "section": 3
+      }
+    },
+    {
+      "label": "The idea",
+      "heading": "A shift turns the second twiddle into a mirror of the first",
+      "text": "The conjugate-pair FFT shifts the input order of the last quarter-length transform. The two twiddle factors then become complex conjugates: the same number with the sign of its imaginary part flipped. Hardware stores one and gets the other by flipping that sign. The operation count stays that of split-radix.",
+      "sections": [4],
+      "picture": {
+        "type": "formula",
+        "tex": "X[k]=U[k]+\\omega_N^{k}\\,Z_1[k]+\\omega_N^{-k}\\,Z_2'[k],",
+        "caption": "After the shift, the second twiddle factor is the conjugate of the first.",
+        "section": 4
+      }
+    },
+    {
+      "label": "The comparison",
+      "heading": "Low arithmetic with a single twiddle stream",
+      "text": "All three algorithms compute the same result. Radix-2 is the simplest. Split-radix does less arithmetic but needs two streams of twiddles. Conjugate-pair ties it on operations and needs only one stream. It also leads to the tangent FFT, which pushes the operation count slightly lower still.",
+      "sections": [5],
+      "picture": null
+    },
+    {
+      "label": "For FHE hardware",
+      "heading": "The hard part is feeding the multipliers",
+      "text": "On an FPGA or ASIC, multipliers are rarely the bottleneck. Twiddle memory size, read ports and clashes between memory banks limit clock speed and use of the chip. Conjugate-pair needs one twiddle table, and both quarter-length transforms read the same address, which keeps access to banked memory regular.",
+      "sections": [6],
+      "picture": null
+    }
+  ]
+}

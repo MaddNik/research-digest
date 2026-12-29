@@ -1,0 +1,61 @@
+{
+  "result": "TFHE's programmable bootstrapping cleans up a ciphertext's noise and applies a chosen function to the hidden message in the same operation.",
+  "figures": [],
+  "chart": null,
+  "care": [
+    { "text": "Switching to the smaller modulus adds rounding error, so the noise gets larger relative to the message.", "quote": "the relative noise grows" },
+    { "text": "A function without the sign-flip pattern needs one bit of the message reserved as padding.", "quote": "the standard fix is to reserve one bit of padding" },
+    { "text": "Returning to the original key takes a key switching step, which this part does not explain.", "quote": "key switching itself is covered in Part III of the series, not here" }
+  ],
+  "chapters": [
+    {
+      "label": "The idea",
+      "heading": "Decrypt under encryption, inside a rotation",
+      "text": "Encrypted computation builds up noise, and bootstrapping reduces it. TFHE computes, on encrypted data, the part of decryption that recovers the noisy message. It uses that value to rotate a polynomial. The polynomial is a lookup table. After rotation, its first coefficient holds the clean result.",
+      "sections": [1, 2],
+      "picture": null
+    },
+    {
+      "label": "Shrink the numbers",
+      "heading": "Modulus switching makes the value fit a rotation",
+      "text": "A polynomial of degree N allows only 2N distinct rotations. So every part of the ciphertext is rescaled and rounded to the smaller modulus 2N. This keeps the most significant bits, where TFHE stores the message. The cost is extra rounding noise.",
+      "sections": [3],
+      "picture": { "type": "figure", "file": "modulus_switching.png", "caption": "The top bits, which hold the message, are kept in the smaller modulus." }
+    },
+    {
+      "label": "Blind rotation",
+      "heading": "Rotate without learning how far",
+      "text": "The rotation amount depends on the secret key, but one part of it is public and is applied directly. For each secret key bit, a gate called CMux then picks between rotating and not rotating. The bit that steers it stays encrypted. These encrypted bits together form the bootstrapping key.",
+      "sections": [5, 6],
+      "picture": { "type": "formula", "tex": "V_{i+1} = \\mathrm{CMux}\\bigl(\\mathrm{BK}_i,\\ V_i \\cdot X^{\\tilde{a}_i},\\ V_i\\bigr) \\qquad\\text{(Equation 6)}", "caption": "Each step keeps the rotated table if the encrypted key bit is 1, and the unrotated one if it is 0.", "section": 6 }
+    },
+    {
+      "label": "The lookup table",
+      "heading": "Repeated entries absorb the noise",
+      "text": "The rotation amount carries the noise as well as the message. So the table repeats each output over a whole block of neighbouring positions. If the noise is smaller than half a block, the rotation still lands on the right output. Writing other values into the blocks applies a function.",
+      "sections": [7],
+      "picture": { "type": "figure", "file": "bootstrapping_LUT.png", "caption": "Noisy values near one message all map to the same output." }
+    },
+    {
+      "label": "The sign catch",
+      "heading": "Not every function fits without a spare bit",
+      "text": "A coefficient that wraps around the end of the polynomial changes its sign. A function that follows the same sign-flip pattern can use all message values. Any other function needs a padding bit: the top bit of the message is kept at zero, so the rotation never reaches the flipped half.",
+      "sections": [8],
+      "picture": { "type": "figure", "file": "negacyclicity.png", "caption": "Rotating past the end of the table brings the entries back with the opposite sign." }
+    },
+    {
+      "label": "The whole operation",
+      "heading": "Three steps give a fresh ciphertext",
+      "text": "Modulus switching, blind rotation and sample extraction run in that order. Extraction copies out the first coefficient as an ordinary ciphertext and adds no noise. The output noise depends only on the bootstrapping settings, not on the input noise. The table is usually public, but it can be encrypted to hide the function.",
+      "sections": [4, 9, 12],
+      "picture": { "type": "figure", "file": "PBS.png", "caption": "The full path from a noisy input to a fresh encryption of the function's output." }
+    },
+    {
+      "label": "Two uses",
+      "heading": "Each gate or activation also resets the noise",
+      "text": "For a logic gate, the two encrypted input bits are combined by weighted addition, sometimes with a constant. Bootstrapping then reads off the answer. In a neural network, each weighted sum is computed directly on ciphertexts. Bootstrapping then applies the activation function and resets the noise, so more layers can follow.",
+      "sections": [10, 11],
+      "picture": { "type": "figure", "file": "NN_homomorphic.png", "caption": "One encrypted neuron: a weighted sum, then an activation done by bootstrapping." }
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "result": "An FPGA design refreshes encrypted data 213× faster than a CPU and 1.5× faster than a GPU, but about 9× slower than the best custom-chip result.",
+  "figures": [
+    { "value": "213×", "label": "faster than a CPU at bootstrapping, the step that refreshes encrypted data", "quote": "213× faster in time" },
+    { "value": "1.5×", "label": "faster than a GPU at bootstrapping", "quote": "213× and 1.5× respectively" },
+    { "value": "456×", "label": "faster than a CPU at training a model on encrypted data, using eight FPGAs", "quote": "FAB-2 is thus 456× faster than CPU" },
+    { "value": "43 MB", "label": "of on-chip memory, where the custom-chip design BTS has 512 MB", "quote": "43 MB of on-chip memory" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Seconds per training iteration (lower is better)",
+    "section": 11,
+    "series": ["Training time"],
+    "rows": [
+      { "label": "FAB-2", "note": "eight FPGAs", "shown": ["0.081"] },
+      { "label": "FAB-1", "note": "one FPGA", "shown": ["0.103"] },
+      { "label": "BTS-2", "note": "custom chip", "shown": ["0.028"] },
+      { "label": "GPU-2", "note": "GPU", "shown": ["0.775"] },
+      { "label": "F1", "note": "custom chip", "shown": ["1.024"] }
+    ]
+  },
+  "care": [
+    { "text": "The training speed-up over a GPU is given as 6.5× in the overview and conclusion, but as 9.5× in the results.", "quote": "9.5× faster than GPU-2" },
+    { "text": "That a scaled-up FAB would beat the custom chip BTS is the authors' estimate, not a measurement.", "quote": "The authors estimate that if FAB were scaled" },
+    { "text": "The GPU used to compare basic operations runs at 100-bit security, while FAB's parameters give 128-bit.", "quote": "100-bit security" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Computing on encrypted data is very slow",
+      "text": "Fully homomorphic encryption lets a cloud compute on data it cannot read. The price is speed. In one model-training example, a CPU takes about 1.05 sec on plain data and about 124 minutes on encrypted data. A repeated refresh step, called bootstrapping, needs heavy computing and fast memory.",
+      "sections": [1],
+      "picture": null
+    },
+    {
+      "label": "Bootstrapping",
+      "heading": "A refresh step lets the computation continue",
+      "text": "The paper uses the CKKS scheme, which computes on lists of numbers. Each multiplication uses up one level of a limited budget. Bootstrapping restores the budget in three steps. Its speed is judged by the time per data slot and per level gained, counting the multiplications that follow.",
+      "sections": [2, 3],
+      "picture": {
+        "type": "formula",
+        "tex": "T_{\\mathrm{Mult},a/\\mathrm{slot}} := \\frac{T_{\\mathrm{Boot}} + \\sum_{i=1}^{\\ell} T_{\\mathrm{Mult}}(i)}{\\ell \\cdot n}",
+        "caption": "Bootstrapping time plus the multiplication time at each regained level, shared over all levels and data slots.",
+        "section": 3
+      }
+    },
+    {
+      "label": "The idea",
+      "heading": "Balance computing with memory, not just add more",
+      "text": "Earlier custom chips have many compute units that sit idle waiting for memory. FAB instead uses 256 modular multipliers and 43 MB of on-chip memory on a commercial FPGA, a reprogrammable chip. Its settings are chosen so that one encrypted value fits on the chip. They give 128-bit security.",
+      "sections": [4, 10],
+      "picture": {
+        "type": "bars",
+        "caption": "Modular multipliers in each design. F1 and BTS are custom chips.",
+        "section": 10,
+        "series": ["Modular multipliers"],
+        "rows": [
+          { "label": "FAB", "shown": ["256"] },
+          { "label": "BTS", "shown": ["8192"] },
+          { "label": "F1", "shown": ["18432"] }
+        ]
+      }
+    },
+    {
+      "label": "The hardware",
+      "heading": "256 units work side by side, fed by on-chip memory",
+      "text": "Each of the 256 units adds, subtracts, multiplies and reorders numbers. A faster method finds remainders using only shifts and additions, in 12 cycles. The same units run the number transform that makes polynomial multiplication cheap. Memory banks are laid out so one access delivers 256 numbers.",
+      "sections": [5, 6, 7, 8, 13],
+      "picture": {
+        "type": "bars",
+        "caption": "Clock cycles for one remainder step with 54-bit numbers, lower is better.",
+        "section": 6,
+        "series": ["Cycles"],
+        "rows": [
+          { "label": "FAB, several bits at once", "shown": ["12"] },
+          { "label": "Earlier method, one bit at a time", "shown": ["108"] }
+        ]
+      }
+    },
+    {
+      "label": "Key switching",
+      "heading": "Reordering the main bottleneck saves memory traffic",
+      "text": "Key switching returns a result to the original secret key after a multiplication or rotation. It is the main bottleneck of these operations. Its live data is about 112 MB, but the chip holds 43 MB. FAB starts combining data with the key as soon as it arrives, and never writes result pieces to main memory.",
+      "sections": [9],
+      "picture": {
+        "type": "figure",
+        "file": "fig5.png",
+        "caption": "The usual order of key switching (top right) and FAB's reordered version."
+      }
+    },
+    {
+      "label": "The results",
+      "heading": "Faster than CPU and GPU, behind the best custom chip",
+      "text": "FAB beats a CPU and a GPU at bootstrapping. The custom chip BTS is about 9× faster in its best case, which the authors put down to its far larger memory and multiplier count. In model training, one FPGA takes 0.103 sec per iteration. Eight take 0.081 sec, far from eight times faster, because only part of the work runs in parallel.",
+      "sections": [11],
+      "picture": {
+        "type": "bars",
+        "caption": "Bootstrapping metric: time per slot in microseconds, lower is better.",
+        "section": 11,
+        "series": ["Time per slot"],
+        "rows": [
+          { "label": "FAB", "shown": ["0.477"] },
+          { "label": "GPU-2", "shown": ["0.716"] },
+          { "label": "BTS-2", "shown": ["0.0455"] }
+        ]
+      }
+    },
+    {
+      "label": "Where it stands",
+      "heading": "Full bootstrapping now runs on an FPGA",
+      "text": "The authors state that FAB is the first to run full CKKS bootstrapping on an FPGA at secure settings. An earlier FPGA design, HEAX, speeds up only encrypted multiplication, with settings too small for bootstrapping. FAB can be deployed in public clouds, and parts of the design could serve other encryption schemes after fresh analysis.",
+      "sections": [12],
+      "picture": null
+    }
+  ]
+}

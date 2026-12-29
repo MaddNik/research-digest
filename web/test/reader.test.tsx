@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { act, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { describe, expect, it, vi } from 'vitest';
 import { SUMMARY_GROUPS } from '../src/lib/types';
 import { prepareHtml } from '../src/pages/Reader';
@@ -10,13 +10,20 @@ const PHAT = 'phat-photonic-accelerator-for-tfhe-2026-09-10';
 const WOLF = 'wolfssl-2026-07-02';
 
 /** Opens the reader of `slug` and waits until its sections are on the page. */
-async function openReader(slug: string) {
-  await open(`/summaries/${slug}/`);
-  await screen.findByRole('navigation', { name: 'Contents' });
+async function openReader(slug: string, hash = '') {
+  summaryDoc(slug); // parsed before, so the document arrives at once
+  await open(`/summaries/${slug}/${hash}`);
+  // The document arrives inside act, so the page it mounts has run its effects before the test acts.
+  await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+  expect(document.querySelector('.rd-section')).toBeTruthy();
 }
 
-const sidePanel = () => document.querySelector('.rt-side') as HTMLElement;
-const sideRow = (unit: string) => [...sidePanel().querySelectorAll('.rt-side-row')].find((r) => r.querySelector('.rt-side-unit')!.textContent === unit) as HTMLElement;
+const folds = () => [...document.querySelectorAll<HTMLDetailsElement>('.rd-chapter details')];
+/** What a browser does on a click on the row of a chapter; jsdom has no toggle event of its own. */
+function press(fold: HTMLDetailsElement) {
+  fireEvent.click(fold.querySelector('summary')!);
+  fireEvent(fold, new Event('toggle'));
+}
 
 describe('Deep summaries list', () => {
   it('lists at least 43 summaries grouped by area, largest area first, with the area pills', async () => {
@@ -43,127 +50,104 @@ describe('Deep summaries list', () => {
     const title = index.sums.find((s) => s.slug === slug)!.title;
     fireEvent.click(link);
     expect(location.pathname).toBe(`/research-digest/summaries/${slug}/`);
-    await screen.findByRole('navigation', { name: 'Contents' });
+    await waitFor(() => expect(document.querySelector('.rd-section')).toBeTruthy());
     expect(document.title).toBe(`${title} | Research tracker`);
   });
 });
 
 describe('Reader', () => {
-  it('PHAT: header, side panel counts from the document and a contents entry per section', async () => {
-    const doc = summaryDoc(PHAT);
+  it('PHAT: title, result, key numbers, chart and what to read with care', async () => {
+    const { story } = summaryDoc(PHAT);
     await openReader(PHAT);
     expect(document.title).toBe('PHAT: PHotonic Accelerator for TFHE | Research tracker');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('PHAT: PHotonic Accelerator for TFHE');
     expect(screen.getByText('DEEP SUMMARY / ARXIV 2609.11613 / 10 SEP 2026')).toBeTruthy();
-    expect(screen.getByText(doc.meta)).toBeTruthy();
-    expect(sidePanel().querySelector('.rt-side-label')!.textContent).toBe('IN THIS SUMMARY');
-    expect(sideRow('TABLES').querySelector('.rt-side-big')!.textContent).toBe('4');
-    expect(sideRow('FIGURE').querySelector('.rt-side-big')!.textContent).toBe('1');
-    expect(sideRow('SECTIONS').querySelector('.rt-side-big')!.textContent).toBe(String(doc.sections.length));
+    expect(screen.getByText(story!.result)).toBeTruthy();
+    expect([...document.querySelectorAll('.rd-figures dt')].map((e) => e.textContent)).toEqual(['1.41 to 1.80×', '2.14 to 5.10×', '8.1×', '10×']);
+    expect(document.querySelectorAll('.rd-brief .pc-bar')).toHaveLength(8);
+    expect([...document.querySelectorAll('.rd-brief section:last-child p')].map((e) => e.textContent)).toEqual(story!.care);
+  });
 
-    const toc = within(screen.getByRole('navigation', { name: 'Contents' })).getAllByRole('link');
-    expect(toc.map((a) => a.getAttribute('href'))).toEqual(doc.sections.map((s) => '#' + s.id));
-    for (const s of doc.sections) expect(document.getElementById(s.id)!.tagName).toBe('H2');
-    expect(document.querySelectorAll('.rd-body table')).toHaveLength(4);
-    expect([...document.querySelectorAll('.rd-body table')].every((t) => t.parentElement!.classList.contains('rd-table'))).toBe(true);
+  it('PHAT: each chapter has its picture and, under it, its sections of the full text', async () => {
+    const doc = summaryDoc(PHAT);
+    await openReader(PHAT);
+    const chapters = [...document.querySelectorAll('.rd-chapter')];
+    expect(chapters.map((c) => c.querySelector('h2')!.textContent)).toEqual(doc.story!.chapters.map((c) => c.heading));
+    expect(chapters.every((c) => c.querySelector('figure.pc'))).toBe(true);
+    chapters.forEach((c, i) => expect([...c.querySelectorAll('.rd-section > h3')].map((h) => h.id)).toEqual(doc.story!.chapters[i].sections.map((n) => doc.sections[n].id)));
+    expect(document.querySelectorAll('.rd-section')).toHaveLength(doc.sections.length);
+    expect(folds()[1].querySelector('summary')!.textContent).toBe('Full text, 3 sections5 minOPCM devices; BFU and OPCM photonic multiplier (PMult) microarchitecture; Accuracy of the OPCM FFT unit');
+    expect([...document.querySelectorAll('.rd-text table')].every((t) => t.parentElement!.classList.contains('rd-table'))).toBe(true);
+  });
+
+  it('a row opens its own chapter, the button opens and closes all', async () => {
+    await openReader(PHAT);
+    expect(folds().map((d) => d.open)).toEqual([false, false, false, false, false, false]);
+    press(folds()[2]);
+    expect(folds().map((d) => d.open)).toEqual([false, false, true, false, false, false]);
+    const all = screen.getByRole('button', { name: /^Open all/ });
+    fireEvent.click(all);
+    await waitFor(() => expect(folds().every((d) => d.open)).toBe(true));
+    expect(all.textContent).toMatch(/^Close all full text/);
+    expect(all.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(all);
+    await waitFor(() => expect(folds().some((d) => d.open)).toBe(false));
+  });
+
+  it('closing from the row while it is held at the top brings the chapter back', async () => {
+    await openReader(PHAT);
+    const fold = folds()[2];
+    press(fold);
+    const into = vi.fn();
+    fold.scrollIntoView = into;
+    vi.spyOn(fold, 'getBoundingClientRect').mockReturnValue({ top: -900 } as DOMRect);
+    press(fold);
+    expect(fold.open).toBe(false);
+    expect(into).toHaveBeenCalledWith({ block: 'center' });
+  });
+
+  it('a link to a section opens the chapter it is under', async () => {
+    const { sections, story } = summaryDoc(PHAT);
+    const n = story!.chapters[3].sections[1];
+    await openReader(PHAT, '#' + sections[n].id);
+    await waitFor(() => expect(folds()[3].open).toBe(true));
+    expect(folds().filter((d) => d.open)).toHaveLength(1);
   });
 
   it('puts the maths glyph defs in the page once and aligns formulas from data-va', async () => {
     await openReader(PHAT);
     expect(document.querySelectorAll('.rd-defs')).toHaveLength(1);
-    const use = document.querySelector('.rd-body .math svg use')!;
+    const use = document.querySelector('.rd-text .math svg use')!;
     const target = use.getAttribute('href') ?? use.getAttribute('xlink:href');
     expect(target).toMatch(/^#MJX-/);
     expect(document.querySelector('.rd-defs ' + CSS.escape(target!).replace(/^\\#/, '#'))).toBeTruthy();
-    const span = document.querySelector('.rd-body .math[data-va]') as HTMLElement;
+    const span = document.querySelector('.rd-text .math[data-va]') as HTMLElement;
     expect(span.style.verticalAlign).toBe(span.dataset.va);
   });
 
-  it('Open paper goes to the source and Back to deep summaries to the list', async () => {
+  it('Open paper goes to the source, Bookmark saves the summary', async () => {
     await openReader(PHAT);
     expect(screen.getByRole('link', { name: 'Open paper' }).getAttribute('href')).toBe('https://arxiv.org/abs/2609.11613');
-    const back = screen.getByRole('link', { name: 'Back to deep summaries' });
-    expect(back.getAttribute('href')).toBe('/research-digest/summaries/');
-    fireEvent.click(back);
-    expect(location.pathname).toBe('/research-digest/summaries/');
+    fireEvent.click(screen.getByRole('button', { name: 'Bookmark' }));
+    expect((await screen.findByRole('button', { name: 'Bookmarked' })).getAttribute('aria-pressed')).toBe('true');
+    expect(Object.keys(JSON.parse(localStorage.getItem('rt_lists')!).saved)).toEqual([`/research-digest/summaries/${PHAT}/`]);
   });
 
-  it('links inside a summary keep their href', async () => {
-    const want = [...summaryDoc(WOLF).sections.map((s) => s.html).join('').matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
-    expect(want.length).toBeGreaterThan(5);
-    await openReader(WOLF);
-    const got = [...document.querySelectorAll('.rd-body section a[href]')].map((a) => a.getAttribute('href'));
-    expect(got).toEqual(want);
-  });
-
-  /** Runs `body` with a fake IntersectionObserver whose instances are collected; removes it afterwards. */
-  async function withFakeObserver(body: (observers: { cb: IntersectionObserverCallback; els: Element[] }[]) => Promise<void>) {
-    const observers: { cb: IntersectionObserverCallback; els: Element[] }[] = [];
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        els: Element[] = [];
-        constructor(cb: IntersectionObserverCallback) {
-          observers.push({ cb, els: this.els });
-        }
-        observe(el: Element) {
-          this.els.push(el);
-        }
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+  it('a summary without a story shows its reading time and the full text, with its links', async () => {
+    const doc = summaryDoc(WOLF);
+    const { story } = doc;
+    doc.story = null;
     try {
-      await body(observers);
+      const want = [...doc.sections.map((s) => s.html).join('').matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
+      expect(want.length).toBeGreaterThan(5);
+      await openReader(WOLF);
+      expect(screen.getByText(/^\d+ minute read$/)).toBeTruthy();
+      expect(document.querySelector('details, .rd-way, .rd-figures')).toBeNull();
+      expect([...document.querySelectorAll('.rd-section > h3')].map((h) => h.id)).toEqual(doc.sections.map((s) => s.id));
+      expect([...document.querySelectorAll('.rd-text a[href]')].map((a) => a.getAttribute('href'))).toEqual(want);
     } finally {
-      // Not vi.unstubAllGlobals: that would also drop the harness fetch stub.
-      delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
+      doc.story = story;
     }
-  }
-
-  const fire = (o: { cb: IntersectionObserverCallback }, target: Element, isIntersecting: boolean) =>
-    act(() => o.cb([{ target, isIntersecting } as unknown as IntersectionObserverEntry], {} as IntersectionObserver));
-  const currentHref = () => screen.getByRole('navigation', { name: 'Contents' }).querySelector('[aria-current="location"]')!.getAttribute('href');
-
-  it('highlights the section in view in the contents list', async () => {
-    await withFakeObserver(async (observers) => {
-      await openReader(PHAT);
-      const doc = summaryDoc(PHAT);
-      await waitFor(() => expect(observers.length).toBeGreaterThan(0));
-      const o = observers.at(-1)!;
-      expect(o.els.map((e) => e.id)).toEqual(doc.sections.map((s) => s.id));
-      fire(o, o.els[3], true);
-      expect(currentHref()).toBe('#' + doc.sections[3].id);
-    });
-  });
-
-  it('scrolling up out of a heading with none in the band highlights the section above', async () => {
-    await withFakeObserver(async (observers) => {
-      await openReader(PHAT);
-      const doc = summaryDoc(PHAT);
-      await waitFor(() => expect(observers.length).toBeGreaterThan(0));
-      const o = observers.at(-1)!;
-      fire(o, o.els[4], true);
-      expect(currentHref()).toBe('#' + doc.sections[4].id);
-      // Headings 0 to 3 are above the viewport, 4 on leaves the band downwards: the reader is in section 3's body.
-      o.els.forEach((el, i) => vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top: i <= 3 ? -400 + i : 300 + i } as DOMRect));
-      fire(o, o.els[4], false);
-      expect(currentHref()).toBe('#' + doc.sections[3].id);
-    });
-  });
-
-  it('the phone contents toggle controls the list and folds after a section link is tapped', async () => {
-    await openReader(PHAT);
-    const nav = screen.getByRole('navigation', { name: 'Contents' });
-    const toggle = within(nav).getByRole('button');
-    const list = document.getElementById(toggle.getAttribute('aria-controls')!)!;
-    expect(list.classList.contains('rd-toc-list')).toBe(true);
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(list.classList.contains('open')).toBe(true);
-    fireEvent.click(within(list).getAllByRole('link')[2]);
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(list.classList.contains('open')).toBe(false);
   });
 
   it('an unknown slug shows a not-found note with a link back to the list', async () => {
@@ -215,6 +199,11 @@ describe('prepareHtml', () => {
     expect(uses[1].getAttribute('xlink:href')).toBeNull();
     expect((d.querySelector('.math') as HTMLElement).style.verticalAlign).toBe('-0.5ex');
     expect(d.querySelector('table')!.parentElement!.className).toBe('rd-table');
+  });
+
+  it('gives a numbered equation its minimum width', () => {
+    const d = new DOMParser().parseFromString(prepareHtml('<div class="math-display" data-mw="75.5ex"><svg width="100%"></svg></div>'), 'text/html');
+    expect(d.querySelector('svg')!.style.minWidth).toBe('75.5ex');
   });
 
   it('marks inline formulas wider than a phone column so they scroll in their own box', () => {

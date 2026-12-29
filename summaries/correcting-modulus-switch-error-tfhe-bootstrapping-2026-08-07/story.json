@@ -1,0 +1,83 @@
+{
+  "result": "A fix applied after TFHE bootstrapping cuts output noise roughly tenfold for tanh and encrypted multiplication, less for sigmoid, at the cost of an extra key and half the table resolution.",
+  "figures": [
+    { "value": "10×", "label": "less noise on encrypted multiplication than classical bootstrapping, roughly", "quote": "Again roughly a factor of 10" },
+    { "value": "3.3 bits", "label": "of extra precision, roughly, over classical bootstrapping", "quote": "roughly 3.3 bits of precision" },
+    { "value": "8 to 16×", "label": "larger polynomial degree that classical bootstrapping would need for similar precision", "quote": "8 to 16 times the polynomial degree" }  ],
+  "chart": null,
+  "care": [
+    { "text": "The paper states a tenfold gain. Its table shows sigmoid noise going from 1.80 × 10⁻³ to 2.93 × 10⁻⁴, a smaller gain.", "quote": "a tenfold reduction in output noise standard deviation on sigmoid, tanh" },
+    { "text": "Decryption is approximate, so the scheme is in principle open to the Li-Micciancio attack through a decryption oracle. The authors note that noise flooding before decryption restores IND-CPAD security.", "quote": "the scheme lives in the IND-CPAD model rather than plain IND-CPA" },
+    { "text": "On the differential equation test, the gain is smaller than tenfold because noise builds up over many steps.", "quote": "the improvement here is smaller than the tenfold gain" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "A rounding step limits precision",
+      "text": "TFHE bootstrapping evaluates a function on encrypted data. One of its steps rounds the input to a coarser scale, called a modulus switch. That error lands on the input, so later cleanup cannot remove it. Here it is far larger than the other bootstrapping noise. The target is real numbers, not small integers.",
+      "sections": [2, 3, 4, 5],
+      "picture": {
+        "type": "formula",
+        "tex": "f(x_0) + e_{BS} - f(x) = f(x + e_{MS} + e_{\\mathrm{init}}) - f(x) + e_{BS}.",
+        "caption": "The output error comes from evaluating the function at a shifted input, plus the noise added by bootstrapping.",
+        "section": 5
+      }
+    },
+    {
+      "label": "The idea",
+      "heading": "Correct the error afterwards using the slope",
+      "text": "The rounding stays. Instead, the output is corrected using the slope of the function: the rounding error times the derivative is subtracted. One bootstrap returns both the function and its derivative, by packing two lookup tables into one. This makes the rounding error variance larger by a factor of 4.",
+      "sections": [1, 6],
+      "picture": {
+        "type": "formula",
+        "tex": "f(x) = f(x_0) - e_{MS} f'(x_0) + O(e_{MS}^2),",
+        "caption": "The wanted value equals the value at the rounded input, minus rounding error times slope, up to a much smaller remainder.",
+        "section": 1
+      }
+    },
+    {
+      "label": "How it works",
+      "heading": "A new key lets the server rebuild the error",
+      "text": "The server cannot compute the rounding error in the clear, because it depends on the secret key. A new evaluation key, the recovery key, lets it build that error in encrypted form. A scaling factor turns the fractional parts into integers. Two external products, a type of encrypted multiplication, then give the correction.",
+      "sections": [7, 12],
+      "picture": null
+    },
+    {
+      "label": "Noise and tuning",
+      "heading": "The scaling factor has a best value",
+      "text": "A larger scaling factor loses less to rounding but carries more noise from the recovery key. The authors model the noise statistically and derive the best factor. A second error remains because the correction uses only the slope and ignores curvature.",
+      "sections": [8],
+      "picture": {
+        "type": "formula",
+        "tex": "\\rho_{\\mathrm{opt}} = \\sqrt{\\frac{|f'(x)|}{2N}} \\left( \\sigma^2_{BS} + \\frac{N}{24 \\beta_{RK}^{2\\ell_{RK}}} + \\frac{N \\ell_{RK} \\beta_{RK}^2 \\sigma^2_{RK}}{3} \\right)^{-1/4},",
+        "caption": "The best scaling factor grows with the slope of the function and shrinks as the noise of the correction step grows.",
+        "section": 8
+      }
+    },
+    {
+      "label": "The result",
+      "heading": "Noise falls, and measurements match the model",
+      "text": "The values are the standard deviation of the output noise, so lower is better. From classical to corrected bootstrapping, over 10000 runs, sigmoid falls from 1.80 × 10⁻³ to 2.93 × 10⁻⁴. Tanh falls from 6.15 × 10⁻³ to 5.43 × 10⁻⁴. Multiplying two encrypted reals improves from 8.35 × 10⁻³ to 9.00 × 10⁻⁴. Sigmoid and tanh match the theory closely.",
+      "sections": [9],
+      "picture": null
+    },
+    {
+      "label": "A first use",
+      "heading": "Differential equations on encrypted starting values",
+      "text": "The authors solve a simple differential equation step by step, using one bootstrap per step. With the coarse Euler method, Euler's own discretization error hides any gain. With the more accurate RK2 method, the corrected version stays below classical bootstrapping across the whole time range.",
+      "sections": [10],
+      "picture": {
+        "type": "figure",
+        "file": "figure_001.png",
+        "caption": "Mean absolute error against a reference solution over time with RK2: corrected (blue), classical bootstrapping (orange) and unencrypted (green)."
+      }
+    },
+    {
+      "label": "The price",
+      "heading": "An extra key and half the table resolution",
+      "text": "The method needs the recovery key and a derivative known when the lookup table is built. It halves the usable table resolution, since half the slots hold the derivative. The added work is negligible next to bootstrapping itself. A second-order correction is left for future work.",
+      "sections": [11],
+      "picture": null
+    }
+  ]
+}

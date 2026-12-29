@@ -5,6 +5,7 @@ import { HTMLElement, Node, NodeType, TextNode, parse } from 'node-html-parser';
 import { parse as parseYaml } from 'yaml';
 import { BASE } from '../../src/lib/base';
 import type { Summary, SummaryDoc, SummaryGroup } from '../../src/lib/types';
+import { layoutSection, plainText } from './layout';
 import { glyphDefs, glyphRefs, renderTex } from './tex';
 
 const SUMMARIES = BASE + 'summaries/';
@@ -68,6 +69,10 @@ export interface ParseOptions {
   root?: string;
   /** Counters, added to. */
   stats?: MathStats;
+  /** Leaves the sections without the reading layout of layout.ts. */
+  raw?: boolean;
+  /** Keeps formulas as TeX with their delimiters, for the writer and the checker of stories. */
+  tex?: boolean;
 }
 
 const sha1 = (b: Buffer) => createHash('sha1').update(b).digest('hex');
@@ -207,6 +212,7 @@ class Sanitiser {
     private assets: Map<string, string>,
     private stats: MathStats,
     private warn: (msg: string) => void,
+    private asTex: boolean,
   ) {}
 
   uniqueId(text: string): string {
@@ -224,6 +230,7 @@ class Sanitiser {
 
   private maths(n: number, inline: boolean): string {
     const f = this.formulas[n];
+    if (this.asTex) return f.display && !inline ? `<div class="math-display">${esc(f.source)}</div>` : esc(f.source);
     this.stats.formulas++;
     const r = renderTex(f.tex, f.display);
     if (!r.ok) {
@@ -231,7 +238,7 @@ class Sanitiser {
       this.warn(`${f.source.slice(0, 80)}: ${r.error}`);
       return esc(f.source);
     }
-    if (f.display && !inline) return `<div class="math-display">${r.svg}</div>`;
+    if (f.display && !inline) return `<div class="math-display"${r.minWidth ? ` data-mw="${r.minWidth}"` : ''}>${r.svg}</div>`;
     const cls = f.display ? 'math math-display' : 'math';
     return `<span class="${cls}"${r.valign ? ` data-va="${r.valign}"` : ''}>${r.svg}</span>`;
   }
@@ -338,7 +345,7 @@ export function parseSummary(html: string, slug: string, opts: ParseOptions = {}
     if (!warned) console.warn(`summaries: warning: ${slug}: maths kept as TeX: ${msg}`);
     warned = true;
   };
-  const s = new Sanitiser(slug, formulas, assetIndex(opts.root, slug), stats, warn);
+  const s = new Sanitiser(slug, formulas, assetIndex(opts.root, slug), stats, warn, opts.tex ?? false);
 
   const header = doc.querySelector('header');
   const h1 = doc.querySelector('h1');
@@ -368,12 +375,14 @@ export function parseSummary(html: string, slug: string, opts: ParseOptions = {}
     else groups.at(-1)!.nodes.push(b);
   }
 
+  const shortName = /^([^:]{2,24}):/.exec(title)?.[1] ?? '';
   const sections: SummaryDoc['sections'] = [];
   for (const g of groups) {
     if (!g.h2 && !g.nodes.some((n) => n.text.trim())) continue;
     const id = s.uniqueId(g.h2 ? s.plain(g.h2) : 'Overview');
     const heading = g.h2 ? s.list(g.h2.childNodes, false).trim() : 'Overview';
-    sections.push({ id, heading, html: s.list(g.nodes, true).trim() });
+    const body = s.list(g.nodes, true).trim();
+    sections.push({ id, heading, html: opts.raw ? body : layoutSection(body, shortName), words: plainText(body).split(/\s+/).filter(Boolean).length });
   }
 
   const all = sections.map((x) => x.html).join('');
@@ -385,5 +394,6 @@ export function parseSummary(html: string, slug: string, opts: ParseOptions = {}
     sections,
     mathDefs: glyphDefs(glyphRefs(all)),
     counts: { tables: count(/<table\b/g), figures: count(/<figure\b/g), sections: sections.length },
+    story: null,
   };
 }

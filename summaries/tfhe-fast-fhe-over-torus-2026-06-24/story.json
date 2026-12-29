@@ -1,0 +1,84 @@
+{
+  "result": "TFHE cuts bootstrapping, the step that cleans noise from encrypted data, from FHEW's 690 ms to 13 ms on one core, with a 16 MB key.",
+  "figures": [
+    { "value": "13 ms", "label": "per bootstrapped binary gate on one core, against 690 ms before", "quote": "13 ms per bootstrapping" },
+    { "value": "16 MB", "label": "bootstrapping key, shrunk from 1 GB, at a higher security parameter", "quote": "from 1 GB to 16 MB" },
+    { "value": "137 ms", "label": "to turn a noisy ciphertext into a low-noise one that can drive further circuits", "quote": "into a low-noise RingGSW ciphertext in 137 ms" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Bootstrapping time on a single core, in ms",
+    "section": 1,
+    "series": ["Time"],
+    "rows": [
+      { "label": "TFHE", "note": "this paper", "shown": ["13 ms"] },
+      { "label": "FHEW", "note": "earlier scheme", "shown": ["690 ms"] }
+    ]
+  },
+  "care": [
+    { "text": "Even with the speed-ups, a bootstrapped bit operation is far slower than the same operation on plain data.", "quote": "about a billion times slower than their plaintext equivalents" },
+    { "text": "Packing assumes it is safe for a key to encrypt its own bits (circular security).", "quote": "This relies on a circular-security assumption" },
+    { "text": "The security level given for the 137 ms circuit bootstrapping differs: 110-bit in one place, at least 152-bit in another.", "quote": "at 110-bit security" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Encrypted computing must clean noise, and remains slow",
+      "text": "Fully homomorphic encryption computes on data while it stays encrypted. Each ciphertext carries noise. Bootstrapping resets it by decrypting the ciphertext while still encrypted, using an encrypted copy of the secret key. TFHE redesigns this step for single encrypted bits. It also adds cheaper ways to compute without bootstrapping after every gate, called the leveled mode.",
+      "sections": [1],
+      "picture": null
+    },
+    {
+      "label": "The setting",
+      "heading": "Numbers live on a circle, and one secret function rules",
+      "text": "Ciphertexts are made of real numbers modulo 1, called the torus. A secret linear function, the phase, turns a ciphertext back into the message plus a small noise. Choosing the phase differently gives different encryption schemes. TLWE is the general form. Ciphertexts can be added with integer weights: the messages add up and the noise grows by a bounded amount.",
+      "sections": [2, 3, 4],
+      "picture": {
+        "type": "formula",
+        "tex": "\\mathrm{Var}(\\mathrm{Err}(c)) \\le \\sum_{i=1}^p \\lVert e_i\\rVert_2^2 \\cdot \\mathrm{Var}(\\mathrm{Err}(c_i)), \\qquad \\lVert \\mathrm{Err}(c)\\rVert_\\infty \\le \\sum_{i=1}^p \\lVert e_i\\rVert_1 \\cdot \\lVert \\mathrm{Err}(c_i)\\rVert_\\infty .",
+        "caption": "When independent ciphertexts are added with weights, the noise of the sum is bounded by the weighted noise of the parts.",
+        "section": 4
+      }
+    },
+    {
+      "label": "The idea",
+      "heading": "An encrypted switch whose input noises do not add up",
+      "text": "Another ciphertext type, TGSW, can multiply a TLWE ciphertext. This external product splits only one vector into small digits, not a whole matrix, so it is faster than the classical GSW product. It builds the CMux: an encrypted bit picks one of two encrypted values. The output noise is bounded by the larger of the two values' noises, not their sum, plus a term from the control bit.",
+      "sections": [5, 6],
+      "picture": { "type": "figure", "file": "fig1.png", "caption": "The CMux gate: an encrypted control bit selects one of two ciphertexts." }
+    },
+    {
+      "label": "Bootstrapping",
+      "heading": "Rotating a polynomial reads out the hidden bit",
+      "text": "The bootstrapping rotates a test polynomial by an amount set by the noisy ciphertext's phase, one CMux per key bit. One coefficient is then pulled out as a fresh ciphertext. Its noise does not depend on the input noise. A key switch returns it to the original key. Logic gates are a simple sum followed by this step.",
+      "sections": [7, 11],
+      "picture": null
+    },
+    {
+      "label": "Leveled mode",
+      "heading": "Packing and automata save many CMux gates",
+      "text": "Without bootstrapping each gate, many values can be packed into one ciphertext. A lookup table then needs far fewer CMux gates. Small state machines that add weights along their path compute maximum and multiplication. A special encrypted counter, TBSR, makes multiplication cheaper still for large inputs.",
+      "sections": [8, 9, 10],
+      "picture": { "type": "figure", "file": "fig2.png", "caption": "A lookup table evaluated by a tree of CMux gates, with the entries each packing method groups together." }
+    },
+    {
+      "label": "Back to control bits",
+      "heading": "Circuit bootstrapping lets circuits follow one another",
+      "text": "A CMux needs a clean TGSW control, but outputs are noisy TLWE ciphertexts. Circuit bootstrapping rebuilds a TGSW ciphertext piece by piece: a few bootstrappings, then private key switches, which apply a secret function. It passes through three encryption levels and takes 137 ms.",
+      "sections": [12],
+      "picture": { "type": "figure", "file": "fig3.png", "caption": "The three encryption levels and the steps of circuit bootstrapping, shown in blue." }
+    },
+    {
+      "label": "Results and limits",
+      "heading": "A gate takes 13 ms, and the best method depends on size",
+      "text": "A binary gate takes 13 ms on one core. Tests with a million bootstrapped gates match the predicted noise. For leveled multiplication, automata win below 128 bits and TBSR above. Security is estimated from the cost of known lattice attacks. Open work includes other arithmetic circuits and implementing packing and automata on the library.",
+      "sections": [13, 14, 15, 16],
+      "picture": {
+        "type": "share",
+        "caption": "Share of the running time on one core.",
+        "section": 14,
+        "rows": [{ "label": "goes to FFTs and complex multiplications", "shown": "66%" }]
+      }
+    }
+  ]
+}

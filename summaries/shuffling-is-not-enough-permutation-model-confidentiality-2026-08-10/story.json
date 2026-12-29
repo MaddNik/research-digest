@@ -1,0 +1,105 @@
+{
+  "result": "Shuffling outputs does not hide the model: a client with chosen inputs recovers each linear layer's sorted column values exactly, using d+1 queries for a layer with d inputs.",
+  "figures": [
+    { "value": "5,712 queries", "label": "recover all 21 linear layers of a ResNet-20 with zero error", "quote": "5,712 queries" },
+    { "value": "59.0%", "label": "ResNet-20 accuracy left once noise is large enough to stop model fingerprinting", "quote": "where accuracy has already fallen to 59.0% (ResNet-20)" },
+    { "value": "190 pairs", "label": "of ResNet-20 models, all told apart by their recovered values", "quote": "all 190 pairs" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Accuracy (%), noise at every layer in half grid steps",
+    "section": 10,
+    "series": ["ResNet-20", "ResNet-56"],
+    "rows": [
+      { "label": "1× noise", "shown": ["82.2", "82.2"] },
+      { "label": "100× noise", "note": "all 20 ResNet-20 models still identified", "shown": ["82.2", "82.2"] },
+      { "label": "1,000× noise", "note": "fingerprinting breaks down", "shown": ["59.0", "48.9"] },
+      { "label": "5,000× noise", "shown": ["10.1", "10.0"] }
+    ]
+  },
+  "care": [
+    { "text": "Only one network was attacked through real encryption. The larger models were tested with simulated queries.", "quote": "a deployment-faithful TFHE transcript replay, and simulated" },
+    { "text": "The attack gets each column's values in sorted order, not the full weight matrix.", "quote": "rather than the full weight matrix" },
+    { "text": "Of the schemes named, only Safhire meets all the conditions the attack needs.", "quote": "Primary target; all three hold at every layer under its stated threat model" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Shuffling is meant to hide the weights",
+      "text": "The server computes each linear layer on encrypted data. The client decrypts the result and applies the nonlinear step. So the client sees every layer's output. To protect the weights, the server secretly reorders the outputs. The defense argues that this shuffle, plus decryption noise, gives differential privacy.",
+      "sections": [1, 2, 3],
+      "picture": null
+    },
+    {
+      "label": "The attack",
+      "heading": "Rounding removes noise, sorting removes order",
+      "text": "Correct decryption keeps the noise below half a step of the known number grid. So the client rounds each output and gets the exact value. Sorting then cancels the secret order. One all-zero input reveals the sorted bias. One input per column reveals that column plus bias, sorted.",
+      "sections": [4, 12],
+      "picture": {
+        "type": "formula",
+        "tex": "\\mathrm{RTS}(\\tilde{y}) := \\mathrm{sort}\\bigl(Q_\\gamma(\\tilde{y})\\bigr).",
+        "caption": "Round each output to the nearest grid point, then sort the values.",
+        "section": 4
+      }
+    },
+    {
+      "label": "The privacy argument",
+      "heading": "Differential privacy does not protect the model",
+      "text": "The privacy argument fails on two fronts. It compares two inputs to one model, while secrecy of the model is about telling two models apart. It also needs noise that blurs neighboring outputs together. Noise small enough for correct decryption cannot do that, so the guarantee is empty.",
+      "sections": [5],
+      "picture": {
+        "type": "formula",
+        "tex": "\\Delta f := \\bigl|(Wx + b)_k - (Wx' + b)_k\\bigr| \\ \\ge\\ \\gamma.",
+        "caption": "When two inputs move an output by at least one grid step, their noisy results never overlap.",
+        "section": 5
+      }
+    },
+    {
+      "label": "The test",
+      "heading": "Every tested layer comes out with no error",
+      "text": "On real encrypted traffic, all 21 layers of a ResNet-20 were recovered exactly. This held with a fixed shuffle and with a fresh one for each query. Simulated queries also gave zero error on eight ImageNet networks and a vision transformer. The cost is about one query per input of each layer.",
+      "sections": [7, 8],
+      "picture": null
+    },
+    {
+      "label": "What leaks",
+      "heading": "Sorted values are enough to identify a model",
+      "text": "The sorted columns act as a fingerprint. It told apart all 190 pairs among 20 trained ResNet-20 models. It also traced fine-tuned copies back to their parent, with 15/15 correct. It also helped train a copy of the model, though a control suggests much of that gain is not specific to the target.",
+      "sections": [9],
+      "picture": {
+        "type": "bars",
+        "caption": "Separation ratio: smallest gap between parent models over largest drift of fine-tuned copies. Above 1 they can be told apart.",
+        "section": 9,
+        "series": ["Separation ratio"],
+        "rows": [
+          { "label": "Mild fine-tuning", "shown": ["26.7"] },
+          { "label": "Moderate fine-tuning", "shown": ["6.0"] },
+          { "label": "Aggressive fine-tuning", "shown": ["1.59"] }
+        ]
+      }
+    },
+    {
+      "label": "More noise",
+      "heading": "Noise that stops the leak also ruins accuracy",
+      "text": "A defender could add more noise than correct decryption allows. In the tests, noise strong enough to stop fingerprinting also ruined accuracy. An attacker can also repeat each query and average the answers. This lowers the error again, so more noise mainly raises the number of queries needed.",
+      "sections": [6, 10],
+      "picture": {
+        "type": "bars",
+        "caption": "Mean recovery error at 1,000× noise, without and with averaging.",
+        "section": 10,
+        "series": ["Mean error"],
+        "rows": [
+          { "label": "Without averaging", "shown": ["0.92"] },
+          { "label": "k = 5 repeats", "shown": ["0.38"] }
+        ]
+      }
+    },
+    {
+      "label": "Real defenses",
+      "heading": "A defense must remove one of the attack's needs",
+      "text": "The attack needs shuffled outputs in view, small noise and freely chosen inputs. Of the schemes compared, only Safhire, the main target, meets all three. Options are to mask outputs with a secret transform, split the work between servers that do not collude, or keep all computation encrypted on the server.",
+      "sections": [11],
+      "picture": null
+    }
+  ]
+}

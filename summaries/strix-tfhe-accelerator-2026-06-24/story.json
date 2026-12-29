@@ -1,0 +1,124 @@
+{
+  "result": "Strix, a chip design for TFHE bootstrapping, reaches 7.4× the throughput of the prior best ASIC, Matcha, in simulation, using 141.37 mm² and 77.14 W.",
+  "figures": [
+    { "value": "7.4×", "label": "the throughput of Matcha, the prior best TFHE ASIC", "quote": "7.4× higher throughput" },
+    { "value": "1,067×", "label": "the bootstrapping throughput of a CPU running Concrete", "quote": "1,067× higher PBS throughput" },
+    { "value": "37×", "label": "the bootstrapping throughput of a GPU running NuFHE", "quote": "37× higher than a GPU" },
+    { "value": "1.25×", "label": "lower latency than Matcha", "quote": "1.25× lower latency" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Bootstraps per second on parameter set I",
+    "section": 8,
+    "series": ["Throughput"],
+    "rows": [
+      { "label": "Strix", "note": "this design", "shown": ["74,696"] },
+      { "label": "Matcha", "note": "ASIC", "shown": ["10,000"] },
+      { "label": "YKP", "note": "FPGA", "shown": ["2,657"] },
+      { "label": "XHEC", "note": "FPGA", "shown": ["2,200"] },
+      { "label": "NuFHE", "note": "GPU", "shown": ["2,000"] }
+    ]
+  },
+  "care": [
+    { "text": "Results come from a simulator and synthesized design, not a fabricated chip.", "quote": "cycle-level simulator on synthesized RTL rather than fabricated silicon" },
+    { "text": "Strix does not speed up CKKS-style workloads that pack many values into one ciphertext.", "quote": "does not accelerate CKKS-style packed SIMD workloads" },
+    { "text": "For the heaviest set IV, the text gives 3.31 ms latency in one place and 3.8 ms in another.", "quote": "3.8 ms, 2,368 PBS/s" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Bootstrapping takes most of the time",
+      "text": "TFHE computes on encrypted data one message at a time. Programmable bootstrapping (PBS) cleans up the noise in a ciphertext and applies a lookup table. Its main loop, blind rotation, is a sequence of steps that cannot run in parallel. Keyswitching, which returns the result to the original key, is the other large cost.",
+      "sections": [2, 3],
+      "picture": {
+        "type": "share",
+        "caption": "Share of the time of one TFHE gate on a CPU.",
+        "section": 2,
+        "rows": [
+          { "label": "Bootstrapping (PBS)", "shown": "65%" },
+          { "label": "Keyswitching", "shown": "30%" },
+          { "label": "Other additions and subtractions", "shown": "5%" }
+        ]
+      }
+    },
+    {
+      "label": "The GPU limit",
+      "heading": "A GPU slows in steps once its cores are full",
+      "text": "A GPU gives each core one ciphertext, and all cores share the same piece of the bootstrapping key. On the tested GPU, with 72 cores, time stays flat up to 72 ciphertexts. Beyond that, the work is replayed in extra rounds, called fragmentation. Giving each core several ciphertexts does not help on a GPU, because time grows in proportion.",
+      "sections": [4],
+      "picture": {
+        "type": "formula",
+        "tex": "\\text{Total time} = \\big(\\#\\,\\text{BR fragmentations} + 1\\big)\\times \\text{BR time per core}",
+        "section": 4,
+        "caption": "GPU time grows with each extra round (fragmentation) of blind rotation (BR)."
+      }
+    },
+    {
+      "label": "The idea",
+      "heading": "Batch across cores and also inside each core",
+      "text": "Strix uses many cores that share one key. Each core also streams several ciphertexts through the same blind-rotation step, so one key fetch serves them all. The two batch sizes multiply, which removes most extra rounds. The authors favor throughput over the speed of a single bootstrap, and choose 8 cores with 4 parallel coefficient lanes.",
+      "sections": [5, 11],
+      "picture": {
+        "type": "formula",
+        "tex": "\\text{batch size} = \\text{device-level batch}\\times \\text{core-level batch}",
+        "section": 5,
+        "caption": "The number of ciphertexts handled together is the number of cores times the ciphertexts each core holds."
+      }
+    },
+    {
+      "label": "The chip",
+      "heading": "Data streams through each core without stalls",
+      "text": "Each core has a six-stage pipeline for bootstrapping and a separate one for keyswitching, so keyswitching runs while the next batch bootstraps. Keys sit in a shared on-chip memory and are sent to all cores. The next piece of key is fetched from external memory while the current one is being used.",
+      "sections": [6],
+      "picture": {
+        "type": "figure",
+        "file": "fig8.png",
+        "caption": "Three ciphertexts (colors) pass through the units back to back, while the key is fetched once per blind-rotation step."
+      }
+    },
+    {
+      "label": "Cheaper transforms",
+      "heading": "Folding shrinks the costly FFT unit",
+      "text": "Strix multiplies polynomials with a Fourier transform (FFT), whose unit is the largest part of a core. It uses a folding trick: one half of a polynomial is placed in the imaginary part of the other, so the transform is half as long. Folding also gives 1.68× lower latency than without it. A second unit, which splits numbers into digits, needs no multipliers.",
+      "sections": [7],
+      "picture": {
+        "type": "scale",
+        "caption": "Throughput with folding, compared with the same design without it.",
+        "section": 7,
+        "series": ["with folding", "without folding"],
+        "rows": [
+          { "label": "Throughput", "shown": "1.99×" }
+        ]
+      }
+    },
+    {
+      "label": "The results",
+      "heading": "Faster than CPU and GPU on encrypted neural nets",
+      "text": "On parameter set I, Strix does 74,696 bootstraps per second at 0.16 ms latency. On Zama Deep-NN image models it runs 33 to 38× faster than a CPU and 8 to 17× faster than a GPU. The gain grows with heavier workloads. More cores raise throughput more cheaply than more lanes, which need more memory bandwidth.",
+      "sections": [1, 8, 9],
+      "picture": {
+        "type": "figure",
+        "file": "fig7.png",
+        "caption": "Run time of the neural networks on CPU, GPU and Strix. The time axis is logarithmic."
+      }
+    },
+    {
+      "label": "Price and limits",
+      "heading": "Small memory, but built only for TFHE",
+      "text": "Strix needs far less on-chip memory than accelerators for CKKS, another encryption scheme that packs many values together. It uses one 300 GB/s memory stack. Those packed designs are still expected to do better on large machine-learning tasks. The latency gain over Matcha is modest; the main gain is throughput.",
+      "sections": [10],
+      "picture": {
+        "type": "bars",
+        "caption": "On-chip memory in MB, Strix against CKKS accelerators.",
+        "section": 10,
+        "series": ["On-chip memory"],
+        "rows": [
+          { "label": "Strix", "shown": ["26 MB"] },
+          { "label": "FAB", "shown": ["45 MB"] },
+          { "label": "CraterLake", "shown": ["256 MB"] },
+          { "label": "ARK", "shown": ["512 MB"] }
+        ]
+      }
+    }
+  ]
+}

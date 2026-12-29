@@ -1,0 +1,72 @@
+{
+  "result": "zQR puts zero-knowledge proofs in QR codes that verify offline, in about 0.3 to 0.5 s on macOS and iOS, but making a proof can take 103.6 s on a Mac.",
+  "figures": [
+    { "value": "0.3 to 0.5 s", "label": "to verify a proof offline on macOS and iOS, roughly the same for any circuit size", "quote": "between about $0.3$ and $0.5$ s" },
+    { "value": "103.6 s", "label": "to make a proof on macOS for a circuit of 232,309 constraints", "quote": "takes about $103.6$ s" },
+    { "value": "4.2 to 4.7 s", "label": "to verify on the weakest phone, a Samsung A2 with 2 GB of RAM", "quote": "about $4.2$ to $4.7$ s" },
+    { "value": "3.45 USD", "label": "paid once to put a verifier with two public inputs on Ethereum, at the paper's prices", "quote": "about $0.00171$ ETH ($\\approx 3.45$ USD)" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Proving key size in MB, for six of the eight circuits",
+    "section": 7,
+    "series": ["Proving key"],
+    "rows": [
+      { "label": "Circuit C2", "note": "3,309 constraints", "shown": ["1.3 MB"] },
+      { "label": "Circuit C3", "note": "48,887 constraints", "shown": ["19.7 MB"] },
+      { "label": "Circuit C5", "note": "97,773 constraints", "shown": ["39.5 MB"] },
+      { "label": "Circuit C6", "note": "145,199 constraints", "shown": ["62.9 MB"] },
+      { "label": "Circuit C7", "note": "232,309 constraints", "shown": ["90.6 MB"] },
+      { "label": "Circuit C8", "note": "330,077 constraints", "shown": ["138.5 MB"] }
+    ]
+  },
+  "care": [
+    { "text": "Whoever sets up a circuit is trusted to destroy a setup secret. If it leaks, proofs can be forged.", "quote": "the issuer is assumed honest and must irreversibly destroy the common reference string" },
+    { "text": "A photographed or cloned QR code can be used to pose as the prover. The suggested fix is an on-chain record of used proofs.", "quote": "a valid proof (or a cloned/photographed QR code) lets an adversary impersonate a prover" },
+    { "text": "The design does not cover dishonest issuers or verifiers, or side-channel attacks.", "quote": "Stronger settings (malicious issuers/verifiers, side-channel attacks) are out of scope." }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Private proofs are strong but hard to use",
+      "text": "A zero-knowledge proof shows that a statement is true without revealing the data behind it, such as being over 18. Few people use them because they are technically complex. QR codes are familiar and work offline. This paper joins the two in a proof-of-concept called zQR, and finds very few earlier works that do.",
+      "sections": [1, 2],
+      "picture": null
+    },
+    {
+      "label": "The idea",
+      "heading": "The proof travels as a QR code on a screen",
+      "text": "The prover's phone makes a proof from private data and shows it as a QR code. The verifier scans it and checks it offline with a small verification key. In a lighter variant, the issuer, who sets up the system, also makes the code. Then only holders of the right key can check it, so that key must stay secret.",
+      "sections": [4, 11],
+      "picture": { "type": "figure", "file": "figure_001.png", "caption": "The prover's phone shows the proof as a QR code. The verifier's phone scans it and accepts or rejects." }
+    },
+    {
+      "label": "How it is built",
+      "heading": "A prompt can write the circuit, a chain can check it",
+      "text": "A proof needs a circuit: the statement written as arithmetic. The issuer writes it by hand or asks a large language model to. The model may get the meaning wrong, so a person should check it before setup. Besides the offline check, a smart contract, a program on a blockchain, can verify the same proof.",
+      "sections": [3, 5],
+      "picture": { "type": "figure", "file": "figure_003.png", "caption": "From a short program to an arithmetic circuit, then to a proof, then to a QR code." }
+    },
+    {
+      "label": "Speed",
+      "heading": "Making the proof is the slow step",
+      "text": "Eight circuits ran on a MacBook Air, an iPhone 15 and a Samsung A2. Proving time grows with circuit size, and limited memory stops the larger circuits. The Samsung, called aOS here, fails from C3, the iPhone from C6 and the Mac at C8. Proof size stays fixed, so the times to encode and decode the QR code stay constant. Together they take under one second.",
+      "sections": [7, 8],
+      "picture": { "type": "figure", "file": "figure_004.png", "caption": "Proof generation time for each circuit and device. A line ends where the device can no longer make the proof." }
+    },
+    {
+      "label": "The price",
+      "heading": "The issuer pays once, a direct check is free",
+      "text": "Gas is the chain's fee. The gas to put the verifying contract on the chain grows linearly, by roughly 30,000 units per public input, a value everyone may see. A prover who calls the contract directly pays no gas, because the call only reads. If another action that changes the chain calls it, gas is due. A changed circuit needs a new contract.",
+      "sections": [9],
+      "picture": { "type": "figure", "file": "figure_008.png", "caption": "Cost in USD to deploy the contract, by number of public inputs." }
+    },
+    {
+      "label": "Limits",
+      "heading": "Trust, replay and scale are still open",
+      "text": "Proofs can be replayed, inputs can be watched on screen, and a bad prompt can yield a circuit that enforces the wrong rule. The author suggests uses such as entry control, payments and voting. Open work includes removing the trusted setup, handling dishonest parties, supporting other blockchains and scaling up.",
+      "sections": [6, 10],
+      "picture": null
+    }
+  ]
+}

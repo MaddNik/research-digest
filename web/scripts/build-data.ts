@@ -6,6 +6,7 @@ import type { SiteIndex } from '../src/lib/types';
 import { readConferences } from './data/conferences';
 import { buildRuns, buildTags, readPostSources, readStringMap, readTagAliases } from './data/posts';
 import { readTfhe, readTools } from './data/resources';
+import { readStory } from './data/story';
 import { parseSummary, readSummaries, summaryHtml, type MathStats } from './data/summaries';
 
 export const readTagNames = (root: string) => readStringMap(root, 'tag_names.yml');
@@ -55,6 +56,7 @@ export function buildData(root: string, out: string): BuildResult {
   mkdirSync(sumDir, { recursive: true });
   for (const s of index.sums) {
     const doc = parseSummary(summaryHtml(root, s.slug), s.slug, { root, stats: maths });
+    doc.story = readStory(root, doc, s.url);
     writeFileSync(join(sumDir, `${s.slug}.json`), JSON.stringify(doc));
   }
   return { index, renamed: sources.filter((s) => s.renamedFrom).map((s) => s.post.slug), maths };

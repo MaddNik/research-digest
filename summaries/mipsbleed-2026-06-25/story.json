@@ -1,0 +1,57 @@
+{
+  "result": "Unprivileged code on a MIPS32 1004K can read SECCURE's P-256 private key from one timing trace, if it shares a physical core with the victim.",
+  "figures": [
+    { "value": "256 bits", "label": "length of the P-256 private key that the attack recovers from SECCURE", "quote": "256-bit P-256 private scalar" },
+    { "value": "8.5 billion", "label": "estimated MIPS chips shipped as of 2024; only one core design was tested", "quote": "an estimated 8.5 billion shipped chips as of 2024" }
+  ],
+  "chart": null,
+  "care": [
+    { "text": "The demo used a patterned key. The authors say random keys work too, but also that the success rate on them was not measured.", "quote": "success rate on random keys is not quantified" },
+    { "text": "All experiments ran on the MIPS32 1004K. Whether other MIPS cores leak the same way has not been checked.", "quote": "All experiments are on the MIPS32 1004K; generalization to other MIPS cores is unvalidated" },
+    { "text": "The full attack was tried against SECCURE only. Other software may be built differently or have protections.", "quote": "Only SECCURE is evaluated as an end-to-end target" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Two threads share hardware, and timing gives it away",
+      "text": "MIPS chips run routers and industrial controllers. On the MIPS32 1004K, two logical cores on one physical core share caches and arithmetic units. When a victim program uses them, an attacker on the other logical core sees delays. Ordinary programs can time these with the cycle counter, without special rights.",
+      "sections": [1, 2, 3],
+      "picture": null
+    },
+    {
+      "label": "The probes",
+      "heading": "Small loops time each shared resource",
+      "text": "The attacker runs loops that keep using one shared resource: the data cache, the instruction cache or the arithmetic units. A slowdown shows that the victim used it too. A score called NICV then tells how much of the timing variation is explained by a secret, such as a key bit.",
+      "sections": [4, 10],
+      "picture": null
+    },
+    {
+      "label": "What leaks",
+      "heading": "All three channels leak, the multiplier most",
+      "text": "The data cache probe shows which cache set the victim touches. The instruction cache probe shows which code path the victim runs. Probes of the arithmetic units show delays when the victim does arithmetic. The unit for multiplying and dividing gives the strongest signal. The leakage is reported as high on all of them.",
+      "sections": [5],
+      "picture": null
+    },
+    {
+      "label": "Key recovery",
+      "heading": "One trace shows the key bit by bit",
+      "text": "The SECCURE toolkit processes a secret key one bit at a time. It does an extra step only when the bit is 1. That step runs other code, so the instruction cache probe sees higher delay. The attacker reads high as 1 and low as 0. The trace shown matches the demo key's pattern.",
+      "sections": [6],
+      "picture": null
+    },
+    {
+      "label": "Defenses",
+      "heading": "Do the same work for every key bit",
+      "text": "The standard fix is a method called the Montgomery ladder, which runs the same operations whether a bit is 0 or 1. Other options are turning off the thread sharing, which costs speed, giving each thread its own part of the cache, or letting only the kernel read the cycle counter. Added random delays would have to hide the signal in a single trace, which is hard without an unacceptable slowdown.",
+      "sections": [7],
+      "picture": null
+    },
+    {
+      "label": "Limits",
+      "heading": "Shown on one core and needs a shared core",
+      "text": "The attacker must run on the same physical core as the victim. Attacks over a network were not studied, and the proposed hardware defenses were not tested. The authors warn that deployed chips include long-lived devices that are unlikely to get patches. They advise constant-time code, or disabling thread sharing for sensitive work.",
+      "sections": [8, 9],
+      "picture": null
+    }
+  ]
+}

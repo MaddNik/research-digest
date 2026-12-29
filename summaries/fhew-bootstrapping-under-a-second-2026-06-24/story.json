@@ -1,0 +1,88 @@
+{
+  "result": "FHEW computes a NAND on encrypted bits and refreshes the result in 0.69 seconds on one processor core, using 2.2 GB of memory.",
+  "figures": [
+    { "value": "0.69 seconds", "label": "for one encrypted NAND plus refresh on a single 3 GHz core", "quote": "0.69 seconds" },
+    { "value": "500×", "label": "faster per bootstrap than HElib, roughly, on a simpler task", "quote": "500× faster per bootstrap than HElib" },
+    { "value": "2.2 GB", "label": "of memory used by the prototype", "quote": "2.2 GB of memory" }
+  ],
+  "chart": null,
+  "care": [
+    { "text": "The test task is simpler than the one HElib solves, and settings differ, so an exact comparison is hard.", "quote": "a precise head-to-head comparison is hard" },
+    { "text": "Security needs an extra assumption: that it is safe to publish an encrypted form of the secret key, as in all such schemes since Gentry.", "quote": "requires a circular-security assumption" },
+    { "text": "The security estimate is preliminary and would gain from deeper study of attacks.", "quote": "The preliminary security estimate would benefit from more refined cryptanalysis" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Cleaning up noise is the slow part",
+      "text": "Fully homomorphic encryption computes on encrypted data. Each operation adds noise, and too much noise breaks decryption. Bootstrapping resets the noise, but it dominates the cost. The leading implementation then, HElib, needed about six minutes each time. This paper studies one small case: a NAND of two encrypted bits, then a refresh.",
+      "sections": [1],
+      "picture": null
+    },
+    {
+      "label": "The new gate",
+      "heading": "A NAND that only needs a few additions",
+      "text": "The gate works on plain lattice (LWE) encryptions and counts modulo 4 instead of 2. It adds the two ciphertexts and a constant, without any key. It adds far less noise than earlier homomorphic AND gates, so the refresh step has an easier job. Almost all the cost is then in the refresh.",
+      "sections": [3, 4],
+      "picture": {
+        "type": "formula",
+        "tex": "\\mathrm{HomNAND}\\big((a_0,b_0),(a_1,b_1)\\big) = \\Big(-a_0 - a_1,\\ \\tfrac{5q}{8} - b_0 - b_1\\Big).",
+        "caption": "The whole gate: negate and add the first parts, and subtract the second parts from a fixed constant.",
+        "section": 4
+      }
+    },
+    {
+      "label": "The refresh",
+      "heading": "Decrypt the bit while it stays encrypted",
+      "text": "The refresh runs decryption on an encrypted copy of the secret key. An encrypted running total, the accumulator, starts from the ciphertext. Pieces of the encrypted key are added one by one. At the end, the top bit of the total is read out, which gives a fresh, low-noise encryption of the answer.",
+      "sections": [5, 12],
+      "picture": {
+        "type": "figure",
+        "file": "fig1.png",
+        "caption": "One gate cycle: NAND, accumulator operations, then a switch of key and of modulus back to the starting form."
+      }
+    },
+    {
+      "label": "The key trick",
+      "heading": "Each number fits in one ciphertext",
+      "text": "The accumulator stores a number as the exponent of a root of unity, so multiplying roots adds numbers. Earlier work used a whole vector of bit ciphertexts for each number. One ciphertext saves time and memory. A final step turns the accumulator back into an ordinary small ciphertext.",
+      "sections": [6, 7],
+      "picture": null
+    },
+    {
+      "label": "Noise and security",
+      "heading": "The noise stays low enough for the next gate",
+      "text": "The analysis shows that noise grows slowly over the additions and ends within what the next NAND accepts. This rests on the hardness of a lattice problem, Ring-LWE. Security levels are estimated against the best known lattice attacks, allowing for the weaker secret made only of bits.",
+      "sections": [2, 8, 9],
+      "picture": {
+        "type": "formula",
+        "tex": "E(\\ell) = \\sqrt{\\frac{q^2}{Q^2}\\big(\\varsigma^2 B_g^2\\, \\ell\\, q\\, N d_g + \\sigma^2 N d_{ks}\\big)} + \\lVert s \\rVert^2 \\cdot \\omega\\big(\\sqrt{\\log n}\\big).",
+        "caption": "Bound on the noise left after a refresh with ℓ additions: noise from the additions and the key change, scaled down, plus a part that depends on the secret key.",
+        "section": 8
+      }
+    },
+    {
+      "label": "The result",
+      "heading": "Under a second, with large keys",
+      "text": "The prototype is about 600 lines of C++. One NAND plus refresh takes 0.69 seconds and 2.2 GB of memory. That is about twice the predicted memory, because one key is stored in a transformed, high-precision form. The chance that a gate fails is at most 2⁻³¹.",
+      "sections": [10],
+      "picture": {
+        "type": "bars",
+        "caption": "Predicted sizes of the two keys the refresh needs.",
+        "section": 10,
+        "series": ["Size"],
+        "rows": [
+          { "label": "Bootstrapping key", "shown": ["1032 MB"] },
+          { "label": "Key-switching key", "shown": ["314 MB"] }
+        ]
+      }
+    },
+    {
+      "label": "Limits and extensions",
+      "heading": "Other gates are possible, but comparison is hard",
+      "text": "The same method can build majority, threshold and XOR gates, and an adder with carry in one refresh. The cost of general gates grows exponentially with the number of inputs. The speed is for one bit per bootstrap, without processing many values at once. Combining it with richer computation between bootstraps is left open.",
+      "sections": [11],
+      "picture": null
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "result": "HEAX, an FPGA design for CKKS encrypted computing, runs its main operations 163.5× to 268.3× faster than a CPU on Stratix 10, using 75% of the chip's logic in one build.",
+  "figures": [
+    { "value": "163.5 to 268.3×", "label": "speedup over SEAL on a CPU for complete high-level operations, on Stratix 10", "quote": "$163.5\\times$ to $268.3\\times$ improvement" },
+    { "value": "36 to 81×", "label": "faster than data-center GPUs on the number-theoretic transform (NTT), on Stratix 10", "quote": "$36\\times$ to $81\\times$ faster than data-center GPUs" },
+    { "value": "91.7×", "label": "key-switching speedup over the CPU on the smaller Arria 10 board, Set-A", "quote": "Arria10  A     488   44759     91.7" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Key-switching speedup over SEAL on a CPU",
+    "section": 13,
+    "series": ["HEAX"],
+    "rows": [
+      { "label": "Arria 10, Set-A", "shown": ["91.7×"] },
+      { "label": "Stratix 10, Set-A", "shown": ["200.5×"] },
+      { "label": "Stratix 10, Set-B", "shown": ["232.3×"] },
+      { "label": "Stratix 10, Set-C", "shown": ["163.5×"] }
+    ]
+  },
+  "care": [
+    { "text": "The CPU baseline, the SEAL library, runs on a single thread.", "quote": "The comparison baseline (SEAL) is single-threaded" },
+    { "text": "The GPU comparison covers only the NTT, not complete high-level operations.", "quote": "the GPU comparison is restricted to the NTT primitive rather than full high-level operations" },
+    { "text": "The paper claims more than two orders of magnitude speedup, but on Arria 10 it reaches close to two.", "quote": "On Arria 10 HEAX reaches close to two orders of magnitude speedup" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Computing on encrypted data is very slow",
+      "text": "Fully homomorphic encryption lets a server compute on data it cannot read, but the overhead is enormous. HEAX is hardware for the server side of CKKS, a scheme for approximate arithmetic. It aims to work across many parameter sizes and to keep data on the chip, where earlier FPGA designs fell short.",
+      "sections": [1, 2],
+      "picture": { "type": "figure", "file": "fig_dataflow.png", "caption": "The client encrypts and decrypts. The server computes on the encrypted data." }
+    },
+    {
+      "label": "The arithmetic",
+      "heading": "Big numbers are split into small parallel parts",
+      "text": "CKKS works on polynomials with very large coefficients. A residue number system splits each large modulus into small primes that are processed independently. A fast modular multiplication needs at most one correcting subtraction. Using 54-bit words instead of 64-bit cuts the number of multiplier blocks (DSPs) by 1.4× to 2.25×.",
+      "sections": [3, 4, 5],
+      "picture": { "type": "formula", "tex": "R_q \\;\\xrightarrow{\\;\\sim\\;}\\; \\prod_{i=0}^{L} R_{p_i}, \\qquad a \\;\\longmapsto\\; \\big( a_i = [a]_{p_i} \\big)_{0 \\le i \\le L}", "caption": "Arithmetic on one large modulus becomes independent arithmetic on the remainders for each small prime.", "section": 3 }
+    },
+    {
+      "label": "The transform",
+      "heading": "An adjustable engine for the main bottleneck",
+      "text": "The NTT converts polynomials into a form that is cheap to multiply, and it is the usual bottleneck. HEAX sets its speed by choosing the number of cores. Reading twice as many coefficients per memory access keeps the cores busy, and simpler data-routing switches (multiplexers) save enough chip resources to scale the design.",
+      "sections": [6, 7],
+      "picture": { "type": "figure", "file": "fig2.png", "caption": "The NTT module: memories, routing switches and a row of parallel cores." }
+    },
+    {
+      "label": "Key switching",
+      "heading": "The costliest high-level operation becomes one long pipeline",
+      "text": "Key switching changes which secret key can decrypt a ciphertext. Rotation and relinearization, which shrinks a product back to normal size, both rely on it. HEAX chains transforms and multiplications so that many key switches run at once in different stages. The speed of each stage is matched to the others.",
+      "sections": [8, 9, 15],
+      "picture": { "type": "figure", "file": "fig4.png", "caption": "The key-switching module, from the input polynomial to the two output polynomials." }
+    },
+    {
+      "label": "The build",
+      "heading": "Two FPGA boards, three parameter sets",
+      "text": "A host CPU sends work to the FPGA board over PCIe. HEAX runs on Arria 10 at 275 MHz and on Stratix 10 at 300 MHz, with 128-bit classical security. The largest parameter set does not fit in on-chip memory, so its key-switching keys are streamed from off-chip memory (DRAM).",
+      "sections": [10, 11, 12],
+      "picture": { "type": "figure", "file": "fig_system.png", "caption": "The FPGA board with its memory, connected to the host CPU." }
+    },
+    {
+      "label": "The result",
+      "heading": "Large speedups over CPU and GPU",
+      "text": "On Stratix 10, complete high-level operations run 163.5× to 268.3× faster than single-threaded SEAL. Arria 10 reaches close to two orders of magnitude. On the NTT alone, Stratix 10 is 36× to 81× faster than data-center GPUs, and the authors report significantly lower power consumption.",
+      "sections": [13],
+      "picture": { "type": "bars", "caption": "NTT operations per second, HEAX on Stratix 10 against two GPUs, by polynomial size. The largest size, 2¹⁴, is not drawn.", "section": 13, "series": ["HEAX", "Tesla K80", "Tesla P100"], "rows": [{ "label": "2¹²", "shown": ["1953130", "25641", "27777"] }, { "label": "2¹³", "shown": ["901440", "20833", "25000"] }] }
+    },
+    {
+      "label": "The limits",
+      "heading": "Only the server's work is accelerated",
+      "text": "Encoding and encryption stay on the client. For the largest parameter set, speed depends on DRAM bandwidth being sufficient. Parameters above n = 2¹⁵ are outside the intended range. The authors call HEAX the first hardware accelerator for CKKS, and note that comparing it with designs for other schemes is not strictly fair.",
+      "sections": [14],
+      "picture": null
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "result": "WHET redesigns encryption math and chip together: in simulation, one bootstrapping takes 0.915 ms, at the cost of fewer usable levels.",
+  "figures": [
+    { "value": "0.915 ms", "label": "for one bootstrapping, the step that lets encrypted computation continue", "quote": "0.915 ms, a $1.51\\times$ speedup over the previous best" },
+    { "value": "1.38 to 8.74×", "label": "better performance per area than earlier chips built for this task", "quote": "1.38-8.74× higher performance per area" },
+    { "value": "2.29×", "label": "better mean energy-delay product than SHARP8+, the authors' enhanced baseline", "quote": "2.29× mean energy-delay-product (EDP) improvement" },
+    { "value": "190.2 mm²", "label": "total chip area, slightly below the 193.1 mm² of SHARP8+", "quote": "total die area is 190.2" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Bootstrapping time in ms, lower is better (UFC left out)",
+    "section": 11,
+    "series": ["Time"],
+    "rows": [
+      { "label": "WHET", "shown": ["0.915"] },
+      { "label": "FAST", "shown": ["1.380"] },
+      { "label": "Trinity", "shown": ["1.920"] },
+      { "label": "HAWK", "shown": ["2.150"] },
+      { "label": "SHARP8+", "note": "enhanced baseline", "shown": ["2.500"] },
+      { "label": "SHARP", "shown": ["3.120"] },
+      { "label": "ARK", "shown": ["3.560"] },
+      { "label": "CraterLake", "shown": ["6.330"] }
+    ]
+  },
+  "care": [
+    { "text": "WHET's timings come from the authors' own cycle-level simulator, not from a built chip.", "quote": "cycle-granularity simulator/scheduler" },
+    { "text": "Fewer levels remain after bootstrapping: the optimized parameter set leaves 9 to 10, down from 12 to 13.", "quote": "from 12-13 to 9-10 in the optimized parameter set" },
+    { "text": "The overview gives a 2.01× mean speedup over SHARP8+, but the results section reports a 1.84× geometric mean for delay.", "quote": "WHET achieves a 2.01× mean speedup" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "One transform needs too much data at once",
+      "text": "In fully homomorphic encryption, a server computes on data it cannot read. A step called bootstrapping must run repeatedly so computation can continue. Its costliest part is a transform called CtS. CtS handles the largest data, so chips spend much area on memory and compute units still wait.",
+      "sections": [1, 2, 3],
+      "picture": {
+        "type": "share",
+        "caption": "Share of bootstrapping time on SHARP8+.",
+        "section": 3,
+        "rows": [{ "label": "is spent in CtS", "shown": "60.3%" }]
+      }
+    },
+    {
+      "label": "The idea",
+      "heading": "Many small steps keep less data in memory",
+      "text": "The usual shortcut, called baby-step giant-step, saves work but holds several encrypted copies at once. WHET drops it and splits CtS into up to 7 small levels. This takes more work and more levels. In return, the freed memory can load the next level's data before it is needed.",
+      "sections": [4, 5, 13],
+      "picture": {
+        "type": "formula",
+        "tex": "\\mathrm{WS}_{\\mathrm{BSGS}} = (\\#\\mathrm{baby}+1)\\cdot\\mathrm{Size}_{\\mathrm{ciphertext}} + \\mathrm{Size}_{\\mathrm{evk}} + \\mathrm{WS}_{\\mathrm{KS}}",
+        "caption": "Data held at once grows with the number of extra encrypted copies (baby). It also includes the key and the key-switching data. Dropping the shortcut is like setting baby to 1.",
+        "section": 4
+      }
+    },
+    {
+      "label": "Compression",
+      "heading": "Repeating constants need not be stored in full",
+      "text": "CtS and the reverse transform, StC, multiply by unencrypted constants. Many of these repeat a short pattern, and the repetition survives encoding. So the chip loads one copy and fills in the rest. This compresses them by up to 8192×, and total off-chip traffic for these constants falls to 23.5 MiB.",
+      "sections": [6],
+      "picture": null
+    },
+    {
+      "label": "A smaller first level",
+      "heading": "The first level runs with much smaller numbers",
+      "text": "The constants in the first CtS level cannot be compressed. WHET runs that level with a small intermediate modulus, the number at which values wrap around. This shrinks those constants and wins back one level. A special secret key also lets this level skip key-switching, the most expensive kind of operation, if its constants are few enough.",
+      "sections": [7],
+      "picture": {
+        "type": "formula",
+        "tex": "Q_{\\mathrm{intmd}} \\;\\ge\\; \\#\\mathrm{ptxt}\\cdot B_{\\mathrm{ptxt}}\\cdot Q_{\\mathrm{bot}}\\cdot N.",
+        "caption": "The small modulus must be large enough that nothing overflows. The bound grows with the number of constants, their size, the starting modulus and the polynomial length.",
+        "section": 7
+      }
+    },
+    {
+      "label": "The chip",
+      "heading": "A new buffer and fused instructions cut waiting",
+      "text": "A 32 MiB buffer holds the sums that key-switching updates constantly. The main on-chip scratchpad memory shrinks from 180 MiB to 128 MiB, which the smaller data now allows. Two fused instructions do several operations while sharing inputs. In the NTT units, which do the number-theoretic transforms, they remove 23% of the stalls from waiting for earlier results, for only 0.4 mm² of area.",
+      "sections": [8, 9],
+      "picture": {
+        "type": "bars",
+        "caption": "Total on-chip memory in MiB.",
+        "section": 9,
+        "series": ["Memory"],
+        "rows": [
+          { "label": "WHET", "shown": ["184"] },
+          { "label": "HAWK", "shown": ["212"] },
+          { "label": "UFC", "shown": ["274"] },
+          { "label": "FAST", "shown": ["281"] }
+        ]
+      }
+    },
+    {
+      "label": "The result",
+      "heading": "Fastest in three of four tests, but not in training",
+      "text": "The authors simulated bootstrapping, model training, sorting and image recognition. Over earlier custom chips, sorting is 2.14 to 4.35× faster and the ResNet-20 image network 1.56 to 3.23× faster. Gains are smaller on training, which spends less of its time in bootstrapping. There WHET takes 1.40 ms per iteration, behind FAST at 1.33 ms and Trinity at 1.37 ms.",
+      "sections": [10, 11],
+      "picture": {
+        "type": "scale",
+        "caption": "Delay and energy of the SHARP8+ baseline as a multiple of WHET's, on average.",
+        "section": 11,
+        "series": ["SHARP8+", "WHET"],
+        "rows": [
+          { "label": "the delay", "shown": "1.84×" },
+          { "label": "the energy", "shown": "1.25×" }
+        ]
+      }
+    },
+    {
+      "label": "The limits",
+      "heading": "Very large workloads can still outgrow memory",
+      "text": "On a wider set of image networks, the gain depends on the model. VGG-16 uses huge transforms that still need the baby-step giant-step shortcut, so 128 MiB is too small and 180 MiB is needed to gain. Off-chip memory is also capped, while large-image networks can need hundreds of GiBs of constants.",
+      "sections": [12],
+      "picture": {
+        "type": "bars",
+        "caption": "Time for one encrypted image recognition in ms.",
+        "section": 12,
+        "series": ["WHET, 128 MiB", "SHARP8+"],
+        "rows": [
+          { "label": "ResNet-20", "shown": ["33.1", "50.8"] },
+          { "label": "VGG-16", "shown": ["94.9", "92.6"] },
+          { "label": "MobileNet", "shown": ["98.5", "159"] },
+          { "label": "ResNet-18", "shown": ["239", "304"] }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "result": "A cheaper core operation cuts one encrypted logic gate to 52 ms, about 12× faster than FHEW, with a bootstrapping key of about 23.4 MB instead of about 1 GB.",
+  "figures": [
+    { "value": "52 ms", "label": "to refresh one encrypted gate, measured on a single processor core", "quote": "52 ms per gate bootstrap" },
+    { "value": "about 12×", "label": "faster than FHEW, the best earlier scheme for this task", "quote": "about a 12× speedup" },
+    { "value": "about 23.4 MB", "label": "bootstrapping key, against about 1 GB in FHEW", "quote": "about 23.4 MB (versus about 1 GB in FHEW)" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Operations per bootstrap",
+    "section": 9,
+    "series": ["This paper", "FHEW"],
+    "rows": [
+      { "label": "Fourier transforms (FFT)", "shown": ["4006", "48000"] },
+      { "label": "Classical products", "shown": ["6000", "72000"] }
+    ]
+  },
+  "care": [
+    { "text": "The weaker of the keys, the key-switching key, is rated at 136 bits of security by the authors' own model.", "quote": "136 bits for the key-switching key" },
+    { "text": "Encrypted data is far larger than plain data, by a factor of about 400000, and batching is limited.", "quote": "large ciphertext expansion factor (about 400000) with limited batching" },
+    { "text": "The average-case noise bound for the external product, the core operation, relies on an independence assumption (a heuristic).", "quote": "under the independence heuristic" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Refreshing encrypted data is the slow step",
+      "text": "Fully homomorphic encryption computes on data while it stays encrypted. Each step adds noise. Bootstrapping resets that noise, but it is costly. FHEW, the best earlier scheme, needed about 0.69 seconds for one logic gate and a bootstrapping key of roughly 1 GB.",
+      "sections": [1],
+      "picture": null
+    },
+    {
+      "label": "The setting",
+      "heading": "One family covers both LWE and Ring-LWE",
+      "text": "Ciphertexts are built from real numbers that wrap around at 1, taken singly or as polynomial coefficients, and described in one common way. A ciphertext's phase, computed with the secret key, is the message plus a small noise. A larger type of ciphertext stacks many simple ones and is used to multiply.",
+      "sections": [2],
+      "picture": {
+        "type": "formula",
+        "tex": "\\varphi_s(a,b) = b - s \\cdot a = b - \\sum_{i=1}^{k} s_i \\cdot a_i.",
+        "caption": "The phase: take the body b of a ciphertext and subtract the secret key s times the mask a.",
+        "section": 2
+      }
+    },
+    {
+      "label": "The idea",
+      "heading": "Multiply one vector, not a whole matrix",
+      "text": "Earlier work multiplied two large ciphertexts, a matrix by a matrix. The external product multiplies a large one by a small one, a vector by a matrix. It first splits the small one into small digits. The split is only approximate, which saves time and memory and adds a little noise.",
+      "sections": [3, 4],
+      "picture": {
+        "type": "formula",
+        "tex": "\\lVert \\mathrm{Err}(A \\boxdot b) \\rVert_\\infty \\;\\le\\; (k+1)\\,\\ell\\,N\\,\\beta\\,\\lVert \\mathrm{Err}(A) \\rVert_\\infty \\;+\\; \\lVert \\mu_A \\rVert_1\\,(1 + kN)\\,\\epsilon \\;+\\; \\lVert \\mu_A \\rVert_1\\,\\lVert \\mathrm{Err}(b) \\rVert_\\infty.",
+        "caption": "Output noise is at most the sum of noise from the large input, from the approximate split and from the small input.",
+        "section": 4
+      }
+    },
+    {
+      "label": "How it works",
+      "heading": "Rotate a test polynomial by the hidden value",
+      "text": "A test polynomial lists the right output for each possible phase. The scheme rotates it step by step by the hidden phase, using one external product per step. It then reads out the constant term and switches back to the original key. Building each step on the fly keeps the key small.",
+      "sections": [5, 6, 11],
+      "picture": null
+    },
+    {
+      "label": "Gates and automata",
+      "heading": "Some computations need no bootstrapping at all",
+      "text": "Each basic binary gate costs one bootstrap, and NOT costs none. A second mode skips bootstrapping: an encrypted bit chooses between two encrypted values. Chaining such choices runs a small state machine, with noise that grows only linearly with input length. One example computes a chosen bit of an integer product.",
+      "sections": [7, 8],
+      "picture": {
+        "type": "formula",
+        "tex": "\\lVert \\mathrm{Err}(\\mathrm{CMux}(C, d_1, d_0)) \\rVert_\\infty \\;\\le\\; \\max\\!\\big(\\lVert \\mathrm{Err}(d_0) \\rVert_\\infty,\\, \\lVert \\mathrm{Err}(d_1) \\rVert_\\infty\\big) + \\eta(C), \\quad \\eta(C) = (k+1)\\ell N \\beta \\lVert \\mathrm{Err}(C) \\rVert_\\infty + (kN+1)\\epsilon.",
+        "caption": "A choice keeps only the larger noise of its two branches and adds a term from the choosing bit.",
+        "section": 7
+      }
+    },
+    {
+      "label": "The result",
+      "heading": "A gate bootstrap takes 52 ms",
+      "text": "On a single processor core, one gate bootstrap takes 52 ms. This matches the predicted speedup of about 12 times over FHEW. Fourier transforms and complex multiplications take most of the time, and key switching hardly matters. The chance that output noise stays within its limit is very close to certain.",
+      "sections": [9],
+      "picture": {
+        "type": "share",
+        "caption": "Share of bootstrapping time. The share shown is a lower limit.",
+        "section": 9,
+        "rows": [{ "label": "FFTs and complex multiplications, over", "shown": "90%" }]
+      }
+    },
+    {
+      "label": "Security and limits",
+      "heading": "The key-switching key sets the security level",
+      "text": "The authors give a model that estimates security from the key length and the noise level. It rates the bootstrapping key at 194 bits and the key-switching key at 136 bits. The same model rates FHEW's parameters at 136 bits. The main drawback left is that ciphertexts are very large.",
+      "sections": [10],
+      "picture": {
+        "type": "figure",
+        "file": "fig1.png",
+        "caption": "Estimated security rises with key length and with noise. Higher on the vertical axis means less noise. Dots mark this paper's two keys and, as [11], FHEW's bootstrapping key."
+      }
+    }
+  ]
+}

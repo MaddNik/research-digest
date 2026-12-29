@@ -1,0 +1,92 @@
+{
+  "result": "Networks up to 100 layers read encrypted digits without re-training, near unencrypted accuracy at 20 layers, at seconds to minutes per image.",
+  "figures": [
+    { "value": "97.1%", "label": "accuracy of the 20-layer network at 128-bit security, against 97.5% unencrypted", "quote": "at $128$-bit security (set III) the figures are $97.1\\%$" },
+    { "value": "83.0%", "label": "accuracy of the 100-layer network at 128-bit security, against 95.2% unencrypted", "quote": "NN-100 drops to $83.0\\%$ at $128$ bits" },
+    { "value": "37.65 s", "label": "per image for the 100-layer network at 128-bit security on 8 GPUs", "quote": "$37.65\\,\\mathrm{s}$ on AWS2" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Time per encrypted image, 100-layer network",
+    "section": 13,
+    "series": ["PC with a 6-core CPU", "AWS server with 8 GPUs"],
+    "rows": [
+      { "label": "Set II", "note": "80-bit security", "shown": ["108.73 s", "10.24 s"] },
+      { "label": "Set III", "note": "128-bit security", "shown": ["481.61 s", "37.65 s"] }
+    ]
+  },
+  "care": [
+    { "text": "Only the input data is protected. The model weights are not encrypted.", "quote": "protects the input data and not the model parameters" },
+    { "text": "Times are for one image at a time and are not shared over a batch. They are too slow for real-time use on ordinary CPUs.", "quote": "are not batch-amortized" },
+    { "text": "The accuracy and timing results reported are for MNIST, a set of handwritten digit images.", "quote": "Experiments target the MNIST dataset" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Encrypted computing builds up noise",
+      "text": "Fully homomorphic encryption lets a server compute on data it cannot read. Each operation adds noise, and too much noise ruins the result. A step called bootstrapping cleans the noise. Deep networks need it often. This work runs already trained networks on encrypted inputs, without changing their design or re-training them.",
+      "sections": [1, 2],
+      "picture": null
+    },
+    {
+      "label": "The building blocks",
+      "heading": "Sums and clear weights need no bootstrap",
+      "text": "The scheme, called TFHE, hides a message by adding a secret-dependent mask and a small error. The message sits in the upper bits and the noise in the lower bits. Ciphertexts can be added and multiplied by known constants. A selector gate picks one of two ciphertexts using an encrypted bit.",
+      "sections": [3, 4, 5, 6, 7],
+      "picture": {
+        "type": "formula",
+        "tex": "\\lVert \\mathfrak{e} \\rVert_\\infty < \\frac{q}{2p}.",
+        "caption": "Decryption is correct while the noise e stays below a limit set by the modulus q and the message modulus p.",
+        "section": 6
+      }
+    },
+    {
+      "label": "The key step",
+      "heading": "One bootstrap cleans noise and applies a function",
+      "text": "The programmable bootstrap stores a function as a table inside a polynomial. It rotates that polynomial by the encrypted value, without seeing the value. The right table entry lands in the first position. It is then read out and switched back to the original key. The output has low noise and holds the function's result.",
+      "sections": [8, 9, 10, 15],
+      "picture": {
+        "type": "formula",
+        "tex": "T[i] = \\mathsf{Encode}' \\circ f \\circ \\mathsf{Decode} \\circ \\mathsf{Upper}_{q,p}\\!\\left(\\frac{q}{2N}\\,i \\bmod q\\right), \\qquad 0 \\le i \\le N-1",
+        "caption": "Each table entry T[i] decodes a possible input, applies the function f and encodes the answer.",
+        "section": 10
+      }
+    },
+    {
+      "label": "The network",
+      "heading": "Each activation becomes one table lookup",
+      "text": "The model stays unencrypted on the server. Dense layers, convolutions and skip connections then need only additions and multiplications by known numbers. Each activation, such as ReLU or sigmoid, uses one programmable bootstrap. A max of two values also costs one. So cost grows roughly in line with depth.",
+      "sections": [11],
+      "picture": null
+    },
+    {
+      "label": "The results",
+      "heading": "Shallow networks lose little accuracy, deep ones more",
+      "text": "The tests use networks of 20, 50 and 100 layers on handwritten digits. The 20-layer network stays close to its unencrypted accuracy. The 100-layer network falls behind, most at 128-bit security. A larger polynomial size improves accuracy at the same security level, but takes more processing.",
+      "sections": [13],
+      "picture": {
+        "type": "bars",
+        "caption": "Time per encrypted image for the 20-layer network at 80-bit security (parameter set II).",
+        "section": 13,
+        "series": ["Run time"],
+        "rows": [
+          { "label": "PC", "shown": ["30.04 s"] },
+          { "label": "AWS, CPU", "shown": ["6.19 s"] },
+          { "label": "AWS, with GPUs", "shown": ["2.10 s"] }
+        ]
+      }
+    },
+    {
+      "label": "The price and limits",
+      "heading": "The bootstrap dominates the running time",
+      "text": "Bootstrapping is the costly operation. A smaller secret key makes it faster, but security limits how small it can be. Precision is about 8 to 12 bits, so networks must use rounded low-precision values. The authors suggest that dedicated hardware could be much faster than CPUs.",
+      "sections": [12, 14],
+      "picture": {
+        "type": "formula",
+        "tex": "O\\!\\bigl(n\\,(k+1)\\,\\ell\\,N \\log N\\bigr)",
+        "caption": "The work of one bootstrap grows with the key length n, the polynomial size N and the number of levels ℓ.",
+        "section": 12
+      }
+    }
+  ]
+}

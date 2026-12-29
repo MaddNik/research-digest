@@ -1,0 +1,76 @@
+{
+  "result": "An encryption scheme that computes on hidden data by adding and multiplying matrices, with no extra evaluation key, though it remains slow in practice.",
+  "figures": [],
+  "chart": null,
+  "care": [
+    { "text": "It is still much slower than schemes built on ring-LWE.", "quote": "LWE-FHE remains much slower than ring-LWE (RLWE) FHE" },
+    { "text": "The faster matrix multiplication behind the speed claim may gain little in practice.", "quote": "Sub-cubic matrix multiplication may not beat cubic by much in practice" },
+    { "text": "Adding bootstrapping, which lifts the depth limit, brings an evaluation key back.", "quote": "removes both the identity-based property and the space advantage" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Multiplying encrypted data was awkward",
+      "text": "Fully homomorphic encryption computes on data while it stays encrypted. In earlier schemes based on Learning With Errors (LWE), a noisy-equations problem, adding was easy. Multiplying made the ciphertext much longer. A large extra key then had to shrink it back.",
+      "sections": [1],
+      "picture": null
+    },
+    {
+      "label": "The idea",
+      "heading": "Hide the message as an eigenvalue",
+      "text": "Each ciphertext is now a square matrix. The secret key is a vector that the matrix almost only stretches, and the stretch factor is the message. Adding or multiplying matrices then adds or multiplies the messages, as long as the leftover error stays small.",
+      "sections": [3],
+      "picture": {
+        "type": "formula",
+        "tex": "C \\cdot v = \\mu \\cdot v + e,",
+        "caption": "Ciphertext matrix C times secret key v gives message μ times v, plus a small error e.",
+        "section": 3
+      }
+    },
+    {
+      "label": "Taming the noise",
+      "heading": "Rewriting entries as bits slows error growth",
+      "text": "Plain multiplication makes the error explode as operations are chained. The fix, called flattening, rewrites a ciphertext into entries that are only 0 or 1. It does not change what the ciphertext does with the key, and needs no secret. Much deeper circuits then become possible.",
+      "sections": [4, 5, 6],
+      "picture": {
+        "type": "formula",
+        "tex": "\\mathrm{Flatten}(C) \\cdot v = C \\cdot v,",
+        "caption": "The flattened matrix gives the same product with the secret key v as the original matrix C.",
+        "section": 5
+      }
+    },
+    {
+      "label": "The scheme",
+      "heading": "Encryption hides the message in LWE samples",
+      "text": "The public key is a set of LWE samples. To encrypt, mix them at random, add the message along the diagonal and flatten. For small messages, decryption reads a single row and rounds. Every operation on ciphertexts ends with flattening. Security rests directly on the hardness of LWE.",
+      "sections": [7, 8, 9, 13],
+      "picture": {
+        "type": "formula",
+        "tex": "C = \\mathrm{Flatten}\\big(\\mu \\cdot I_N + \\mathrm{BitDecomp}(R \\cdot A)\\big) \\in \\mathbb{Z}_q^{N\\times N},",
+        "caption": "The ciphertext is the message μ on the diagonal, plus a random mix R of the public key A split into bits, then flattened.",
+        "section": 7
+      }
+    },
+    {
+      "label": "Gains and limits",
+      "heading": "Less space, and faster mainly in theory",
+      "text": "Each gate costs about one matrix multiplication, so faster matrix methods apply. The authors say the practical gain over earlier LWE schemes is in space, which drops from quasi-cubic to quasi-quadratic. Unlimited depth still needs bootstrapping, a step that refreshes noisy ciphertexts, plus an extra security assumption.",
+      "sections": [2, 10],
+      "picture": null
+    },
+    {
+      "label": "Identity and attributes",
+      "heading": "No evaluation key opens new uses",
+      "text": "The party computing on the data needs only public settings. So a recipe can turn suitable LWE-based identity-based encryption, where a name serves as the public key, into a version that computes on data. With minor changes, it does the same for one attribute-based encryption scheme, where access depends on properties.",
+      "sections": [11],
+      "picture": null
+    },
+    {
+      "label": "What it led to",
+      "heading": "It became the base of FHEW and TFHE",
+      "text": "The scheme is now called GSW. Because one factor in each product holds only 0s and 1s, error grows roughly by addition along a chain, not by multiplication. FHEW and TFHE, later schemes with fast bootstrapping, build on this behaviour and on its bit-splitting tools.",
+      "sections": [12],
+      "picture": null
+    }
+  ]
+}

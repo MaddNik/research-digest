@@ -1,0 +1,94 @@
+{
+  "result": "A tutorial on how NTT and FFT cut the main cost in FHE, polynomial multiplication, from O(N²) to O(N log N).",
+  "figures": [
+    { "value": "80%", "label": "roughly the share of bootstrapping time a CPU spends in transforms", "quote": "consume on the order of $80\\%$ of bootstrapping latency" },
+    { "value": "99%", "label": "about the share of a TFHE gate's time that is bootstrapping", "quote": "bootstrapping itself is around $99\\%$ of a gate" }  ],
+  "chart": null,
+  "care": [
+    { "text": "The FFT is approximate. Its rounding error is acceptable only while it stays well below the point where decryption fails.", "quote": "the rounding error of an approximate transform is acceptable as long as it stays well below the decryption-error threshold" },
+    { "text": "TFHE's power-of-two moduli have no convenient root of unity for an NTT, so TFHE typically uses the FFT.", "quote": "for which no convenient NTT root of unity exists" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Multiplying polynomials is the costly step",
+      "text": "FHE schemes store data as polynomials. Multiplying two of them term by term costs O(N²) work, and N is typically 2¹⁰ to 2¹⁶. A transform changes each polynomial into a form where multiplication is done element by element. Transforming, multiplying and transforming back costs O(N log N).",
+      "sections": [1],
+      "picture": {
+        "type": "share",
+        "caption": "Roughly how bootstrapping time splits, from profiling on CPUs.",
+        "section": 1,
+        "rows": [
+          { "label": "of bootstrapping time is transforms", "shown": "80%" }
+        ]
+      }
+    },
+    {
+      "label": "The exact route",
+      "heading": "The NTT does it with whole numbers only",
+      "text": "The Number-Theoretic Transform (NTT) is a Fourier transform on integers modulo q, so it adds no rounding error. It splits the work into halves again and again. Its basic step, the butterfly, takes two values and returns a sum and a difference, with one of them first multiplied by a constant.",
+      "sections": [2],
+      "picture": {
+        "type": "formula",
+        "tex": "\\hat a_k \\;=\\; \\sum_{j=0}^{N-1} a_j\\, \\omega^{jk} \\pmod q, \\qquad k = 0,\\dots,N-1.",
+        "caption": "Each output is a sum of all inputs, each weighted by a power of ω, a special root of 1 modulo q.",
+        "section": 2
+      }
+    },
+    {
+      "label": "The wrap-around",
+      "heading": "A twist handles Xᴺ+1 without padding",
+      "text": "FHE needs terms that pass degree N to wrap around with a flipped sign. A plain transform wraps them without the flip. So each coefficient is first multiplied by a power of a second root, ψ, and the result is untwisted afterwards. No length doubling is needed, and libraries fold the twist into the butterflies.",
+      "sections": [3],
+      "picture": {
+        "type": "formula",
+        "tex": "c \\;=\\; \\Psi^{-1} \\odot \\operatorname{iNTT}\\!\\Big( \\operatorname{NTT}(\\Psi \\odot a) \\;\\odot\\; \\operatorname{NTT}(\\Psi \\odot b) \\Big),",
+        "caption": "Twist both inputs, transform them, multiply element by element, transform back, then untwist.",
+        "section": 3
+      }
+    },
+    {
+      "label": "The FFT route",
+      "heading": "TFHE can use an approximate FFT instead",
+      "text": "TFHE typically uses a complex-number Fast Fourier Transform (FFT) and rounds the result. Ciphertexts already carry noise, so a small rounding error is acceptable. The FFT's constants are known when the chip is designed. Hardware can therefore replace general multipliers with shifts and adds, which makes it dense and energy-efficient.",
+      "sections": [4],
+      "picture": null
+    },
+    {
+      "label": "Inside TFHE",
+      "heading": "Every bootstrap repeats the transforms n times",
+      "text": "Bootstrapping rotates an encrypted accumulator through a chain of n selection gates, called CMux, one for each bit of the secret key. To limit noise, each gate first splits coefficients into small digits. Every digit polynomial needs its own transform. Multiplying the accumulator by a power of X needs none: it only shifts coefficients and flips the sign of those that wrap.",
+      "sections": [5],
+      "picture": {
+        "type": "formula",
+        "tex": "a \\;\\approx\\; \\sum_{i=1}^{\\ell} a^{(i)}\\, \\frac{q}{B^{i}}, \\qquad \\big| a - \\textstyle\\sum_i a^{(i)} q/B^{i} \\big| \\le \\frac{q}{2 B^{\\ell}}.",
+        "caption": "A coefficient is rebuilt approximately from ℓ small base-B digits. The right side bounds the error.",
+        "section": 5
+      }
+    },
+    {
+      "label": "Modular reduction",
+      "heading": "Remainders are taken without division",
+      "text": "Each NTT butterfly must reduce a product modulo q, and hardware division is expensive. Barrett reduction estimates the quotient with a multiply and a shift, and works for any modulus. Montgomery reduction first converts numbers to another form, where division by q is replaced by a shift. It suits long chains of multiplications, as in the NTT.",
+      "sections": [6],
+      "picture": {
+        "type": "formula",
+        "tex": "m \\;=\\; \\big( (T \\bmod R)\\, q' \\big) \\bmod R, \\qquad t \\;=\\; \\frac{T + m\\,q}{R}, \\qquad \\text{then if } t \\ge q:\\; t \\mathrel{-}= q.",
+        "caption": "Montgomery reduction: the division is by R, a power of two, so it is only a shift.",
+        "section": 6
+      }
+    },
+    {
+      "label": "Cost and hardware",
+      "heading": "Hardware streams data through butterfly stages",
+      "text": "One product needs two forward transforms, an element-by-element multiply and one inverse transform. Accelerators chain pipelined stages of butterflies, with the constants stored next to them. Some designs keep numbers in Montgomery form across all stages. TFHE designs such as MATCHA use shift-and-add FFTs, with adders in place of multipliers. The closing section lists every algorithm.",
+      "sections": [7, 8],
+      "picture": {
+        "type": "formula",
+        "tex": "\\text{cost} \\;=\\; 3 \\cdot \\frac{N}{2}\\log_2 N \\cdot c_{\\text{bfly}} \\;+\\; N\\, c_{\\text{mul}} \\;=\\; O(N \\log N),",
+        "caption": "The total is the butterflies of the transforms plus N element-wise multiplications.",
+        "section": 7
+      }
+    }
+  ]
+}

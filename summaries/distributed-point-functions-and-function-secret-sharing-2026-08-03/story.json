@@ -1,0 +1,78 @@
+{
+  "result": "A survey of keys that secretly share a function between parties: for one secret point and two parties, key size grows with input length, not domain size.",
+  "figures": [
+    { "value": "2 queries", "label": "for a locally random reduction built from a two-party DPF", "quote": "a similar LRR with only 2 queries" },
+    { "value": "2 rounds", "label": "to create keys jointly, if leaking the secret point to one party is allowed", "quote": "parallel and 2 rounds suffice" }
+  ],
+  "chart": null,
+  "care": [
+    { "text": "The survey focuses on classical security. It says the group-based schemes are the exception to plausible post-quantum security.", "quote": "The survey focuses on classical security" },
+    { "text": "The article was written as of February 2026.", "quote": "written as of February 2026" },
+    { "text": "Only one algorithm is formally presented in the survey. The other listings are written out from its prose.", "quote": "The survey presents one formal algorithm in full" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Plain secret sharing cannot shrink a long vector",
+      "text": "Splitting a secret vector into two perfectly hiding shares gives no compression. The fix is to share only vectors with a short description, such as one nonzero entry. A client can then ask two servers whether their database holds a keyword, without revealing it.",
+      "sections": [1, 2],
+      "picture": null
+    },
+    {
+      "label": "The idea",
+      "heading": "Split a function into two keys that each hide it",
+      "text": "Function secret sharing gives each party a key. Added together, the two outputs equal the function's value. One key alone does not reveal which function it is. A distributed point function (DPF) does this for a function that is nonzero at one secret input. Variants cover comparisons and several points.",
+      "sections": [3, 4, 5],
+      "picture": {
+        "type": "formula",
+        "tex": "\\Pr\\left[\\mathsf{Eval}(0,k_0,x) + \\mathsf{Eval}(1,k_1,x) = f(x)\\right] = 1",
+        "caption": "For every input x, the two parties' outputs always add up to the function's value.",
+        "section": 3
+      }
+    },
+    {
+      "label": "How it works",
+      "heading": "Two trees agree everywhere except on one secret path",
+      "text": "Each key defines a tree built with a pseudorandom generator, which stretches a short seed into longer random-looking strings. A public correction word at each level makes the two parties' nodes identical once they leave the secret path. Identical values cancel. Key size grows with the input length, not the domain size.",
+      "sections": [6, 7, 20],
+      "picture": {
+        "type": "figure",
+        "file": "fig2-tree-level.png",
+        "caption": "One tree level: the correction word makes the off-path child identical for both parties and keeps the on-path child different."
+      }
+    },
+    {
+      "label": "Extensions",
+      "heading": "More parties and more points cost more",
+      "text": "The same tree can also serve comparisons. For several secret points, the fastest method depends on how many there are. With more than two parties, the best schemes based on one-way functions, when all but one party may be corrupt, have keys that grow with the square root of the domain size. Some schemes need no cryptographic assumption.",
+      "sections": [8, 9, 10, 11],
+      "picture": null
+    },
+    {
+      "label": "What is known",
+      "heading": "Richer functions need stronger assumptions",
+      "text": "Point, comparison and interval functions need only a pseudorandom generator. Noisy linear equations (the LPN assumption) support homomorphic secret sharing of low-degree polynomials, where a public function runs on a secret-shared input. Public-key assumptions reach branching programs and Boolean circuits. For two-party point functions, the smallest known key still comes from the 2016 scheme of Boyle, Gilboa and Ishai.",
+      "sections": [12],
+      "picture": null
+    },
+    {
+      "label": "Uses",
+      "heading": "Private reads, writes, statistics and computation",
+      "text": "Servers can answer queries or update entries without learning which one. They can count client data without seeing any single input, with checks against malformed keys. Parties can also create keys jointly, evaluate circuit gates on masked values, and expand short seeds into large batches of correlated randomness.",
+      "sections": [13, 14, 15, 16, 17, 18],
+      "picture": {
+        "type": "formula",
+        "tex": "g_{r_{\\mathrm{in}}, r_{\\mathrm{out}}}(\\hat w) = g(\\hat w - r_{\\mathrm{in}}) + r_{\\mathrm{out}} = g(w) + r_{\\mathrm{out}}",
+        "caption": "To compute a gate privately, the keys encode it with its input mask removed and an output mask added.",
+        "section": 16
+      }
+    },
+    {
+      "label": "Open questions",
+      "heading": "Smaller keys and cheaper setup are still open",
+      "text": "Can the two-party tree keys be made smaller? Can full-threshold multi-party schemes based on one-way functions beat the square-root barrier? Are one-way functions enough for conditions that combine many input bits? Can keys be set up jointly, using the generator only as a black box, without work that grows linearly with the domain? The survey lists these as open.",
+      "sections": [19],
+      "picture": null
+    }
+  ]
+}

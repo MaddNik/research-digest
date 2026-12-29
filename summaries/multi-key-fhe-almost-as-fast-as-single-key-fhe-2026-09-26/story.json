@@ -1,0 +1,104 @@
+{
+  "result": "A multi-key FHE scheme multiplies for 32 users in about 1.39× the single-key BFV time, at the price of 10.17 GB of public keys.",
+  "figures": [
+    { "value": "275.13×", "label": "faster multiplication than the CDKS scheme, for 32 users", "quote": "its multiplication is 275.13× faster than CDKS and" },
+    { "value": "1.39×", "label": "the multiplication time of single-key BFV, for 32 users", "quote": "takes about 1.39× the time of single-key BFV" },
+    { "value": "16.5×", "label": "smaller ciphertexts than CDKS and KKLSS, for 32 users", "quote": "for 32 users its multiplication is 275.13× faster than CDKS and 45.50× faster than KKLSS, with ciphertexts 16.5× smaller than both" },
+    { "value": "10.17 GB", "label": "for all user public keys together, at 32 users", "quote": "all user public keys together occupy 10.17 GB" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Time for one multiplication, in ms",
+    "section": 10,
+    "series": ["This work", "KKLSS", "Single-key BFV"],
+    "rows": [
+      { "label": "2 users", "shown": ["29", "89", "21"] },
+      { "label": "4 users", "shown": ["30", "174", "22"] },
+      { "label": "8 users", "shown": ["30", "336", "21"] },
+      { "label": "16 users", "shown": ["30", "665", "21"] },
+      { "label": "32 users", "shown": ["30", "1353", "21"] }
+    ]
+  },
+  "care": [
+    { "text": "Security is shown only for users who generate their keys honestly.", "quote": "The security analysis assumes honestly generated keys" },
+    { "text": "Joint decryption with the added noise that hides each user's key, and its larger parameters, was not implemented.", "quote": "did not instantiate statistically simulatable distributed decryption or its larger required parameters in the implementation" },
+    { "text": "In the measurements, KKLSS runs with its own original parameters, not those of this work.", "quote": "KKLSS retains its original PN14QP439 parameters" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "More users made every operation more expensive",
+      "text": "Multi-key encryption lets users encrypt separately, then compute on their data together. Earlier schemes glued all secret keys into one long key. Ciphertexts and the work for each operation therefore grew with the number of users. The goal here is the cost of a single key.",
+      "sections": [1],
+      "picture": null
+    },
+    {
+      "label": "The idea",
+      "heading": "Add the secret keys instead of gluing them",
+      "text": "The scheme treats the sum of the chosen users' secret keys as one virtual key. No single user knows that key. A public step turns each fresh ciphertext into an ordinary one under it. After that, computation runs as with one key. Users can encrypt before the group is chosen.",
+      "sections": [2, 3, 4],
+      "picture": {
+        "type": "formula",
+        "tex": "\\tilde t^\\top \\mathsf{CT} \\approx \\mu\\, \\tilde t^\\top G.",
+        "caption": "A prepared ciphertext CT holds the bit μ under the virtual key, just like a single-key GSW ciphertext.",
+        "section": 4
+      }
+    },
+    {
+      "label": "Shrinking ciphertexts",
+      "heading": "Adding the published key pieces cancels their masks",
+      "text": "Each user publishes masked pieces of key material. Adding everyone's pieces gives an encoding of one user's secret under the virtual key. These encodings shrink a long ciphertext to single-key size. Splitting numbers into binary digits keeps the error small. The first version, built on standard LWE, needs no evaluation key.",
+      "sections": [5, 6],
+      "picture": {
+        "type": "formula",
+        "tex": "W_{j,k} = \\sum_i w_{i,j,k} = \\langle \\tilde s, a_{j,k}\\rangle + s_{j,k} + \\varepsilon_{j,k}, \\qquad \\tilde t^\\top \\begin{pmatrix}a_{j,k}\\\\ W_{j,k}\\end{pmatrix} = s_{j,k} + \\varepsilon_{j,k}.",
+        "caption": "The users' published values add up to user j's secret hidden under the summed key, plus a small error. This is the simple form, before the digit split.",
+        "section": 5
+      }
+    },
+    {
+      "label": "The ring version",
+      "heading": "Multiplying needs a jointly built key",
+      "text": "The second version works on polynomials, as BFV does. Multiplying produces the square of the virtual key, which mixes secrets of different users. No user can compute those mixed terms alone. So each user publishes masked values that can simply be added into a shared evaluation key. Security here assumes circular Ring-LWE.",
+      "sections": [7, 12],
+      "picture": {
+        "type": "formula",
+        "tex": "B \\approx -\\sigma a, \\qquad D \\approx -ra + \\sigma g, \\qquad V \\approx -\\sigma u - rg.",
+        "caption": "The shared key B, D, V uses the secrets σ and r only to the first power, so the users' contributions add up.",
+        "section": 7
+      }
+    },
+    {
+      "label": "The result",
+      "heading": "Multiplication time stays flat as users are added",
+      "text": "The ring version was implemented in Go and run on one thread of an Apple M3. After preparation, multiplication took 29.48 to 30.19 ms from 2 to 32 users. The times for CDKS and KKLSS grew with the number of users. A ciphertext stays at 1.6 MB, the same as with one key.",
+      "sections": [10],
+      "picture": {
+        "type": "scale",
+        "caption": "Ciphertext size for 32 users. The large square is CDKS and KKLSS, the small one this work.",
+        "section": 10,
+        "series": ["CDKS and KKLSS", "This work"],
+        "rows": [{ "label": "the ciphertext size of this work", "shown": "16.5×" }]
+      }
+    },
+    {
+      "label": "The price",
+      "heading": "The cost moves to keys and preparation",
+      "text": "Public keys and the preparation work still grow with the number of users. This is paid once for a group and then reused. Adding a user means preparing again from the original inputs. A variant that gives users no fixed index needs still larger keys. Smaller keys and protection against dishonest key generation remain open.",
+      "sections": [8, 9, 11],
+      "picture": {
+        "type": "bars",
+        "caption": "Time to combine public keys, prepare the fresh inputs and sum them into two operands.",
+        "section": 10,
+        "series": ["This work"],
+        "rows": [
+          { "label": "2 users", "shown": ["53.47 ms"] },
+          { "label": "4 users", "shown": ["110.38 ms"] },
+          { "label": "8 users", "shown": ["233.32 ms"] },
+          { "label": "16 users", "shown": ["513.41 ms"] },
+          { "label": "32 users", "shown": ["1240.63 ms"] }
+        ]
+      }
+    }
+  ]
+}

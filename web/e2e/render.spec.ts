@@ -152,7 +152,7 @@ for (const w of WIDTHS) {
 test('a deep summary opened with a #section hash lands on that heading', async ({ page }) => {
   await page.goto(`${BASE}/summaries/${READER}/`);
   await settle(page);
-  const id = await page.locator('main h2[id]').nth(6).getAttribute('id');
+  const id = await page.locator('.rd-section > h3').nth(6).getAttribute('id');
   expect(id).toBeTruthy();
   await page.goto('about:blank');
   await page.goto(`${BASE}/summaries/${READER}/#${id}`);
@@ -164,6 +164,41 @@ test('a deep summary opened with a #section hash lands on that heading', async (
   expect(top).toBeGreaterThanOrEqual(0);
   console.log(`hash #${id}: heading top ${Math.round(top)} px, scrollY ${await page.evaluate(() => Math.round(scrollY))}`);
 });
+
+for (const w of WIDTHS) {
+  test(`reading a deep summary, ${w.name}: a chapter opens in place, its row stays in view and closes it`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: w.width, height: w.height });
+    await page.goto(`${BASE}/summaries/${READER}/`);
+    await settle(page);
+    await page.getByRole('button', { name: 'Bookmark' }).click();
+    await expect(page.getByRole('button', { name: 'Bookmarked' })).toBeVisible();
+    const fold = page.locator('.rd-chapter details').nth(3), row = fold.locator('summary');
+    const top = async () => Math.round((await row.boundingBox())!.y);
+    await row.scrollIntoViewIfNeeded();
+    const before = await top();
+    await row.click();
+    await expect(fold).toHaveAttribute('open', '');
+    expect(await top()).toBe(before);
+    const text = (await fold.locator('.rd-text').first().boundingBox())!.y;
+    expect(text - before).toBeGreaterThan(30);
+    expect(text - before).toBeLessThan(180);
+    await page.mouse.move(w.width / 2, w.height / 2);
+    await page.mouse.wheel(0, 900);
+    await expect.poll(top).toBe(53);
+    await row.click();
+    await expect(fold).not.toHaveAttribute('open', '');
+    await expect.poll(async () => { const y = await top(); return y > 53 && y < w.height - 80; }).toBe(true);
+
+    await page.getByRole('button', { name: /^Open all/ }).click();
+    await expect(page.locator('.rd-chapter details[open]')).toHaveCount(6);
+    // Every figure has been judged and is visible; the one of this paper is ink on paper.
+    await expect(page.locator('.rd-text figure').first()).toHaveClass(/paper/);
+    const o = await overflow(page);
+    expect(o.scrollWidth).toBeLessThanOrEqual(o.innerWidth);
+    expect(errors).toEqual([]);
+  });
+}
 
 /** A stand-in for the Chirpy worker: an offline cache filled on install and a cache-first fetch handler. */
 const OLD_WORKER = `

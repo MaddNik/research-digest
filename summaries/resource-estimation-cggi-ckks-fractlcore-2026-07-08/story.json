@@ -1,0 +1,71 @@
+{
+  "result": "A compiler pass estimates the hardware and delay of encrypted programs on Cornami's Mx2 chip; an 8-bit multiply needs 18 chips.",
+  "figures": [
+    { "value": "18 chips", "label": "Mx2 chips, across 5 boards, for the 8-bit multiply in the sample benchmarks", "quote": "it needs 18 Mx2 chips across 5 boards" },
+    { "value": "35×", "label": "longer critical path for the 8-bit multiply than for a single LUT canonicalization", "quote": "a critical path 35× longer than a single LUT canonicalization" },
+    { "value": "500+ FCs", "label": "cores behind each CKKS operator", "quote": "consisting of 500+ FCs" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Estimate on Mx2: critical path latency in normalized cycles",
+    "section": 5,
+    "series": ["Estimate on Mx2"],
+    "rows": [
+      { "label": "LUT canonicalize", "shown": ["1"] },
+      { "label": "AND gate", "shown": ["1"] },
+      { "label": "Half adder", "shown": ["0.5"] },
+      { "label": "8-bit multiply", "shown": ["35"] }
+    ]
+  },
+  "care": [
+    { "text": "The benchmark latencies and times are in normalized units.", "quote": "latency and time are normalized units" },
+    { "text": "The multiplication case study assumes that every gate takes 1 unit of time.", "quote": "At an assumed 1 unit-time per gate operation" },
+    { "text": "The fast critical-path method does not measure a real path.", "quote": "does not compute an actual path length between specific source/sink pairs" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Know the hardware cost before running anything",
+      "text": "Fully homomorphic encryption (FHE) computes directly on encrypted data. Cornami builds a chip, the Mx2, to speed it up. Its engineers want to know how many chips, boards and cores a program will use, and how long it will take. They do not propose a new encryption scheme. They build a cost model into their compiler.",
+      "sections": [1, 8],
+      "picture": null
+    },
+    {
+      "label": "The toolchain",
+      "heading": "The estimate comes out of compilation",
+      "text": "Programs reach the chip through Cornami's programming interface and developer kit. The compiler builds on Google's HEIR, a framework for FHE programs. It takes a graph of operations and rewrites it step by step into Cornami's own instructions. The estimator reads that last form, so no separate simulation is needed.",
+      "sections": [2, 3],
+      "picture": { "type": "figure", "file": "figure_001.png", "caption": "Compiler pipeline. Resource estimation is attached where the graph is converted to Cornami's instructions." }
+    },
+    {
+      "label": "How it counts",
+      "heading": "Add up operator costs, then find the longest path",
+      "text": "Each encrypted operator maps to a known hardware layout with a known number of FractalCores (FCs), the chip's basic processing units. The compiler walks the graph and sums these costs. It also estimates the critical path, the delay until the first output. An exact method finds the longest path. A faster approximate one only lists the inner nodes.",
+      "sections": [4, 9],
+      "picture": null
+    },
+    {
+      "label": "Boolean circuits",
+      "heading": "Gate by gate, the cost grows fast",
+      "text": "In the CGGI scheme, programs are circuits of encrypted logic gates. Every 2-input gate needs two costly steps: a bootstrap and a key switch. NOT needs neither. An 8-bit multiply is by far the heaviest sample. Circuits too large to fit at once are cut into sections that take turns on the chip.",
+      "sections": [5],
+      "picture": null
+    },
+    {
+      "label": "Packed arithmetic",
+      "heading": "For CKKS, the benchmarks count operations",
+      "text": "CKKS does approximate arithmetic on many values packed together. The same graph walk applies. The benchmark table gives operation counts, not core counts. Each operator takes 500+ FCs, so multiplying gives a rough hardware estimate. Some benchmarks show identical counts at small and large sizes.",
+      "sections": [6],
+      "picture": null
+    },
+    {
+      "label": "Worked case",
+      "heading": "Manual placement holds back the multiplier",
+      "text": "An encrypted 8-bit integer multiply becomes a circuit 14 gates deep, run on a single Mx8 board. With a batch of 1000, the pipeline yields 71 encrypted values per unit of time once full. Chips run at 50% occupancy because operations are placed by hand. The authors expect automatic placement, still in development, to reach 75 to 90%.",
+      "sections": [7],
+      "picture": { "type": "share", "caption": "Use of each chip in the multiplication case study today.", "section": 7, "rows": [
+        { "label": "per-chip occupancy", "shown": "50%" }
+      ] }
+    }
+  ]
+}

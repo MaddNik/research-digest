@@ -1,0 +1,109 @@
+{
+  "result": "A key exchange on a new, little-tested hardness assumption has public keys near Kyber's size, but ciphertexts 2.0 to 2.1 times as large.",
+  "figures": [
+    { "value": "1.08 to 1.16×", "label": "the size of Kyber's public keys, at NIST categories 1, 3 and 5", "quote": "public keys within 1.08 to 1.16 times the size of Kyber's" },
+    { "value": "2.0 to 2.1×", "label": "the size of Kyber's ciphertexts", "quote": "ciphertexts 2.0 to 2.1 times Kyber's" },
+    { "value": "3.6 to 5.5×", "label": "the key generation cycles of ML-KEM, with the AVX2 code", "quote": "5.5x, 4.8x, 3.6x its KeyGen at categories 1, 3, 5" },
+    { "value": "13 to 19 bits", "label": "of predicted modulus margin below where the hidden-sublattice attack starts to work", "quote": "NTC's deployed sets sit 13-19 bits below their fatigue point" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Public key plus ciphertext, in bytes",
+    "section": 10,
+    "series": ["NTC-KEM", "ML-KEM", "BIKE"],
+    "rows": [
+      { "label": "Category 1", "shown": ["2400", "1568", "3114"] },
+      { "label": "Category 3", "shown": ["3680", "2272", "6198"] },
+      { "label": "Category 5", "shown": ["4896", "3136", "10276"] }
+    ]
+  },
+  "care": [
+    { "text": "The assumption is new. At the efficient sizes, no proof ties it to a worst-case hard problem.", "quote": "NTC is new and has no worst-case reduction at the efficient parameters" },
+    { "text": "Small experiments confirm that the hidden-sublattice attack hits NTRU before NTC, not how large the safety margin is.", "quote": "it corroborates direction, not size" },
+    { "text": "The smallest parameter set is weaker than Kyber-512 in the authors' estimate.", "quote": "Parity with Kyber-512 is not reached." }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Small keys and strong support pull apart",
+      "text": "NTRU hides one short secret in its public key and stays compact. But if its modulus grows too large, a special attack finds the secret early. The public key of Kyber (ML-KEM) has a worst-case argument behind it, but grows with its module rank. The authors ask whether something useful lies between.",
+      "sections": [1],
+      "picture": null
+    },
+    {
+      "label": "The idea",
+      "heading": "Wrap a short secret around a random matrix",
+      "text": "The new assumption is called NTC. A short secret from a restricted, commuting family of matrices acts on a random matrix from both sides, and small noise hides the result. The attacker must recover the secret or tell the result from random. When the matrices have size 1 by 1, this is exactly NTRU.",
+      "sections": [2, 3],
+      "picture": {
+        "type": "formula",
+        "tex": "A \\leftarrow_\\$ U(M_k), \\quad s \\leftarrow_\\$ \\chi_s^\\times, \\quad e \\leftarrow_\\$ \\chi_e, \\quad t := (M_s A + e) M_s^{-1},",
+        "caption": "Draw a random matrix A, a short invertible secret s and small noise e. Publish A and t.",
+        "section": 3
+      }
+    },
+    {
+      "label": "The KEM",
+      "heading": "Publishing one row keeps keys small",
+      "text": "A KEM lets two parties agree on a secret key. Its passive security rests on NTC and a second assumption about noisy products. A standard transform then protects against chosen ciphertexts. The best lattice attack only ever uses one column, so the scheme publishes just one row. This shrinks keys and ciphertexts.",
+      "sections": [4, 13],
+      "picture": null
+    },
+    {
+      "label": "The attacks",
+      "heading": "Known shortcuts are blocked or priced in",
+      "text": "With no worst-case proof, trust rests on testing attacks. The algebra is chosen so that solving slot by slot fails. A uniform matrix stops the shortcut to a smaller NTRU problem. The security figures come from standard lattice reduction estimates. The authors make no claim that their list of attacks is complete.",
+      "sections": [5, 6, 8],
+      "picture": null
+    },
+    {
+      "label": "The key attack",
+      "heading": "A sparser hidden part holds out to a larger modulus",
+      "text": "Attackers can look for the whole hidden sublattice instead of one secret. NTRU falls to this when its modulus is too large. In NTC the hidden part is sparser, so the attack starts later. Real lattice reduction on small instances agrees on the direction. The deployed sizes are far beyond those tests.",
+      "sections": [7],
+      "picture": {
+        "type": "bars",
+        "caption": "Predicted modulus where the hidden-sublattice attack starts to work, by dimension N.",
+        "section": 7,
+        "series": ["NTC", "NTRU"],
+        "rows": [
+          { "label": "N = 160", "shown": ["27751", "1216"] },
+          { "label": "N = 192", "shown": ["85049", "1919"] },
+          { "label": "N = 224", "shown": ["215509", "2819"] }
+        ]
+      }
+    },
+    {
+      "label": "Sizes and speed",
+      "heading": "Slower than ML-KEM, with more bytes to send",
+      "text": "The three parameter sets reach 115.6, 176.7 and 251.4 bits of estimated security. The vectorised code is several times slower than ML-KEM, and the gap narrows at higher categories. Its key generation is faster than that of BIKE, FrodoKEM, HQC and McEliece. Total bytes sit between ML-KEM and BIKE.",
+      "sections": [9, 10],
+      "picture": {
+        "type": "scale",
+        "caption": "Key generation cycles of NTC-KEM against ML-KEM.",
+        "section": 10,
+        "series": ["NTC-KEM", "ML-KEM"],
+        "rows": [
+          { "label": "Category 1", "shown": "5.5×" },
+          { "label": "Category 5", "shown": "3.6×" }
+        ]
+      }
+    },
+    {
+      "label": "Fallback and limits",
+      "heading": "Dropping the new assumption costs much size",
+      "text": "A variant with much wider secrets needs only module-LWE, which has worst-case support. Its keys and ciphertexts are far larger. Its proof still depends on an unproven conjecture, unless a slower ring arithmetic is used. Open work includes larger attack experiments and linking the search and decision forms of NTC.",
+      "sections": [11, 12],
+      "picture": {
+        "type": "scale",
+        "caption": "Size of the worst-case variant against the category 3 set.",
+        "section": 11,
+        "series": ["Worst-case variant", "NTC-KEM-768"],
+        "rows": [
+          { "label": "Public key", "shown": "3.4×" },
+          { "label": "Ciphertext", "shown": "4.0×" }
+        ]
+      }
+    }
+  ]
+}

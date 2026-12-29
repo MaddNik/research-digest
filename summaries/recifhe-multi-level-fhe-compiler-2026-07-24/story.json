@@ -1,0 +1,74 @@
+{
+  "result": "Recifhe, a compiler for computing on encrypted data, runs programs 1.25× faster than optimizing whole operations only, but needs more memory and compile time.",
+  "figures": [
+    { "value": "1.25×", "label": "speedup over ciphertext-level-only optimization, across 12 benchmarks", "quote": "1.25x speedup over ciphertext-level-only optimization across 12 benchmarks" },
+    { "value": "1.36×", "label": "speedup over Cheddar's hand-tuned sequences, on the 9 benchmarks Cheddar completes", "quote": "1.36x speedup with 0.93x the memory footprint" },
+    { "value": "0.93×", "label": "the memory footprint of the Cheddar library's hand-tuned sequences", "quote": "0.93x the memory footprint" }
+  ],
+  "chart": null,
+  "care": [
+    { "text": "The comparison with Cheddar's speed covers only the 9 benchmarks that Cheddar completes.", "quote": "over Cheddar on the 9 it completes" }  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Compilers miss work repeated between operations",
+      "text": "Fully homomorphic encryption computes on data while it stays encrypted. Each operation on a ciphertext (an encrypted value) expands into several operations on polynomials. Most compilers optimize only whole ciphertext operations, so they miss repeated polynomial work. The Cheddar GPU library removes some by hand, but its fixed method does not adapt to new programs.",
+      "sections": [1, 4],
+      "picture": null
+    },
+    {
+      "label": "Inside an operation",
+      "heading": "Some polynomial steps change the number basis",
+      "text": "Multiplying two ciphertexts or rotating one needs key switching, which restores the original key. It temporarily adds extra moduli to the RNS basis, the set of moduli that represents a polynomial. ModUp adds them. ModDown later removes them and reduces noise. Steps that change the basis use internal number transforms. Additions and some other steps work on either basis.",
+      "sections": [2, 3],
+      "picture": null
+    },
+    {
+      "label": "The idea",
+      "heading": "Optimize at two levels, coarse first, then fine",
+      "text": "Recifhe first works on whole ciphertext operations. It places the upkeep steps that keep values usable and merges rescaling steps, which stop numbers from overflowing. It then breaks each operation into polynomial steps. This exposes waste that crosses operation boundaries. Identical computations are done once and reused.",
+      "sections": [5, 6],
+      "picture": null
+    },
+    {
+      "label": "Merging ModDown",
+      "heading": "Merge ModDown steps only when it pays off",
+      "text": "Several ModDown steps can be delayed and merged. The catch is that the steps in between then run on the larger basis with the extra moduli, called PQ, which is slower. Recifhe measures the time of each operation in advance. It merges only when the time saved on ModDown exceeds the extra time elsewhere.",
+      "sections": [7, 8, 12],
+      "picture": {
+        "type": "formula",
+        "tex": "\\text{benefit} = \\sum_{m \\in M} E(m) - \\sum_{f \\in F} E(\\text{ModDown}_f), \\qquad \\text{(Equation 3)}",
+        "caption": "The benefit is the time of the removed ModDown steps (M) minus the time of the merged ModDown steps placed before the basis-sensitive operations their results reach first (F).",
+        "section": 8
+      }
+    },
+    {
+      "label": "Fusing and memory",
+      "heading": "Join neighbouring steps and free memory early",
+      "text": "When two basis-changing steps sit side by side, Recifhe fuses them and cancels a pair of internal transforms. If an addition separates them, it lifts the other input to the larger basis so they can meet. These changes keep values alive longer. Recifhe therefore reorders operations and reuses the space of values no longer needed.",
+      "sections": [9],
+      "picture": {
+        "type": "formula",
+        "tex": "\\mathrm{ModDown}(\\mathrm{invModDown}(a)) = a. \\qquad \\text{(Equation 5)}",
+        "caption": "invModDown is the cheap lift to the larger basis. Applying it and then ModDown gives back the original value.",
+        "section": 9
+      }
+    },
+    {
+      "label": "Result and price",
+      "heading": "Faster, at a cost in memory and compile time",
+      "text": "On a GPU, Recifhe is 1.25× faster than ciphertext-level optimization alone across 12 benchmarks. A second baseline adds Cheddar's hand-written sequences and runs out of memory on 3 of them. On the other 9 it averages 0.92× the first baseline's speed, a slowdown, and Recifhe is 1.36× faster than it. Compared with ciphertext-level optimization alone, Recifhe needs 1.14× the memory and longer compiles, which average 5.14 s.",
+      "sections": [10, 11],
+      "picture": {
+        "type": "scale",
+        "caption": "Recifhe's costs compared with ciphertext-level optimization alone: memory footprint, and compile time as a geometric mean.",
+        "section": 10,
+        "series": ["Recifhe", "Ciphertext-level only"],
+        "rows": [
+          { "label": "the memory", "shown": "1.14×" },
+          { "label": "the compile time", "shown": "2.92×" }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "result": "A new way to pack matrices into BGV ciphertexts multiplies them 2.07 to 2.49× faster than the HEMat baseline at N = 16 and 32; large matrices travel as one ciphertext per block.",
+  "figures": [
+    { "value": "73.7 ms", "label": "for one product at N = 32, p = 65537, on 32 threads, against 183.3 ms for HEMat", "quote": "183.3 ms | 73.7 ms" },
+    { "value": "976.1 ms", "label": "to multiply at N = 128 on many threads, a size the HEMat baseline cannot process", "quote": "completes in 976.1 ms" },
+    { "value": "343 vs 471", "label": "ciphertext multiplications at N = 128, this work against what the baseline would require","quote": "evaluates 343 ciphertext multiplications against the baseline's 471" },
+    { "value": "0", "label": "plaintext-ciphertext multiplications to switch basis, where the older method needs two", "quote": "CMult drops to 0" }
+  ],
+  "chart": {
+    "type": "bars",
+    "title": "Time for one encrypted matrix product, multi-threaded",
+    "section": 16,
+    "series": ["This work", "HEMat, the power-basis baseline"],
+    "rows": [
+      { "label": "N = 16", "note": "p = 65537", "shown": ["64.4 ms", "137.5 ms"] },
+      { "label": "N = 16", "note": "p = 2³¹ - 1", "shown": ["124.2 ms", "255.6 ms"] },
+      { "label": "N = 32", "note": "p = 65537", "shown": ["73.7 ms", "183.3 ms"] },
+      { "label": "N = 32", "note": "p = 2³¹ - 1", "shown": ["141.3 ms", "339.4 ms"] }
+    ]
+  },
+  "care": [
+    { "text": "The abstract's headline joins numbers from two different test cases, so its time and speedup do not belong together.", "quote": "the abstract's headline pairs numbers from two different Table 3 rows" },
+    { "text": "The lower bound on ring size holds only under an assumption: the encoded terms must stay inside the standard power basis.", "quote": "the encoded monomials are assumed to map strictly into the cyclotomic power" },
+    { "text": "A table caption and the body text disagree on which multiplication count belongs to which method. The counts here follow the body text.", "quote": "contrary to the caption's wording" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "The older method fits only small matrices in a ciphertext",
+      "text": "Multiplying encrypted matrices is costly. An earlier method, ZLW, packs a whole product into one ciphertext multiplication. But one ciphertext only holds matrices up to about the cube root of the ring size. It also needs two extra plaintext-ciphertext multiplications to switch basis, which add noise. And it must store many basis polynomials.",
+      "sections": [1, 3, 5],
+      "picture": null
+    },
+    {
+      "label": "The limit",
+      "heading": "One direct multiplication needs a ring of size N³",
+      "text": "The authors ask how small the ring can be if each matrix entry becomes one power of x and a single multiplication does the work. Under that setup, the entries must never collide. A known result from group theory then forces the ring size to grow like N³. Non-commutative rings do not offer a way out under BGV.",
+      "sections": [6],
+      "picture": null
+    },
+    {
+      "label": "The way around",
+      "heading": "Strassen's 7 products go into separate slots",
+      "text": "Strassen's method splits each matrix into blocks and needs 7 smaller products. The ring also splits into independent slots. Each product gets its own slot, so they cannot mix. The ring size then only needs to grow like N²·⁸¹. The final additions are left to the client after decryption.",
+      "sections": [7, 12],
+      "picture": {
+        "type": "formula",
+        "tex": "\\gcd\\!\\left( \\mathrm{ord}_{m_2}(p), \\; \\mathrm{ord}_{m_1 m_3}(p) \\right) = 1.",
+        "caption": "The slots stay separate through the trace only if these two orders of p share no common factor.",
+        "section": 12
+      }
+    },
+    {
+      "label": "The new basis",
+      "heading": "One element encodes both matrices",
+      "text": "A trace, a sum over symmetries of the ring, pulls the product out of the multiplication. It needs two matching bases. Here one element and its symmetric copies serve as both, for both matrices. This needs an odd degree, which the authors get by moving to a real subfield. It also halves the trace work and balances the noise.",
+      "sections": [4, 8, 9, 10, 13],
+      "picture": {
+        "type": "formula",
+        "tex": "\\mathrm{Tr}_{\\overline{R}_2/\\mathbb{F}_p}\\!\\left( \\sigma^i(\\theta) \\sigma^j(\\gamma_0) \\right) = \\delta_{i,j}.",
+        "caption": "The trace of a copy of θ times a copy of its dual γ₀ is 1 when their positions match and 0 otherwise. In the self-dual case, γ₀ is θ itself.",
+        "section": 8
+      }
+    },
+    {
+      "label": "Running it",
+      "heading": "Multiply first, take the trace at the end",
+      "text": "The client encodes and encrypts both matrices. The server multiplies, then applies the trace in stages to keep noise low. Large matrices are cut into blocks, and Strassen runs directly on the ciphertexts with no basis switching. The trace comes after the blocks are recombined. The price is that each block is sent as its own ciphertext.",
+      "sections": [2, 11, 14, 18],
+      "picture": {
+        "type": "figure",
+        "file": "fig1-commutative-diagram.png",
+        "caption": "The encrypted path (right) gives the same result as the plain matrix product (left)."
+      }
+    },
+    {
+      "label": "The result",
+      "heading": "Faster than the baseline, and it reaches larger sizes",
+      "text": "Tests use HElib on an AMD Ryzen 9 8940HX. Against HEMat, speedups range from 2.07 to 2.49×. Only the new method handles N = 64 and 128. The authors also report a smaller ciphertext modulus than a power-basis setup needs. Security rests on the underlying BGV scheme, because the encoding happens before encryption.",
+      "sections": [15, 16, 17],
+      "picture": {
+        "type": "bars",
+        "caption": "Ciphertext modulus needed, log₂ Q, for matrix size N.",
+        "section": 15,
+        "series": ["Strassen-CRT + ONB", "Power basis"],
+        "rows": [
+          { "label": "N = 16", "shown": ["48", "64"] },
+          { "label": "N = 32", "shown": ["51", "68"] },
+          { "label": "N = 64", "shown": ["82", "120"] },
+          { "label": "N = 128", "shown": ["285", "460"] }
+        ]
+      }
+    }
+  ]
+}

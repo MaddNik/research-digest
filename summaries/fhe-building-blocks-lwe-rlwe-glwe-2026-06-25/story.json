@@ -1,0 +1,87 @@
+{
+  "result": "The note builds the TFHE programmable bootstrap from noisy linear equations, digit decomposition and switching steps; its cost is small polynomial multiplications.",
+  "figures": [],
+  "chart": null,
+  "care": [],
+  "chapters": [
+    {
+      "label": "The starting point",
+      "heading": "A ciphertext hides its message under small noise",
+      "text": "TFHE is a family of schemes that compute on encrypted data. A ciphertext is a noisy linear equation in the secret key. The message is scaled up so that it sits in the high bits, while noise sits in the low bits. Decryption rounds the noise away, which works only while the noise stays below half the scaling factor.",
+      "sections": [1],
+      "picture": null
+    },
+    {
+      "label": "LWE to GLWE",
+      "heading": "One definition covers both LWE and RLWE",
+      "text": "LWE encrypts one value using vectors of numbers. Its hardness comes from the small noise. RLWE uses polynomials instead, so one ciphertext carries up to N values. GLWE covers both with two parameters: the polynomial size N and the number of key polynomials k. LWE and RLWE are special choices of these.",
+      "sections": [2, 3, 4],
+      "picture": {
+        "type": "formula",
+        "tex": "\\mathbf{C} = (A_1, \\dots, A_k,\\, B) \\in R_q^{k+1}, \\qquad B = \\sum_{i=1}^{k} A_i \\cdot S_i + \\Delta\\mu + E .",
+        "caption": "A GLWE ciphertext: random polynomials A, and a body B that adds the key products, the scaled message and a small error.",
+        "section": 4
+      }
+    },
+    {
+      "label": "Adding and scaling",
+      "heading": "Addition is cheap, large multipliers are dangerous",
+      "text": "Adding two ciphertexts adds their messages, and also adds their noise. Multiplying by a known number scales the message and the noise alike. A large multiplier can therefore push the noise past what decryption tolerates. The fix is to split large values into small digits before multiplying.",
+      "sections": [5],
+      "picture": {
+        "type": "formula",
+        "tex": "\\lambda \\cdot \\mathbf{C} = (\\lambda A_i,\\; \\lambda B), \\qquad \\varphi(\\lambda \\mathbf{C}) = \\Delta(\\lambda\\mu) + \\lambda E .",
+        "caption": "Multiplying a ciphertext by a known value λ multiplies the message by λ, and the noise by λ too.",
+        "section": 5
+      }
+    },
+    {
+      "label": "Small digits",
+      "heading": "Small digits make ciphertext multiplication workable",
+      "text": "The gadget decomposition rewrites a large value as a few small digits that rebuild it approximately. A GGSW ciphertext is a stack of GLWE ciphertexts holding the message at each digit scale. The external product multiplies it with a GLWE ciphertext. The added noise then depends on the small digits, not on the large values, plus a rounding error.",
+      "sections": [6, 7],
+      "picture": {
+        "type": "formula",
+        "tex": "\\overline{\\overline{\\mathbf{C}}}_1 \\;\\boxdot\\; \\mathbf{C}_2 \\;=\\; G^{-1}(\\mathbf{C}_2) \\cdot \\overline{\\overline{\\mathbf{C}}}_1 \\;=\\; \\mathrm{GLWE}_{\\mathbf{S}}(\\mu_1 \\cdot \\mu_2) .",
+        "caption": "The external product: split the GLWE ciphertext into small digits, multiply by the GGSW ciphertext, and get a GLWE ciphertext of the product of both messages.",
+        "section": 7
+      }
+    },
+    {
+      "label": "Select and rotate",
+      "heading": "An encrypted switch drives the table lookup",
+      "text": "The CMux uses an encrypted bit to pick one of two ciphertexts, at the cost of one external product and two GLWE additions. Blind rotation repeats it to turn a lookup table, stored as a polynomial, by a secret amount. The wanted table entry ends up in the constant term.",
+      "sections": [8],
+      "picture": {
+        "type": "formula",
+        "tex": "\\mathrm{CMux}(\\overline{\\overline{\\mathbf{C}}}_b, \\mathbf{C}_0, \\mathbf{C}_1) = \\overline{\\overline{\\mathbf{C}}}_b \\boxdot (\\mathbf{C}_1 - \\mathbf{C}_0) + \\mathbf{C}_0 = \\begin{cases} \\mathbf{C}_0 & b = 0 \\\\ \\mathbf{C}_1 & b = 1 \\end{cases} .",
+        "caption": "The CMux returns the first of the two ciphertexts when the hidden bit is 0, and the second when it is 1.",
+        "section": 8
+      }
+    },
+    {
+      "label": "Changing scale and key",
+      "heading": "Modulus and key switching fit ciphertexts to each step",
+      "text": "Modulus switching rounds a ciphertext down to a smaller modulus, in TFHE typically 2N, so its hidden value can index the lookup table. This rounding adds some noise. Key switching moves a ciphertext to another secret key without decrypting it. It uses published encryptions of the old key, multiplied only by small digits.",
+      "sections": [9, 10],
+      "picture": {
+        "type": "formula",
+        "tex": "\\mathrm{KS}(\\mathbf{a}, b) = (\\mathbf{0}, b) - \\sum_{i=1}^{n} \\sum_{j=1}^{\\ell} \\bigl(g^{-1}(a_i)\\bigr)_j \\cdot \\mathrm{KSK}_{i,j} .",
+        "caption": "Key switching: subtract the published key encryptions, each weighted by a small digit of the old ciphertext.",
+        "section": 10
+      }
+    },
+    {
+      "label": "Bootstrap and cost",
+      "heading": "Polynomial multiplication is the main cost",
+      "text": "A programmable bootstrap switches the modulus, rotates the table, extracts one value and switches the key back. This refreshes the noise and applies a function. The work reduces to polynomial multiplications, so a fast transform called the NTT matters. Hardware runs its core step, the butterfly, on many processing elements in parallel.",
+      "sections": [11, 12, 13],
+      "picture": {
+        "type": "formula",
+        "tex": "a \\cdot b = \\mathrm{NTT}^{-1}\\bigl( \\mathrm{NTT}(a) \\odot \\mathrm{NTT}(b) \\bigr),",
+        "caption": "To multiply two polynomials, transform both, multiply them entry by entry, and transform back.",
+        "section": 11
+      }
+    }
+  ]
+}

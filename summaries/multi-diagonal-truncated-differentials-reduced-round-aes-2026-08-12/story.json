@@ -1,0 +1,64 @@
+{
+  "result": "First ciphertext-only attacks on 5-round and 6-round AES: on English text, 2⁸⁶·⁴ ciphertexts distinguish 5 rounds; AES-128 at 6 rounds takes 2⁹⁹·² ciphertexts and 2¹¹³·⁴ additions.",
+  "figures": [
+    { "value": "2⁸⁶·⁴", "label": "ciphertexts for the 5-round ciphertext-only distinguisher, English-ASCII", "quote": "requiring 2^{86.4} ciphertexts" },
+    { "value": "2⁹⁹·²", "label": "ciphertexts for the 6-round key recovery, English-ASCII", "quote": "from 2^{99.2} ciphertexts" },
+    { "value": "2¹¹³·⁴", "label": "additions to recover the 6-round AES-128 key, English-ASCII", "quote": "an overall 2^{113.4} additions" },
+    { "value": "2¹³¹", "label": "encryptions for AES-256, dominated by the final brute-force step", "quote": "2^{131} encryptions" }
+  ],
+  "chart": null,
+  "care": [
+    { "text": "All probabilities rest on the usual heuristic that rounds are independent.", "quote": "the standard (heuristic) round-independence assumption" },
+    { "text": "The attacks need plaintext that is English or uniform ASCII text, encrypted in ECB mode.", "quote": "natural-language and uniform ASCII plaintext models in ECB mode" },
+    { "text": "With uniform ASCII text, AES-128 is not attacked faster than brute force.", "quote": "AES-128 there does not beat brute force" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Truncated differentials were only solved for narrow cases",
+      "text": "A truncated differential tracks only which bytes of a plaintext pair differ. Earlier work handled one active diagonal in the plaintext and one passive inverse diagonal in the ciphertext. This paper builds one method for 5-round AES that covers many more cases. It uses the standard assumption that rounds are independent.",
+      "sections": [1, 2, 3, 4],
+      "picture": null
+    },
+    {
+      "label": "Exact counting",
+      "heading": "MixColumns can be counted exactly, not estimated",
+      "text": "The paper gives exact formulas for how a column of active bytes turns into passive output bytes. It then sorts the possible paths into classes with equal probability and adds them up. Earlier special cases fall out of one proposition. All 48 single-diagonal cases are computed, and two earlier estimates are corrected.",
+      "sections": [5, 6, 7, 8, 9, 10, 11],
+      "picture": {
+        "type": "formula",
+        "tex": "\\chi(m\\to i^+) = \\sum_{\\ell=0}^{\\min\\{m,4-i\\}-1}\\binom{4}{\\ell}P_{m,\\ell}\\,P_{4-\\ell,i^+}^{4}.",
+        "caption": "The chance that chosen inverse diagonals are passive is a sum over how many bytes turn passive after the first round.",
+        "section": 9
+      }
+    },
+    {
+      "label": "More diagonals",
+      "heading": "Several active diagonals can be handled too",
+      "text": "Real plaintext pairs can differ in several diagonals. Decryption works like encryption here, so the single-diagonal result can be turned around with Bayes' theorem. This gives probabilities for any number of active diagonals. A separate theorem for two diagonals adds 72 new truncated differentials. The theorems agree with each other where they overlap.",
+      "sections": [12, 13, 14, 15],
+      "picture": null
+    },
+    {
+      "label": "Plaintext bias",
+      "heading": "Text with few distinct bytes makes passive diagonals likely",
+      "text": "Without chosen plaintexts, the attacker needs pairs with a passive diagonal to occur by chance. English text has a byte-collision probability of at least 6%, and uniform ASCII has 1/95. The case with exactly one passive diagonal is the most likely short of all diagonals active, so the attacks use it.",
+      "sections": [16],
+      "picture": null
+    },
+    {
+      "label": "The attacks",
+      "heading": "Ciphertext alone is enough to attack 5 and 6 rounds",
+      "text": "The distinguisher keeps pairs whose ciphertexts match in all but one inverse diagonal, and reaches 0.95 success. The 6-round attack filters pairs the same way, guesses a 32-bit subkey, and counts hits. AES-192 and AES-256 need an extra search of the fifth-round key. A chosen-plaintext variant is much cheaper.",
+      "sections": [17, 18, 19, 22],
+      "picture": null
+    },
+    {
+      "label": "Place and limits",
+      "heading": "A weaker attacker model costs much more data and time",
+      "text": "Other 5-round and 6-round attacks need chosen plaintexts or ciphertexts. These are the first ciphertext-only entries in that table, with higher data and time costs. Open problems: many active diagonals together with many passive ones, 6 rounds under weaker plaintext assumptions, more rounds, and other AES-like ciphers.",
+      "sections": [20, 21],
+      "picture": null
+    }
+  ]
+}

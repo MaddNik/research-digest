@@ -1,0 +1,54 @@
+{
+  "result": "GSW computes on encrypted data by adding and multiplying matrices, with no evaluation key and an asymptotically lower cost per gate than earlier LWE schemes; optional bootstrapping brings an evaluation key back.",
+  "figures": [],
+  "chart": null,
+  "care": [
+    { "text": "The speed gain is asymptotic, and the stated cost per gate hides logarithmic factors in the matrix size.", "quote": "hides log factors in the matrix dimension" },
+    { "text": "Bootstrapping needs the secret key encrypted under the public key, which loses the identity-based and attribute-based properties.", "quote": "which forfeits the identity-/attribute-based property" },
+    { "text": "The full details of the identity-based and attribute-based schemes are not given here.", "quote": "Full IBFHE/ABFHE details are deferred to the full version." }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "Multiplying ciphertexts needed a costly repair step",
+      "text": "Homomorphic encryption computes on data while it stays encrypted. In earlier schemes based on Learning With Errors (LWE), each multiplication made the ciphertext much longer. A step called relinearization shrank it again. That step needed large extra matrices, called the evaluation key, which whoever did the computing had to obtain.",
+      "sections": [2],
+      "picture": null
+    },
+    {
+      "label": "The idea",
+      "heading": "Make the message an eigenvalue of the ciphertext",
+      "text": "The GSW scheme makes each ciphertext a square matrix C. The secret key is a vector v. Multiplying C by v gives almost the message times v, plus a small error. So adding or multiplying ciphertext matrices adds or multiplies the messages. The product has the same form as the inputs, so no relinearization is needed.",
+      "sections": [1, 3],
+      "picture": { "type": "formula", "tex": "C \\cdot v = \\mu \\cdot v + e,", "caption": "The ciphertext matrix times the key gives the message times the key, plus a small error.", "section": 3 }
+    },
+    {
+      "label": "Taming the error",
+      "heading": "Rewriting entries as bits slows the error growth",
+      "text": "Every operation adds error, and too much error breaks decryption. Without a fix, error grows doubly exponentially with the depth of multiplications. The fix, called Flatten, rewrites a ciphertext so its entries are only zeros and ones. A specially shaped secret key makes this leave decryption unchanged. Circuits of polynomial depth then become possible.",
+      "sections": [4, 5],
+      "picture": { "type": "formula", "tex": "\\langle a',\\, \\mathrm{Powersof2}(b)\\rangle = \\langle \\mathrm{BitDecomp}^{-1}(a'), b\\rangle = \\langle \\mathrm{Flatten}(a'),\\, \\mathrm{Powersof2}(b)\\rangle.", "caption": "Flattening a vector does not change its dot product with a key made of the secret values times powers of 2.", "section": 5 }
+    },
+    {
+      "label": "Keys and security",
+      "heading": "Hiding the message rests on the LWE problem",
+      "text": "The public key is a matrix built from LWE samples: noisy linear equations in a secret. To encrypt, the sender mixes its rows at random, adds the message and flattens the result. If the public key were truly random, the ciphertext would reveal nothing about the message. So breaking the encryption means solving LWE, which is tied to hard lattice problems.",
+      "sections": [6, 7, 8, 12],
+      "picture": null
+    },
+    {
+      "label": "Speed and its price",
+      "heading": "Each gate costs about one matrix multiplication",
+      "text": "A NAND gate is computed by multiplying the ciphertext matrices, subtracting from the identity and flattening. The cost per gate grows as (nL) to the power ω, with ω below 2.3727, where n is the lattice dimension and L the depth. In earlier schemes it grew at least as n cubed times L. Bootstrapping is optional. It needs the secret key encrypted under the public key, which in effect brings an evaluation key back.",
+      "sections": [9, 10],
+      "picture": { "type": "formula", "tex": "q/B > 8(N+1)^L,", "caption": "A NAND circuit of depth L decrypts correctly if the modulus q, relative to the starting error bound B, exceeds a limit that grows with L. N is the matrix size.", "section": 10 }
+    },
+    {
+      "label": "Identity and attributes",
+      "heading": "No evaluation key lets identity-based schemes compute",
+      "text": "Identity-based encryption encrypts to a user's identity. Earlier ideas for computing on such ciphertexts still needed an evaluation key for each user, which the identity alone could not provide. GSW needs no such key, so the authors turn suitable LWE-based identity schemes into homomorphic ones. With minor changes, the method also works for one attribute-based scheme, by Gorbunov, Vaikuntanathan and Wee, where attributes control who can decrypt.",
+      "sections": [11],
+      "picture": null
+    }
+  ]
+}

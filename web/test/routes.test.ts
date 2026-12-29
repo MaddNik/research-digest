@@ -16,6 +16,8 @@ import { archiveTagHref, ROUTES, SITE_OWNER } from '../src/routes';
 import type { SiteIndex } from '../src/lib/types';
 import { index as harnessIndex, installSiteHooks, open, rows } from './siteHarness';
 
+/** Time limit in ms for a check that reads every page of the site, about 4 s on a laptop and more with each run. */
+const WHOLE_SITE = 30_000;
 const WEB = resolve(__dirname, '..');
 const ROOT = resolve(WEB, '..');
 const DIST = resolve(ROOT, '../../tmp/routes-test-dist');
@@ -143,7 +145,7 @@ describe('build-routes on a built dist', () => {
 
   it('finds no broken internal link in the dist', () => {
     expect(checkLinks(DIST)).toEqual([]);
-  });
+  }, WHOLE_SITE);
 
   it('lists a planted broken link, a missing image and a target outside the base', () => {
     const dir = join(DIST, 'zz-planted');
@@ -158,7 +160,7 @@ describe('build-routes on a built dist', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, WHOLE_SITE);
 });
 
 describe('sw.min.js at the old Chirpy worker path', () => {

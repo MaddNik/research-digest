@@ -108,9 +108,8 @@ describe('real summary documents', () => {
     const sec = d.sections.find((x) => x.heading.startsWith('Lower Bound'))!;
     expect(sec.heading).toMatch(/^Lower Bound: Monomial Embeddings Need <span class="math"[^>]*><svg /);
     expect(sec.id).toBe('lower-bound-monomial-embeddings-need-widetilde-omega-n-3');
-    // A double-escaped tag in a source heading stays text.
     const md = docs.get('multi-diagonal-truncated-differentials-reduced-round-aes-2026-08-12')!;
-    expect(md.sections.some((x) => x.heading.includes('Exactly-&lt;i&gt;i&lt;/i&gt;'))).toBe(true);
+    expect(md.sections.some((x) => x.heading.includes('Exactly-<em>i</em>'))).toBe(true);
   });
 
   it('keeps text after a raw < inside maths', () => {
@@ -140,13 +139,18 @@ describe('parseSummary on a synthetic page', () => {
     `<header><h1>T &amp; U</h1><p class="meta">Pub · 2026 &middot; <a href="https://e.org">full view &#8599;</a></p></header>` +
     `${body}</main><script>var $a = 1;</script></body></html>`;
 
+  it('keeps an escaped tag in a heading as text', () => {
+    const d = parseSummary(page('<section><h2>Exactly-&lt;i&gt;i&lt;/i&gt;</h2><p>Body</p></section>'), 's');
+    expect(d.sections[0].heading).toBe('Exactly-&lt;i&gt;i&lt;/i&gt;');
+  });
+
   it('turns content before the first h2 into an Overview section', () => {
     const d = parseSummary(page('<p>Intro <b>bold</b> <i>it</i></p><section><h2>Method</h2><p>Body</p></section>'), 's');
     expect(d.title).toBe('T & U');
     expect(d.meta).toBe('Pub · 2026');
     expect(d.sections).toEqual([
-      { id: 'overview', heading: 'Overview', html: '<p>Intro <strong>bold</strong> <em>it</em></p>' },
-      { id: 'method', heading: 'Method', html: '<p>Body</p>' },
+      { id: 'overview', heading: 'Overview', html: '<p>Intro <strong>bold</strong> <em>it</em></p>', words: 3 },
+      { id: 'method', heading: 'Method', html: '<p>Body</p>', words: 1 },
     ]);
   });
 
