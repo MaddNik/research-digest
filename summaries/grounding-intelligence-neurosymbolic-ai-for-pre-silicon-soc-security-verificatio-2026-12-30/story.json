@@ -1,0 +1,59 @@
+{
+  "result": "A blueprint where the LLM proposes and symbolic code decides. In an FSM prototype it covered every goal in every run and used about 28% fewer tokens, but only up to the policy step.",
+  "figures": [
+    { "value": "15 of 31", "label": "software-exploitable bugs found by industry-leading formal tools in the HardFails study", "quote": "found only 15 of 31 software-exploitable bugs" },
+    { "value": "28%", "label": "fewer tokens than an LLM-only baseline in the detailed case", "quote": "used about 28% fewer tokens in the detailed case" },
+    { "value": "17% to 35%", "label": "fewer tokens across seven FSM examples", "quote": "17% to 35% fewer across seven FSM examples" },
+    { "value": "22 of 98", "label": "baseline policies that cited no weakness, across seven examples", "quote": "22 of the baseline's 98 policies cited no weakness" }
+  ],
+  "chart": null,
+  "care": [
+    { "text": "The prototype covers one class of goals in small FSMs and measures only up to the policy step.", "quote": "the prototype covers one class of goals in small FSMs and measures only up to the policy step" },
+    { "text": "The token saving was measured on one knowledge base only. The authors expect the gap to grow but have not shown it.", "quote": "but measured it only on the base used here" },
+    { "text": "Two knowledge checks, deduplication and consistency, were done by hand in the prototype.", "quote": "were done by hand with an LLM assistant" }
+  ],
+  "chapters": [
+    {
+      "label": "The problem",
+      "heading": "LLMs write security checks, but cannot be trusted alone",
+      "text": "Verification already takes 70% to 80% of development time, and formal tools still miss bugs. LLMs can draft policies and assertions, but they make up findings: 18 of 51 reports in one tool were hallucinated. Most existing hybrid systems use a symbolic part at one step only.",
+      "sections": [1, 2],
+      "picture": null
+    },
+    {
+      "label": "The idea",
+      "heading": "Let the LLM propose and let rules decide",
+      "text": "The paper lists 5 needs: grounded output, checkable knowledge, checked verdicts, repeatable results and bounded cost. Each LLM weakness is paired with a symbolic fix. Hardware suits this because weakness entries can be written as rules, RTL has exact meaning, and formal tools answer independently of the model.",
+      "sections": [3],
+      "picture": null
+    },
+    {
+      "label": "The blueprint",
+      "heading": "Three stages, with code making every final call",
+      "text": "Stage 1 builds a knowledge base where every quote must match its source word for word. Stage 2 parses the design, derives what must be checked, and has the LLM write policies that code then checks. Stage 3 checks the policies with tools, and a fixed rule turns the tool result into a verdict.",
+      "sections": [4, 12],
+      "picture": { "type": "figure", "file": "p7-1.png", "caption": "The three stages. Red steps are the LLM, teal steps are symbolic code, yellow is the verification tool, purple is knowledge." }
+    },
+    {
+      "label": "The prototype",
+      "heading": "A small test on state machine deadlocks and dead logic",
+      "text": "The prototype targets denial of service and dead logic in finite state machines. It has 5 goals, such as dead state, deadlock, livelock and unreachable state. It runs only Stages 2a to 2c. Both it and an LLM-only baseline use the same open-weight model, on 7 FSM examples, each run 3 times.",
+      "sections": [5],
+      "picture": null
+    },
+    {
+      "label": "The result",
+      "heading": "Full coverage, fewer tokens, and policies tied to a weakness",
+      "text": "The rule engine gave the same obligations in every run, so every goal got a policy. The baseline skipped 2 goals in one run. The pipeline used about 28% fewer tokens, because it no longer re-derives the design. Its weakness links stayed fixed, while the baseline's changed from run to run.",
+      "sections": [6, 7, 8],
+      "picture": null
+    },
+    {
+      "label": "Limits and next steps",
+      "heading": "Trust moves to the rules, so rule gaps become system gaps",
+      "text": "A weakness with no rule raises no question and no warning. Handwritten parsers can miss a construct, and rule bases are costly to write and keep current. The paper proposes explicit undetermined verdicts and checking a policy by 2 methods. Future work covers whole SoCs, generated checks and knowledge upkeep.",
+      "sections": [9, 10, 11],
+      "picture": null
+    }
+  ]
+}

@@ -1,5 +1,14 @@
 # Published deep summaries, newest first. New entries are added by automation/run.py (summary).
 
+- slug: "grounding-intelligence-neurosymbolic-ai-for-pre-silicon-soc-security-verificatio-2026-12-30"
+  title: "Grounding Intelligence: Neurosymbolic AI for Pre-Silicon SoC Security Verification"
+  url: "/summaries/grounding-intelligence-neurosymbolic-ai-for-pre-silicon-soc-security-verificatio-2026-12-30/"
+  date: "2026-12-30"
+  category: "Other"
+  publisher: "arXiv:2612.39932"
+  meta_line: "arXiv:2612.39932"
+  source_url: "https://arxiv.org/abs/2612.39932"
+  tags: ["neurosymbolic AI", "hardware security", "SoC security verification", "large language models", "knowledge graphs", "pre-silicon verification", "finite state machines", "CWE"]
 - slug: "multi-key-fhe-almost-as-fast-as-single-key-fhe-2026-09-26"
   title: "Multi-Key FHE Almost as Fast as Single-Key FHE"
   url: "/summaries/multi-key-fhe-almost-as-fast-as-single-key-fhe-2026-09-26/"
